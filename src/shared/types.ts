@@ -20,10 +20,52 @@ export interface AccountInput {
   allowInsecureTls: boolean
 }
 
+/** What Edit account can change. Anything left out stays as it is. */
+export interface AccountPatch {
+  label?: string
+  token?: string
+  allowInsecureTls?: boolean
+}
+
 /** Who a token belongs to, as reported by the host. */
 export interface VerifiedUser {
   username: string
   avatarUrl?: string
+}
+
+/** What an activity event was, for its icon. */
+export type EventKind =
+  'push' | 'create' | 'delete' | 'pr' | 'merge' | 'issue' | 'comment' | 'star' | 'fork' | 'other'
+
+/** One account's profile for the Home screen. A piece the host would not give is null or empty. */
+export interface ProfileInfo {
+  username: string
+  name: string
+  bio: string
+  avatarUrl: string
+  webUrl: string
+  followers: number | null
+  following: number | null
+  orgs: { name: string; avatarUrl: string }[]
+  /** `pinned` when the host has pins (GitHub), else the most recently active. */
+  repoKind: 'pinned' | 'recent'
+  repos: {
+    fullName: string
+    description: string
+    language: string
+    updatedAt: string
+    webUrl: string
+  }[]
+  /** `repo` is the full name, or empty when the host did not say. */
+  /** `detail` is a title or message to show under `text`, or empty. */
+  events: { kind: EventKind; text: string; detail: string; repo: string; at: string }[]
+  /** GitHub only (GraphQL). Null when the host has no calendar or the call failed. */
+  heatmap: {
+    total: number
+    days: { date: string; count: number }[]
+    /** `events`: counted from the user's events, so an estimate (GitLab has no calendar API). */
+    source: 'calendar' | 'events'
+  } | null
 }
 
 export interface Repo {
@@ -46,6 +88,8 @@ export interface Repo {
   updatedAt: string
   archived: boolean
   fork: boolean
+  /** Local worktree entries only: the key of the repository it was added from. */
+  parentKey?: string
 }
 
 export interface Contributor {
@@ -75,6 +119,40 @@ export interface RepoSummary {
   lastActivityAt: string | null
   sizeKb: number | null
   topics: string[]
+}
+
+/** Where an Overview card's data came from: the linked clone or the host API. */
+export type DataSource = 'local' | 'host'
+
+export interface RepoReadme {
+  /** File name as found, such as `README.md`. */
+  name: string
+  markdown: string
+  source: DataSource
+  /** Cut at the size cap. */
+  truncated: boolean
+}
+
+export interface ActivityDay {
+  /** `YYYY-MM-DD`. */
+  date: string
+  count: number
+}
+
+/** Commits per day for the last 12 months, oldest first, every day present. */
+export interface RepoActivity {
+  days: ActivityDay[]
+  source: DataSource
+  /** The host capped the commit list, so counts are a floor. */
+  truncated: boolean
+  /** GitHub is still computing its statistics (202): show a loading state. */
+  computing: boolean
+}
+
+export interface RepoTags {
+  /** Newest first, at most a handful. */
+  names: string[]
+  source: DataSource
 }
 
 export interface Cached<T> {
@@ -220,6 +298,22 @@ export interface BranchList {
   /** `origin/feature`, without the symbolic `origin/HEAD`. */
   remote: string[]
   remotes: string[]
+  /** The remote's HEAD, else `main` or `master`; `null` when none exists. */
+  defaultBranch: string | null
+  /** Local branches checked out lately, newest first, never the current one. */
+  recent: string[]
+}
+
+export interface BranchDeleteItem {
+  /** Local `topic`, or remote `origin/topic`. */
+  name: string
+  remote: boolean
+}
+
+export interface BranchDeleteResult extends BranchDeleteItem {
+  ok: boolean
+  /** Why it was kept, when `ok` is false. */
+  error?: string
 }
 
 export type CheckoutTarget =
@@ -229,6 +323,24 @@ export type CheckoutTarget =
   | { kind: 'commit'; hash: string }
 
 export type PullMode = 'ff-only' | 'merge'
+
+/** One record of `git worktree list --porcelain`. */
+export interface WorktreeEntry {
+  path: string
+  head: string
+  /** Short branch name, null when detached or bare. */
+  branch: string | null
+  detached: boolean
+  bare: boolean
+  /** The lock reason ('' when none was given), null when not locked. */
+  locked: string | null
+  /** Why git would prune it (its folder is gone), null when it is fine. */
+  prunable: string | null
+  /** The first record: the main working tree. */
+  isMain: boolean
+  /** Key of the sidebar entry for this folder, when it is open in the app. */
+  repoKey: string | null
+}
 
 export interface StashEntry {
   /** Position in the stash list, 0 is the newest. */
@@ -253,6 +365,8 @@ export interface OperationState {
   conflicted: string[]
   /** How each of those paths conflicts. */
   conflictKinds: Record<string, ConflictKind>
+  /** Rebase only: the commit it stopped on and how many it replays. `null` otherwise. */
+  step: { current: number; total: number } | null
 }
 
 export type ResetMode = 'soft' | 'mixed' | 'hard'
@@ -355,6 +469,9 @@ export interface ConflictSaveResult {
   open: number
   fingerprint: string
 }
+
+/** `ff` may fast-forward, `no-ff` always makes a merge commit, `squash` makes one plain commit. */
+export type MergeMode = 'ff' | 'no-ff' | 'squash'
 
 export interface OperationResult {
   /** The run stopped on conflicts. Abort or continue through `local.operation`. */

@@ -16,7 +16,9 @@ import {
   wipCommit,
   additionsText,
   authorLabel,
+  badgeCheckoutTarget,
   badgeViews,
+  pillClickable,
   bodyText,
   commitDateText,
   deletionsText,
@@ -25,6 +27,7 @@ import {
   fileTotalsText,
   graphWidth,
   isHeadCommit,
+  laneBranchPill,
   laneTone,
   laneX,
   loadedText,
@@ -422,4 +425,93 @@ test('a WIP commit on top of HEAD draws a lane down to HEAD, even past other row
   assert.equal(rows[0].edges.filter((e) => e.part === 'bottom').length, 1)
   assert.ok(rows[1].edges.some((e) => e.part === 'through' && e.from === rows[0].lane))
   assert.equal(rows[2].lane, rows[0].lane)
+})
+
+test('badgeCheckoutTarget maps a badge to what a double-click checks out', () => {
+  const [local, remote, tag, head] = badgeViews(
+    [
+      { name: 'topic', kind: 'branch' },
+      { name: 'origin/topic', kind: 'remote' },
+      { name: 'v1', kind: 'tag' },
+      { name: 'HEAD', kind: 'head' }
+    ],
+    'main'
+  ).sort(
+    (a, b) =>
+      ['branch', 'remote', 'tag', 'head'].indexOf(a.refKind) -
+      ['branch', 'remote', 'tag', 'head'].indexOf(b.refKind)
+  )
+  assert.deepEqual(badgeCheckoutTarget(local), { kind: 'branch', name: 'topic' })
+  assert.deepEqual(badgeCheckoutTarget(remote), { kind: 'remote', name: 'origin/topic' })
+  assert.equal(badgeCheckoutTarget(tag), null)
+  assert.equal(badgeCheckoutTarget(head), null)
+  // A merged pill acts on its local branch, so a double-click never makes a second one.
+  const [pill] = refPills(
+    [
+      { name: 'topic', kind: 'branch' },
+      { name: 'origin/topic', kind: 'remote' }
+    ],
+    'main'
+  )
+  assert.deepEqual(badgeCheckoutTarget(pill.badge), { kind: 'branch', name: 'topic' })
+})
+
+test('pillClickable allows branches and remote branches, not tags or HEAD', () => {
+  const pills = refPills(
+    [
+      { name: 'topic', kind: 'branch' },
+      { name: 'origin/other', kind: 'remote' },
+      { name: 'v1', kind: 'tag' }
+    ],
+    'main'
+  )
+  assert.deepEqual(
+    pills.map((p) => pillClickable(p)),
+    [true, true, false]
+  )
+  assert.equal(pillClickable(refPills([{ name: 'HEAD', kind: 'head' }], 'main')[0]), false)
+})
+
+// lane branch (ghost pill)
+
+const commitAt = (hash: string, parents: string[], refs: GraphRef[] = []): GraphCommit => ({
+  hash,
+  parents,
+  author: 'A',
+  email: 'a@x',
+  date: 0,
+  refs,
+  subject: hash
+})
+
+test('laneBranchPill names the branch at the tip of the commit lane', () => {
+  // main: m2 (main) -> m1 -> m0, and side: s1 (feat) -> s0, merged into m2 as a second parent.
+  const layout = new GraphLayout()
+  const list = layout.add([
+    commitAt('m2', ['m1', 's1'], [ref('main', 'branch', true)]),
+    commitAt('s1', ['s0'], [ref('feat/x', 'branch')]),
+    commitAt('m1', ['m0']),
+    commitAt('s0', ['m0']),
+    commitAt('m0', [])
+  ])
+  assert.equal(laneBranchPill(list, 2, 'main')?.name, 'main')
+  assert.equal(laneBranchPill(list, 3, 'main')?.name, 'feat/x')
+  assert.equal(laneBranchPill(list, 4, 'main')?.name, 'main')
+})
+
+test('laneBranchPill names the merging branch when the merged branch has no ref', () => {
+  const layout = new GraphLayout()
+  const list = layout.add([
+    commitAt('m2', ['m1', 's1'], [ref('main', 'branch', true)]),
+    commitAt('m1', ['m0']),
+    commitAt('s1', ['m0']),
+    commitAt('m0', [])
+  ])
+  assert.equal(laneBranchPill(list, 2, 'main')?.name, 'main')
+})
+
+test('laneBranchPill is null for a ref-less tip nothing merged', () => {
+  const list = new GraphLayout().add([commitAt('a', ['b']), commitAt('b', [])])
+  assert.equal(laneBranchPill(list, 0, 'main'), null)
+  assert.equal(laneBranchPill(list, 1, 'main'), null)
 })

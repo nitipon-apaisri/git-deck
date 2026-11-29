@@ -3,10 +3,14 @@ import { execFile, spawn } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import {
   chmodSync,
+  closeSync,
   existsSync,
   lstatSync,
   mkdtempSync,
+  openSync,
+  readdirSync,
   readFileSync,
+  readSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -28,8 +32,18 @@ import {
 } from '../shared/conflict'
 import { parseBlame } from '../shared/blame'
 import { parseBisectLog } from '../shared/bisect'
+import { parseWorktrees, type ParsedWorktree } from '../shared/worktrees'
+import { refArgs, visibleRefs } from '../shared/hiddenRefs'
 import { hunkFingerprint, linePatch, parseUnifiedDiff, splitPatch } from '../shared/diff'
+import {
+  ACTIVITY_DAYS,
+  countDates,
+  fillDays,
+  localDate,
+  MAX_README_BYTES
+} from '../shared/overview'
 import type {
+  ActivityDay,
   BranchList,
   ChangeKind,
   CheckoutTarget,
@@ -53,6 +67,7 @@ import type {
   LocalInfo,
   LocalRemote,
   OperationKind,
+  MergeMode,
   OperationResult,
   RebasePlan,
   RebaseTodoItem,
@@ -186,16 +201,20 @@ export function parseDecorations(raw: string): GraphRef[] {
   return refs
 }
 
-export async function getGraph(cwd: string, skip: number, limit: number): Promise<GraphCommit[]> {
+export async function getGraph(
+  cwd: string,
+  skip: number,
+  limit: number,
+  /** Full names of refs to leave out, with the commits only they reach. */
+  hidden: string[] = []
+): Promise<GraphCommit[]> {
   const format = ['%H', '%P', '%an', '%ae', '%at', '%D', '%s'].join('%x1f') + '%x1e'
   let out: string
   try {
     out = await run(cwd, [
       'log',
-      '--branches',
-      '--remotes',
-      '--tags',
-      '--topo-order',
+      ...refArgs(hidden),
+      '--date-order',
       '--decorate=full',
       `--format=${format}`,
       '--skip',
@@ -209,6 +228,7 @@ export async function getGraph(cwd: string, skip: number, limit: number): Promis
       return []
     throw err
   }
+  const hiddenSet = new Set(hidden)
   const commits: GraphCommit[] = []
   for (const record of out.split(RS)) {
     const rec = record.replace(/^\n/, '')
@@ -220,7 +240,8 @@ export async function getGraph(cwd: string, skip: number, limit: number): Promis
       author,
       email,
       date: Number(date),
-      refs: parseDecorations(deco ?? ''),
+      // A hidden ref can still decorate a commit that a visible ref reaches.
+      refs: visibleRefs(parseDecorations(deco ?? ''), hiddenSet),
       subject: subject.join(FS)
     })
   }
@@ -486,6 +507,17 @@ function parseTrack(track: string): { ahead: number; behind: number; gone: boole
   }
 }
 
+/** Branch names from `checkout: moving from A to B` reflog subjects, newest first, deduplicated. */
+export function parseRecent(subjects: string, local: string[], current: string | null): string[] {
+  const known = new Set(local)
+  const out: string[] = []
+  for (const line of subjects.split('\n')) {
+    const to = /^checkout: moving from .+ to (.+)$/.exec(line)?.[1]
+    if (to && to !== current && known.has(to) && !out.includes(to)) out.push(to)
+  }
+  return out.slice(0, 5)
+}
+
 export async function listBranches(cwd: string): Promise<BranchList> {
   const current = await currentBranch(cwd)
   const format = ['%(refname:short)', '%(upstream:short)', '%(upstream:track,nobracket)'].join(FS)
@@ -516,7 +548,13 @@ export async function listBranches(cwd: string): Promise<BranchList> {
       current === null && (await tryRun(cwd, ['rev-parse', '--verify', '-q', 'HEAD'])) !== null,
     local,
     remote,
-    remotes: remotesRaw.split('\n').filter(Boolean)
+    defaultBranch: await getDefaultBranch(cwd),
+    remotes: remotesRaw.split('\n').filter(Boolean),
+    recent: parseRecent(
+      (await tryRun(cwd, ['reflog', '-n', '200', '--format=%gs'])) ?? '',
+      local.map((b) => b.name),
+      current
+    )
   }
 }
 
@@ -626,6 +664,96 @@ export async function deleteRemoteBranch(
   await slots.run(() =>
     progressProcess(cwd, ['push', '--progress', '--', remote, `:refs/heads/${branch}`], env, onLine)
   )
+}
+
+export interface BranchTarget {
+  remote: string
+  /** Credentials already stripped. */
+  url: string
+  /** The branch on the remote (`refs/heads/x`) it tracks, or `null` when it has no upstream. */
+  ref: string | null
+}
+
+/** The remote a local branch pushes to and fast-forwards from: its upstream, else `origin`. */
+export async function getBranchTarget(cwd: string, name: string): Promise<BranchTarget> {
+  await assertBranchName(cwd, name)
+  if (!(await refExists(cwd, `refs/heads/${name}`))) {
+    throw new Error(`There is no branch named "${name}"`)
+  }
+  const remotes = await getRemotes(cwd)
+  if (remotes.length === 0) throw new Error('This repository has no remote')
+  const tracked = await tryRun(cwd, ['config', '--get', `branch.${name}.remote`])
+  const merge = await tryRun(cwd, ['config', '--get', `branch.${name}.merge`])
+  if (tracked && tracked !== '.' && merge) {
+    const remote = remotes.find((r) => r.name === tracked)
+    if (!remote) throw new Error(`The remote "${tracked}" is not configured`)
+    return { remote: remote.name, url: remote.url, ref: merge }
+  }
+  const remote =
+    remotes.find((r) => r.name === 'origin') ?? (remotes.length === 1 ? remotes[0] : null)
+  if (!remote)
+    throw new Error('Several remotes exist and none is named origin. Set an upstream first.')
+  return { remote: remote.name, url: remote.url, ref: null }
+}
+
+/** Pushes one local branch to its upstream, and sets the upstream when it has none. */
+export async function pushBranch(
+  cwd: string,
+  name: string,
+  env: Record<string, string> = {},
+  onLine: (line: string) => void = () => {}
+): Promise<void> {
+  const target = await getBranchTarget(cwd, name)
+  const args = target.ref
+    ? ['push', '--progress', '--', target.remote, `refs/heads/${name}:${target.ref}`]
+    : ['push', '--progress', '--set-upstream', '--', target.remote, `refs/heads/${name}`]
+  await slots.run(() => progressProcess(cwd, args, env, onLine))
+}
+
+/**
+ * Moves a local branch up to its upstream without checking it out. Git itself refuses anything
+ * but a fast-forward, and refuses the checked-out branch (that one is a Pull).
+ */
+export async function fastForwardBranch(
+  cwd: string,
+  name: string,
+  env: Record<string, string> = {},
+  onLine: (line: string) => void = () => {}
+): Promise<void> {
+  const target = await getBranchTarget(cwd, name)
+  if (!target.ref) throw new Error(`"${name}" has no upstream branch to fast-forward from`)
+  if (name === (await currentBranch(cwd))) {
+    throw new Error('This branch is checked out. Use Pull to update it.')
+  }
+  try {
+    await slots.run(() =>
+      progressProcess(
+        cwd,
+        ['fetch', '--progress', '--', target.remote, `${target.ref}:refs/heads/${name}`],
+        env,
+        onLine
+      )
+    )
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    if (/non-fast-forward|rejected/i.test(message)) {
+      throw new Error(
+        `"${name}" cannot be fast-forwarded: it and its upstream each have commits the other lacks.`,
+        { cause: err }
+      )
+    }
+    throw err
+  }
+}
+
+/** The branch a repository treats as its default: the remote's HEAD, else `main` or `master`. */
+export async function getDefaultBranch(cwd: string): Promise<string | null> {
+  const head = await tryRun(cwd, ['symbolic-ref', '--short', '-q', 'refs/remotes/origin/HEAD'])
+  if (head?.startsWith('origin/')) return head.slice('origin/'.length)
+  for (const name of ['main', 'master']) {
+    if (await refExists(cwd, `refs/heads/${name}`)) return name
+  }
+  return null
 }
 
 export interface RemoteTarget {
@@ -919,6 +1047,48 @@ export async function createCommit(cwd: string, message: string, amend: boolean)
   await exec(cwd, args, { stdin: text ? `${text}\n` : undefined })
 }
 
+// Linked worktrees
+
+export async function listWorktrees(cwd: string): Promise<ParsedWorktree[]> {
+  return parseWorktrees((await tryRun(cwd, ['worktree', 'list', '--porcelain'])) ?? '')
+}
+
+/** `create` makes `branch` from HEAD, otherwise `branch` must already exist and be free. */
+export async function addWorktree(
+  cwd: string,
+  folder: string,
+  branch: string,
+  create: boolean
+): Promise<void> {
+  await assertBranchName(cwd, branch)
+  const exists = await refExists(cwd, `refs/heads/${branch}`)
+  if (create && exists) throw new Error(`A branch named "${branch}" already exists`)
+  if (!create && !exists) throw new Error(`There is no branch named "${branch}"`)
+  await exec(
+    cwd,
+    create
+      ? ['worktree', 'add', '-b', branch, '--', folder]
+      : ['worktree', 'add', '--', folder, branch]
+  )
+}
+
+export async function removeWorktree(cwd: string, folder: string, force: boolean): Promise<void> {
+  await exec(cwd, ['worktree', 'remove', ...(force ? ['--force'] : []), '--', folder])
+}
+
+export async function lockWorktree(cwd: string, folder: string, lock: boolean): Promise<void> {
+  await exec(cwd, ['worktree', lock ? 'lock' : 'unlock', '--', folder])
+}
+
+export async function pruneWorktrees(cwd: string): Promise<void> {
+  await exec(cwd, ['worktree', 'prune'])
+}
+
+/** True when the worktree has changes or untracked files that a plain remove would refuse. */
+export async function worktreeDirty(folder: string): Promise<boolean> {
+  return ((await tryRun(folder, ['status', '--porcelain'])) ?? '').length > 0
+}
+
 // Stash, cherry-pick and merge
 
 const MAX_STASH_MESSAGE = 500
@@ -1020,17 +1190,40 @@ async function rebaseDir(cwd: string): Promise<string | null> {
   return null
 }
 
+/** "3 of 7" from the two counter files of a rebase, or `null` when either is missing. */
+function readRebaseStep(dir: string): { current: number; total: number } | null {
+  const read = (names: string[]): number | null => {
+    for (const name of names) {
+      try {
+        const n = Number.parseInt(readFileSync(resolve(dir, name), 'utf8').trim(), 10)
+        if (Number.isInteger(n) && n > 0) return n
+      } catch {
+        // Try the other backend's file name.
+      }
+    }
+    return null
+  }
+  // rebase-merge counts with msgnum and end, rebase-apply with next and last.
+  const current = read(['msgnum', 'next'])
+  const total = read(['end', 'last'])
+  return current && total && current <= total ? { current, total } : null
+}
+
 /** The kind of the merge, cherry-pick, revert or rebase waiting for the user, and its target. */
-async function findOperation(
-  cwd: string
-): Promise<{ kind: OperationKind; target: string | null } | null> {
+async function findOperation(cwd: string): Promise<{
+  kind: OperationKind
+  target: string | null
+  step: { current: number; total: number } | null
+} | null> {
   let kind: OperationKind | null = null
   let file: string | null = null
+  let step: { current: number; total: number } | null = null
   // A rebase replays commits one by one and may leave CHERRY_PICK_HEAD too: it wins.
   const dir = await rebaseDir(cwd)
   if (dir) {
     kind = 'rebase'
     file = resolve(dir, 'onto')
+    step = readRebaseStep(dir)
   }
   for (const [name, candidate] of kind ? [] : OPERATION_FILES) {
     file = await gitPathExists(cwd, name)
@@ -1047,7 +1240,7 @@ async function findOperation(
   } catch {
     target = null
   }
-  return { kind, target }
+  return { kind, target, step }
 }
 
 /** The merge, cherry-pick, revert or rebase waiting for the user, or `null`. */
@@ -1116,7 +1309,7 @@ export async function cherryPick(cwd: string, hash: string): Promise<OperationRe
 export async function merge(
   cwd: string,
   branch: string,
-  options: { noFf?: boolean } = {}
+  mode: MergeMode = 'ff'
 ): Promise<OperationResult> {
   if (typeof branch !== 'string' || !branch || branch.startsWith('-')) {
     throw new Error('Invalid branch name')
@@ -1126,13 +1319,39 @@ export async function merge(
     throw new Error(`There is no branch named "${branch}"`)
   }
   await assertNoOperation(cwd)
+  if (mode === 'squash') return squashMerge(cwd, branch)
   // `--no-edit` keeps an editor out of it. Without `--no-ff` git may fast-forward.
-  const args = ['merge', '--no-edit', options.noFf ? '--no-ff' : '--ff', branch]
+  const args = ['merge', '--no-edit', mode === 'no-ff' ? '--no-ff' : '--ff', branch]
   try {
     await run(cwd, args)
     return { conflicted: false }
   } catch (err) {
     return settle(cwd, ['merge', '--abort'], err)
+  }
+}
+
+/**
+ * `git merge --squash` only stages the result, so commit it here.
+ * shortcut: a conflict is undone and reported, there is no resolve flow (a squash leaves no
+ * MERGE_HEAD for the operation banner), upgrade when users ask to resolve a squash in the app.
+ */
+async function squashMerge(cwd: string, branch: string): Promise<OperationResult> {
+  try {
+    await run(cwd, ['merge', '--squash', branch])
+    if ((await tryRun(cwd, ['diff', '--cached', '--quiet'])) !== null) {
+      throw new Error('Nothing to merge: the branch has no changes the current branch lacks.')
+    }
+    await run(cwd, ['commit', '-m', `🔀 (merge): Squash merge ${branch}`])
+    return { conflicted: false }
+  } catch (err) {
+    const conflict = Boolean(await tryRun(cwd, ['diff', '--name-only', '--diff-filter=U']))
+    await tryRun(cwd, ['reset', '--merge'])
+    throw conflict
+      ? new Error(
+          `Squash merge of "${branch}" has conflicts and was undone. Merge it normally to resolve them.`,
+          { cause: err }
+        )
+      : err
   }
 }
 
@@ -1416,6 +1635,53 @@ async function assertCommit(cwd: string, hash: unknown): Promise<string> {
     throw new Error('That commit does not exist in this repository')
   }
   return hash
+}
+
+// Preferred first. Anything else is not shown as a README.
+const README_RE = /^readme(\.(md|markdown|mdown|txt|rst))?$/i
+const README_RANK = ['.md', '.markdown', '.mdown', '', '.txt', '.rst']
+
+/** The README at the top of a working tree, capped at `MAX_README_BYTES`. `null` when there is none. */
+export function readReadme(
+  cwd: string
+): { name: string; markdown: string; truncated: boolean } | null {
+  let names: string[]
+  try {
+    names = readdirSync(cwd).filter((n) => README_RE.test(n))
+  } catch {
+    return null
+  }
+  const ext = (n: string): string => (n.includes('.') ? n.slice(n.indexOf('.')).toLowerCase() : '')
+  names.sort((a, b) => README_RANK.indexOf(ext(a)) - README_RANK.indexOf(ext(b)))
+  for (const name of names) {
+    const file = join(cwd, name)
+    // A symlink could point anywhere on disk; only a plain file in the tree is read.
+    if (!lstatSync(file).isFile()) continue
+    const fd = openSync(file, 'r')
+    try {
+      const buf = Buffer.alloc(MAX_README_BYTES + 1)
+      const read = readSync(fd, buf, 0, buf.length, 0)
+      const truncated = read > MAX_README_BYTES
+      const text = new TextDecoder().decode(buf.subarray(0, Math.min(read, MAX_README_BYTES)))
+      return { name, markdown: text, truncated }
+    } finally {
+      closeSync(fd)
+    }
+  }
+  return null
+}
+
+/** Commits per day on HEAD for the last 12 months, every day present. An empty repository is all zeros. */
+export async function commitDays(cwd: string, now = new Date()): Promise<ActivityDay[]> {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (ACTIVITY_DAYS - 1))
+  const out = await tryRun(cwd, [
+    'log',
+    `--since=${localDate(start)} 00:00`,
+    '--format=%as',
+    'HEAD',
+    '--'
+  ])
+  return fillDays(countDates(out ? out.split('\n') : []), now)
 }
 
 const MAX_TAG_MESSAGE = 5000

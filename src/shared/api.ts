@@ -1,9 +1,14 @@
 // The only surface the renderer can reach. It sends keys and ids, never URLs or
 // arbitrary paths: the main process looks the repo up in its own cache.
+import type { InboxItem } from './inbox'
 import type {
   UpdateCheck,
+  ProfileInfo,
   AccountInput,
+  AccountPatch,
   Account,
+  BranchDeleteItem,
+  BranchDeleteResult,
   BranchList,
   Cached,
   CheckoutTarget,
@@ -20,6 +25,7 @@ import type {
   ConflictFile,
   ConflictRequest,
   ConflictSaveResult,
+  MergeMode,
   OperationResult,
   RebasePlan,
   RebaseTodoItem,
@@ -32,16 +38,21 @@ import type {
   Repo,
   RepoStatus,
   RepoSummary,
+  RepoActivity,
+  RepoReadme,
+  RepoTags,
   ChangeRequest,
   CreateChangeRequestInput,
   ChecksInfo,
   ResetMode,
   StashEntry,
+  WorktreeEntry,
   TagEntry,
   ReleaseNote,
   VerifiedUser
 } from './types'
 import type { AiConfig, AiProviderId } from './ai'
+import type { AppIconId } from './appIcon'
 
 export type CloneProtocol = 'https' | 'ssh'
 
@@ -86,6 +97,10 @@ export interface Api {
     test(input: AccountInput): Promise<VerifiedUser>
     add(input: AccountInput): Promise<Account>
     remove(id: string): Promise<void>
+    /** Tries an edit against the host without saving it. Empty token means the saved one. */
+    testEdit(id: string, patch: AccountPatch): Promise<VerifiedUser>
+    /** Edits a connected account. A new token must belong to the same user. */
+    update(id: string, patch: AccountPatch): Promise<Account>
   }
   /** Stale-while-revalidate pair: show `cached`, then replace it with `fetch`. */
   repos: {
@@ -95,6 +110,20 @@ export interface Api {
   summary: {
     cached(repoKey: string): Promise<Cached<RepoSummary> | null>
     fetch(repoKey: string): Promise<Cached<RepoSummary>>
+  }
+  /**
+   * Overview cards. Read from the linked clone when there is one, else the host API.
+   * Kept in memory per repository; `refresh` skips that cache.
+   */
+  repo: {
+    /** `null` when the repository has no README. */
+    readme(repoKey: string, refresh?: boolean): Promise<RepoReadme | null>
+    activity(repoKey: string, refresh?: boolean): Promise<RepoActivity>
+    tags(repoKey: string, refresh?: boolean): Promise<RepoTags>
+  }
+  /** The Home profile of one account, read with its token. Nothing is cached. */
+  profile: {
+    get(accountId: string): Promise<ProfileInfo>
   }
   /** Read-only pull/merge requests and CI. Empty for a local-only repository. */
   changes: {
@@ -111,7 +140,8 @@ export interface Api {
     /** Folder picker for the parent. `null` when cancelled. */
     clone(repoKey: string, protocol: CloneProtocol): Promise<string | null>
     info(path: string): Promise<LocalInfo>
-    graph(path: string, skip: number, limit: number): Promise<GraphCommit[]>
+    /** `hidden`: full names of refs left out of the graph. */
+    graph(path: string, skip: number, limit: number, hidden?: string[]): Promise<GraphCommit[]>
     commit(path: string, hash: string): Promise<CommitDetail>
     /** Commits that touched a file, following renames. `page` is 0-based. */
     fileHistory(path: string, file: string, page: number): Promise<FileHistoryPage>
@@ -143,11 +173,34 @@ export interface Api {
     deleteBranch(path: string, name: string): Promise<boolean>
     /** `origin/topic`. Asks first; `false` when declined. */
     deleteRemoteBranch(path: string, name: string): Promise<boolean>
+    /**
+     * Deletes one branch at a time and returns a result for each, so one failure stops nothing.
+     * `force` applies to local branches. Never the checked-out or default branch. Remote deletes
+     * ask first with the count; `null` when declined.
+     */
+    deleteBranches(
+      path: string,
+      items: BranchDeleteItem[],
+      force: boolean
+    ): Promise<BranchDeleteResult[] | null>
+    /** Pushes a local branch to its upstream, setting the upstream when it has none. */
+    pushBranch(path: string, name: string): Promise<void>
+    /** Moves a local branch up to its upstream without checking it out. Refused unless it fast-forwards. */
+    fastForwardBranch(path: string, name: string): Promise<void>
     pull(path: string, mode: PullMode): Promise<void>
     /** Sets the upstream when there is none. A forced push asks first: `false` when declined. */
     push(path: string, force: boolean): Promise<boolean>
     /** Asks the chosen AI provider for a message for the staged changes. Never commits. */
     suggestCommitMessage(path: string, config: AiConfig): Promise<string>
+    worktrees(path: string): Promise<WorktreeEntry[]>
+    /** Asks for a folder. `create` makes `branch` new, otherwise it must exist. Null when cancelled. */
+    worktreeAdd(path: string, branch: string, create: boolean): Promise<Repo | null>
+    /** Adds an existing worktree folder to the sidebar under this repository. */
+    worktreeOpen(path: string, folder: string): Promise<Repo>
+    /** Asks first (and again with `force` for a dirty one). `false` when declined. */
+    worktreeRemove(path: string, folder: string, force: boolean): Promise<boolean>
+    worktreeLock(path: string, folder: string, lock: boolean): Promise<void>
+    worktreePrune(path: string): Promise<void>
     stashes(path: string): Promise<StashEntry[]>
     stashPush(path: string, message: string, includeUntracked: boolean): Promise<void>
     /** `hash` is the entry's hash, so a list that changed since it was read is refused. */
@@ -157,8 +210,8 @@ export interface Api {
     stashDrop(path: string, index: number, hash: string): Promise<boolean>
     /** `conflicted` means it stopped: read `operation`, then continue or abort. */
     cherryPick(path: string, hash: string): Promise<OperationResult>
-    /** `branch` is local or remote (`origin/x`). `noFf` always makes a merge commit. */
-    merge(path: string, branch: string, noFf: boolean): Promise<OperationResult>
+    /** `branch` is local or remote (`origin/x`). */
+    merge(path: string, branch: string, mode: MergeMode): Promise<OperationResult>
     tags(path: string): Promise<TagEntry[]>
     /** `hash` is a commit, or `null` for HEAD. A message makes an annotated tag. */
     createTag(
@@ -248,12 +301,28 @@ export interface Api {
   checkForUpdate(): Promise<UpdateCheck>
   /** Notes of releases newer than the installed version, from GitHub. Only when asked. */
   releaseNotes(): Promise<ReleaseNote[]>
+  appIcon: {
+    get(): Promise<AppIconId>
+    /** Saves the choice and applies it to the Dock and windows. */
+    set(id: AppIconId): Promise<void>
+  }
   notify: {
     /** The app-wide switch in Settings. On unless turned off. */
     enabled(): Promise<boolean>
     setEnabled(on: boolean): Promise<void>
     /** Shows a fixed notification. `null` when shown, else why it was not. */
     test(): Promise<string | null>
+  }
+  inbox: {
+    list(): Promise<InboxItem[]>
+    markRead(id: string): Promise<void>
+    markAllRead(): Promise<void>
+    /** Deletes every notification from the inbox. */
+    clear(): Promise<number>
+    /** Brings back what the last `clear` removed. A no-op when there is nothing to bring back. */
+    undoClear(): Promise<void>
+    /** The inbox changed (a notice arrived or was read): fetch the list again. */
+    onChanged(cb: () => void): () => void
   }
   projects: {
     list(): Promise<Project[]>
@@ -280,10 +349,16 @@ export const IPC = {
   accountsTest: 'accounts:test',
   accountsAdd: 'accounts:add',
   accountsRemove: 'accounts:remove',
+  accountsTestEdit: 'accounts:test-edit',
+  accountsUpdate: 'accounts:update',
   reposCached: 'repos:cached',
   reposFetch: 'repos:fetch',
   summaryCached: 'summary:cached',
   summaryFetch: 'summary:fetch',
+  repoReadme: 'repo:readme',
+  repoActivity: 'repo:activity',
+  repoTags: 'repo:tags',
+  profileGet: 'profile:get',
   changesList: 'changes:list',
   changesChecks: 'changes:checks',
   changesCreate: 'changes:create',
@@ -311,9 +386,18 @@ export const IPC = {
   localRenameBranch: 'local:renameBranch',
   localDeleteBranch: 'local:deleteBranch',
   localDeleteRemoteBranch: 'local:deleteRemoteBranch',
+  localDeleteBranches: 'local:deleteBranches',
+  localPushBranch: 'local:pushBranch',
+  localFastForwardBranch: 'local:fastForwardBranch',
   localPull: 'local:pull',
   localPush: 'local:push',
   localSuggestCommitMessage: 'local:suggestCommitMessage',
+  localWorktrees: 'local:worktrees',
+  localWorktreeAdd: 'local:worktreeAdd',
+  localWorktreeOpen: 'local:worktreeOpen',
+  localWorktreeRemove: 'local:worktreeRemove',
+  localWorktreeLock: 'local:worktreeLock',
+  localWorktreePrune: 'local:worktreePrune',
   localStashes: 'local:stashes',
   localStashPush: 'local:stashPush',
   localStashApply: 'local:stashApply',
@@ -361,9 +445,16 @@ export const IPC = {
   openExternal: 'openExternal',
   checkForUpdate: 'checkForUpdate',
   releaseNotes: 'releaseNotes',
+  appIconGet: 'appIcon:get',
+  appIconSet: 'appIcon:set',
   notifyEnabled: 'notify:enabled',
   notifySetEnabled: 'notify:setEnabled',
   notifyTest: 'notify:test',
+  inboxList: 'inbox:list',
+  inboxMarkRead: 'inbox:markRead',
+  inboxMarkAllRead: 'inbox:markAllRead',
+  inboxClear: 'inbox:clear',
+  inboxUndoClear: 'inbox:undoClear',
   projectsList: 'projects:list',
   projectsCreate: 'projects:create',
   projectsUpdate: 'projects:update',
@@ -382,6 +473,8 @@ export const IPC = {
   terminalData: 'terminal:data',
   /** Main to renderer event, not a request. */
   notifyOpen: 'notify:open',
+  /** Main to renderer event, not a request. */
+  inboxChanged: 'inbox:changed',
   /** Main to renderer event, not a request. */
   terminalExit: 'terminal:exit'
 } as const

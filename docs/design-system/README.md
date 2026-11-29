@@ -1,4 +1,4 @@
-GitDeck is a desktop Git client for people who work across GitHub, GitLab.com and self-hosted GitLab. The interface follows the JetBrains Islands look: a dark or light **window**, with every working area lifted onto a rounded **island**. Dense, quiet, one blue accent.
+GitDeck is a desktop Git client for people who work across GitHub, GitLab.com and self-hosted GitLab. The interface follows the JetBrains Islands look: a dark or light **window**, with every working area lifted onto a rounded **island**. Dense, quiet, one accent: burnt orange by default, with blue, violet, green and rose in Settings.
 
 ## Principles
 
@@ -18,7 +18,7 @@ The app builds its components with shadcn/ui (Radix) and Tailwind v4. Tokens sta
 | `secondary`, `muted` | `island-raised` |
 | `muted-foreground` | `text-muted` |
 | `primary`, `primary-foreground` | `primary`, `on-primary` |
-| `accent` | `hover` (a fill, not the blue `accent` token) |
+| `accent` | `hover` (a fill, not the `accent` token) |
 | `border`, `input` | `line` |
 | `ring` | `focus-ring` |
 | `destructive` | `danger` |
@@ -32,11 +32,12 @@ Rules that came out of the migration:
 
 ## Color
 
+- Light theme is warm and dimmed on purpose: sand `window` (#efe0c8), cream `island` (#f7ebd7), brown `text` (#2a1a0e), with no pure white surface, so a full screen of it does not glare. Amber #f4ae52 is a highlight only (the tag badge), always under dark text. Dark theme surfaces are unchanged.
 - Ground: `window` behind everything, `island` for panels, `island-raised` for inputs and stat cards placed on an island, `hover` for hover fills. Rows are never striped.
 - Text: `text` for primary copy, `text-muted` for counts, column headers and hints. Links and ghost buttons use `accent-text`. Do not set text in `accent`; it is for marks only (active tab underline, active rail icon, active pane outline, progress).
-- The one `primary` button on a screen is `primary` with `on-primary` text. Every other button is a ghost button with a `line` edge.
-- Selection is the `selection` fill under a `text` label. Hover is `hover`. Focus is a solid 2px `focus-ring` outline with a 2px offset on every focusable element except text fields, which tint their border to `accent-text` instead.
-- Edges: `line` for hairline dividers. A control's own edge (text input, checkbox, divider grip) uses `border-strong`, which holds 3:1.
+- The one `primary` button on a screen is `primary` with `on-primary` text. Every other button is a default button filled with `island-raised`, or a ghost button with no fill.
+- Selection is the `selection` fill under a `text` label. Hover is `hover`. Focus is a solid 2px `focus-ring` outline with a 2px offset on every focusable element except text fields, which show no outline (the caret is the only cue).
+- Edges: `line` for hairline dividers. A control's own edge (checkbox, divider grip) uses `border-strong`, which holds 3:1. Buttons, badges and text fields have no edge; they are filled with `island-raised` or a token colour.
 - Status always carries a word or icon: **Cloned** with a `success` dot, **Partial** and **Unavailable** with `warning-text` and the alert icon, deletions with `danger` and a minus sign. Never use red against green alone.
 - Hosts: GitHub `host-github` tile with "GH", GitLab `host-gitlab` with "GL", self-hosted GitLab and GitHub Enterprise `host-selfhosted` with "SH" or "GE". The label is `text`.
 
@@ -60,6 +61,12 @@ Rules that came out of the migration:
 - Shell: `toolbar-height` 48px on top (on macOS it is also the title bar: the traffic lights sit in its left `titlebar-inset` and the bar drags the window), `rail-width` 40px, `sidebar-width` 300px, tree rows `tree-row-height` 30px. The sidebar can collapse to the rail.
 - Split View: two panes side by side, each an island, joined by a `divider-width` (12px) draggable grip in `border-strong`. The active pane has a 1px `accent` outline and a numbered `neutral` marker. Below two times `pane-min-width` the panes stack. In Split View the commit detail and Changes panels open under the graph, not beside it.
 - Shadows only on floating layers: `shadow-menu` for menus and popovers, `shadow-dialog` for dialogs. Resting islands use `shadow-island` (none in dark).
+
+## Activity and stopped operations
+
+- **Button activity:** a button that runs a git write (Fetch, Pull, Push, the branch button, Clone, Link) swaps its own icon: a spinner in `--accent` while it runs (static with reduced motion), a `--success` check for 4 s, a `--danger` cross for 6 s. Only the icon takes the colour; the button keeps its fill. The tooltip carries git's latest line while it runs, and one visually hidden status line tells screen readers.
+- **Toast:** an error from a local write shows top-right (below the title bar), newest on top, at most 3, on `bg-card` with `shadow-menu` and a `--danger` alert icon (no side stripe), Copy details and Dismiss; Esc dismisses the newest (not while a dialog or menu is open); it sits above dialogs. It stays until dismissed and names the repository, so Split View is clear.
+- **Stopped operation** (merge, cherry-pick, revert, rebase, bisect): a block on `--warning-bg` with a 3 px left stripe in `--warning-text`, the step as a warning `Badge`, conflict kinds as neutral `Badge`s. Abort is `danger`. It is not an island: it sits inside one.
 
 ## Projects
 

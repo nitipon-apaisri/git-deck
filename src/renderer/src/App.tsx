@@ -7,6 +7,7 @@ import { ManageProjectsDialog } from './components/projects/ManageProjectsDialog
 import { ProjectFormDialog } from './components/projects/ProjectFormDialog'
 import { ProjectOverview } from './components/projects/ProjectOverview'
 import { Sidebar } from './components/Sidebar'
+import { HomeProfile } from './components/home/HomeProfile'
 import { Toolbar } from './components/Toolbar'
 import { hasInsetTitleBar } from './lib/platform'
 import type { PaneCommands } from './lib/paletteItems'
@@ -47,6 +48,8 @@ export function App() {
   const projectsApi = useProjects()
   const [scopeId, setScopeId] = useState(() => parseScope(readStored(SCOPE_KEY)))
   const [overviewOn, setOverviewOn] = useState(false)
+  // Home: shown on request, and whenever "All repositories" has nothing selected.
+  const [homeOn, setHomeOn] = useState(false)
   const [form, setForm] = useState<{ editId: string | null; repoKeys: string[] } | null>(null)
   const [projectError, setProjectError] = useState<string | null>(null)
   const { setting, setSetting } = useTheme()
@@ -91,8 +94,10 @@ export function App() {
     loads[LOCAL_ACCOUNT_ID] = { settled: state.byAccount[LOCAL_ACCOUNT_ID]?.fetchedAt != null }
     return projectView(scope, reposByAccount, loads, state.ready)
   }, [scope, reposByAccount, state.accounts, state.byAccount, state.ready])
+  const homeVisible =
+    homeOn || (projectsReady && scope === null && !layout.enabled && selectedKey === null)
   const overviewVisible =
-    scope !== null && (overviewOn || (!layout.enabled && selectedKey === null))
+    !homeVisible && scope !== null && (overviewOn || (!layout.enabled && selectedKey === null))
   // Summaries load only while the overview is on screen, but stay held for the next visit.
   const summaries = useProjectSummaries(
     overviewVisible && scope ? scope.repoKeys : [],
@@ -106,6 +111,7 @@ export function App() {
     setScopeId(next)
     writeStored(SCOPE_KEY, next)
     setOverviewOn(id !== null)
+    setHomeOn(false)
   }
   // A deleted project resolves to "all" above. Drop the stale id so it is not kept.
   useEffect(() => {
@@ -116,23 +122,25 @@ export function App() {
 
   function selectRepo(key: string): void {
     setOverviewOn(false)
+    setHomeOn(false)
     split.select(key)
   }
   // A clicked notification: switch to its project if the current scope lacks the repository.
   const { open: openPaneTab, clear: clearPanes } = split
-  useEffect(
-    () =>
-      window.api.projects.onNotifyOpen(({ repoKey, projectId }) => {
-        if (scope && !scope.repoKeys.includes(repoKey)) {
-          clearPanes()
-          setScopeId(projectId)
-          writeStored(SCOPE_KEY, projectId)
-        }
-        setOverviewOn(false)
-        openPaneTab(repoKey, 'pulls')
-      }),
+  const openNotification = useCallback(
+    ({ repoKey, projectId }: { repoKey: string; projectId: string }) => {
+      if (scope && !scope.repoKeys.includes(repoKey)) {
+        clearPanes()
+        setScopeId(projectId)
+        writeStored(SCOPE_KEY, projectId)
+      }
+      setOverviewOn(false)
+      setHomeOn(false)
+      openPaneTab(repoKey, 'pulls')
+    },
     [scope, openPaneTab, clearPanes]
   )
+  useEffect(() => window.api.projects.onNotifyOpen(openNotification), [openNotification])
   function openRepoInSplit(key: string): void {
     setOverviewOn(false)
     split.openInSplit(key)
@@ -160,11 +168,6 @@ export function App() {
     } catch (err) {
       setProjectError(errorMessage(err))
     }
-  }
-  async function removeAccountAndPrune(accountId: string): Promise<void> {
-    await removeAccount(accountId)
-    // Main dropped that account's repositories from every project.
-    await projectsApi.reload()
   }
   const paneMarks: Record<string, 1 | 2> = {}
   if (layout.enabled) {
@@ -249,6 +252,7 @@ export function App() {
         onNewProject={() => setForm({ editId: null, repoKeys: [] })}
         onManage={() => setDialog('projects')}
         onOpenPreferences={() => openSettings('appearance')}
+        onOpenNotification={openNotification}
       />
       <div className="flex min-h-0 flex-1 gap-1.5 px-1.5 pb-1.5">
         {sidebarOpen ? (
@@ -268,6 +272,7 @@ export function App() {
             onRemoveLocal={(key) => void removeLocalRepo(key)}
             onRefresh={(id) => void refresh(id)}
             onRefreshAll={() => void refreshAll()}
+            home={{ active: homeVisible, onOpen: () => setHomeOn(true) }}
             projects={{
               projects,
               scope,
@@ -279,7 +284,10 @@ export function App() {
               onDismissError: () => setProjectError(null),
               onNewProject: (repoKeys = []) => setForm({ editId: null, repoKeys }),
               onEditScope: () => scope && setForm({ editId: scope.id, repoKeys: [] }),
-              onOverview: () => setOverviewOn(true),
+              onOverview: () => {
+                setHomeOn(false)
+                setOverviewOn(true)
+              },
               onToggleMember: (projectId, repoKey, member) =>
                 void guarded(
                   member
@@ -298,8 +306,16 @@ export function App() {
           links={state.links}
           loading={anyLoading}
           onLinksChanged={() => void refreshLinks()}
+          overviewLabel={homeVisible ? 'Home' : undefined}
           overview={
-            overviewVisible && scope && view ? (
+            homeVisible ? (
+              <HomeProfile
+                accounts={state.accounts}
+                reposByAccount={reposByAccount}
+                onOpenRepo={selectRepo}
+                onConnect={() => openSettings('integrations')}
+              />
+            ) : overviewVisible && scope && view ? (
               <ProjectOverview
                 project={scope}
                 accounts={state.accounts}
@@ -370,7 +386,7 @@ export function App() {
           accounts={state.accounts}
           secureStorage={state.secureStorage}
           onAccountAdded={accountAdded}
-          onAccountRemove={removeAccountAndPrune}
+          onAccountRemove={removeAccount}
         />
       ) : null}
     </div>

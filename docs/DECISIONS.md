@@ -8,6 +8,259 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: README sync for the notification bell (feat/clear-notifications)
+
+- **Question:** the bell now has a heading row with "Notifications · N unread", icon-only Mark all read and Clear all, and a 6-second Undo notice after Clear all. Rows show the repo, two lines of event text, an event icon (older items show a repo icon), an unread dot and muted read rows. The empty state says "You're all caught up". Which README parts change, and what is unchecked?
+- **Options considered:** a Features table change; a More detail change to the Notifications bullet (chosen); a Known limits line (chosen); a Progress change; a CHANGELOG entry.
+- **Decision and why:**
+  - Features table: unchanged. The Extras row already says "PR/MR notifications", and the bell shows those events.
+  - More detail: the bell sentences were added to the Notifications bullet, which already covers the events. They give the row content, the icons, the muted read rows, the icon buttons, Clear all with its Undo notice, and the empty text. Undo is described as in memory and lost on quit, as the caller said. The 100 cap comes from `INBOX_CAP` in `shared/inbox.ts`.
+  - Undo brings back only the last Clear all. This is read from `lastCleared` in `service.ts`, a single slot, and it is in the README because it is what a user sees.
+  - Known limits: one line for the bell not checked in a running window, and the Undo-on-quit limit.
+  - Install: unchanged. Progress: unchanged at 46 of 46. PLAN.md has no open box (Phase 35 "Notification bell" is already ticked) and this is a follow-up on the branch, not a phase.
+  - Token-use table: not touched, as the caller asked, and `pnpm usage` was not run. `docs/token-usage.json` is unchanged.
+  - CHANGELOG.md: not edited. Its top entry is 0.2.0 and has no entry for this branch.
+- **Not verified:**
+  - No test, typecheck, lint or app run was made for this sync. `tests/inbox.test.ts` and `tests/service.test.ts` were not run.
+  - The bell row layout, Clear all, the Undo notice and the empty state were not checked in a running window.
+  - Whether the inbox is stored on disk is not stated in the README. It was not read from `store.ts` for this sync.
+  - Whether the Undo notice can be used after it leaves the screen: the code keeps `lastCleared` until the next Clear all or Undo, but no UI path calls Undo later. Not run.
+  - Whether `kind` covers every event: `notifyPoller` sets it from the event, and older items have none. Not run against a live host.
+  - The commit for this sync was not written here. The changes are left unstaged for the caller.
+
+## 2026-11-29: README sync for the cached Home profile (feat/profile-cache)
+
+- **Question:** the Home profile now shows the last saved profile while the fresh one loads, with a spinner after the name. A failed refresh keeps the saved profile and shows the Retry banner. Removing an account clears its saved profile. Which README parts change?
+- **Options considered:** a Features table change; a More detail change to the Home bullet (chosen); a Known limits line for the unchecked window (chosen); a Progress change.
+- **Decision and why:**
+  - Home bullet (More detail): one set of sentences after the header sentence. It says the saved profile shows first with a spinner after the name, that a failed refresh keeps it with a Retry banner, and that removing an account clears it. "Saved on this machine" is used for localStorage, which is per app on this machine. The README does not name the storage key.
+  - Known limits: the Home profile line now also names the saved profile, its spinner and the Retry banner as not checked in a running window. The window status comes from the caller's task. This sync did not run the app.
+  - Features table: unchanged. The Home row ("a profile: avatar, bio ...") still holds, and the change is a detail for More detail.
+  - Install, Progress: unchanged. Progress stays at 46 of 46. PLAN.md has no unticked box (checked with grep for `[ ]`), and this branch is not a phase.
+  - Token-use block: not touched, as the caller asked. `pnpm usage` was not run and `docs/token-usage.json` was not changed.
+  - CHANGELOG.md: not edited. Its top entry is 0.2.0 and has no entry for this branch. A later release step can add one.
+- **Noted, not changed:** the Retry banner is an existing part of the Home profile (`ErrorBanner` in `HomeProfile.tsx`). The branch only changes what the banner keeps on screen. The failed refresh keeps the data because the `failed` action in `lib/resource.ts` sets only `loading` and `error`.
+- **Not verified:**
+  - No test, typecheck, lint or app run was made for this sync. `tests/profile-view.test.ts` (the `parseCachedProfile` test) was not run.
+  - The spinner, the cached profile on a slow load and the Retry banner were not seen in a running window.
+  - The removal of the cache on account removal is read from `removeAccount` in `state/workspace.ts` (`clearProfileCache`). It was not run.
+  - The commit trailer for this sync was not written here. The changes are left unstaged for the caller.
+
+## 2026-11-29: README sync for the Home profile layout (feat/profile-overview-layout)
+
+- **Question:** the Home profile changed: a Contributions card with stats, Organizations showing 10 then Show all, repo icons and times, activity icons with a repository and a title line, and GitLab repository names. Which README parts change?
+- **Options considered:** a Features table change; a More detail change to the Home bullet and two Known limits lines (chosen); a note on heatmap cell size.
+- **Decision and why:** the Home bullet was rewritten for the new layout. Known limits gained one line for the unchecked window and one for a blank GitLab repository name, which the code allows when a lookup fails. The Features table row still holds, so it is unchanged. Progress stays at 46 of 46: PLAN.md has no unticked box and this branch is not a phase. Heatmap cell size is not described, since the README never gave cell sizes. The token-use block was not run or edited, as the caller asked, so `pnpm usage` was not run and `docs/token-usage.json` is unchanged. CHANGELOG.md has no entry for this branch, so none was added.
+- **Not verified:** no test, typecheck, lint or app run. The wording comes from the diff only.
+
+## 2026-11-29: The diff dialog is a large `Modal`, not a `Dialog`
+
+- **Question:** design-qa found the near-full-window diff dialog absent from `docs/design-system`. Should it be documented there?
+- **Options considered:** add a `width="full"` option to `Dialog`; use `Modal` directly with its own header (chosen).
+- **Decision and why:** the diff has one header row of its own (path, totals, layout, stepper, History, close), so the `Dialog` title bar would add a layer. It is `h-[calc(100vh-96px)] w-[calc(100vw-48px)]`: the extra 48px at the top clears the macOS window buttons. `Dialog` keeps its 960 width for `ConflictEditor` and `RebaseDialog`. In Split, a muted "Line selection: Unified only" hint shows when staging applies. The layout buttons mark the active one with a soft fill and a heavier label, no ring. The pinned gutter in Unified has a plain background, so changed rows lose their tint under the line numbers; accepted.
+
+## 2026-11-29: README sync for the diff dialog (branch feat/diff-modal-flatten)
+
+- **Question:** the diff opened from a commit or the Changes panel is now a near-full-window dialog with one header, a Unified or Split layout, and a file stepper. Does line staging work in Split view, and what must the README say?
+- **Options considered:** line checkboxes in both layouts; line checkboxes in Unified only, with hunk Stage and Unstage in both (chosen); hide the hunk actions in Split too.
+- **Decision and why:**
+  - Line checkboxes are Unified only. In `DiffView.tsx` the checkbox column is rendered only in the Unified list (`split ? [] : lines`). Split rows pair a removed line with an added line, and the branch does not record a selection model for that. Split shows a muted "Line selection: Unified only" hint when staging applies.
+  - Hunk Stage and Unstage stay in both layouts, as the branch has them.
+  - The layout choice is kept in localStorage under `gitdeck.diffSplit`. The dialog is a `Modal` sized `h-[calc(100vh-96px)] w-[calc(100vw-48px)]` (read from `GitGraph.tsx`).
+  - Features: one "Diff view" bullet in More detail, after Merge. The Features table is unchanged; the Change row still holds.
+  - Known limits: two lines. Line checkboxes are Unified only. The dialog's layout and Split view were checked by the user in a running window (screenshot). design-qa reviewed the code twice; it did not run the app.
+  - Install and Progress: unchanged. Progress stays at 46 of 46; PLAN.md has no open box and this change is not a phase.
+  - CHANGELOG.md was not edited. Its top entry is 0.2.0, and the branch has no release entry. A later release step can add one.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 90 sessions, 68 subagent runs, 591M total). `pnpm usage` was run twice more for this sync, so `docs/token-usage.json` holds the figures of the last run.
+- **Not verified:**
+  - No test or app run was made. `tests/split-diff.test.ts` was not run, and `pnpm typecheck` and `pnpm test` were not run for this sync.
+  - The window check is the user's report (screenshot). It was not repeated here.
+  - The prev/next stepper and the subtitle were read as wired from `GitGraph.tsx` (the `nav` and `subtitle` props). Their behaviour was not run.
+  - The choice of Unified-only line staging was the user's, agreed before the build.
+  - The sync was committed on the branch by the caller.
+
+## 2026-11-29: README sync for the Integrations list, host filter and Add account dialog
+
+- **Question:** on `feat/integrations-redesign` (commit 0b0db43) Settings, Integrations lists only connected accounts, with host filter chips, a Self-hosted badge and an Add account dialog. Which README parts change?
+- **Options considered:** a Features table change; a sentence in the Accounts bullet (chosen); a Connecting an account change; a Known limits line.
+- **Decision and why:**
+  - Accounts bullet (More detail): one set of sentences on the list, the chips, the Self-hosted badge, the Add account dialog and the empty state. Read from `IntegrationsSection.tsx` on the branch.
+  - Chips show only when `chips.length > 2`, which means both GitHub and GitLab have an account. This is how "hidden when only one provider is connected" was read.
+  - Self-hosted badge uses `isCustomHost`, which is true when the base URL is not a preset's fixed base URL. The README says "a host other than github.com or gitlab.com", which matches that rule.
+  - Known limits: the "not checked in a running window" line now names the chips, the badge and the Add account dialog.
+  - Features table, Install and Progress: unchanged. Features already says "any number of accounts". `PLAN.md` has no open box and this is not a phase, so Progress stays at 46 of 46.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 89 sessions, 66 subagent runs, 585M total). `docs/token-usage.json` was updated by the script.
+- **Noted, not changed:** the Connecting an account section still says "Open **Accounts**, pick a host, paste a token ... then **Add account**". The form is now in a dialog behind the Add account button under Settings, Integrations. That section is outside the sections this sync may edit, so it was left as it is. A later sync can update it.
+- **Not verified:**
+  - No test or app run was made. `pnpm test` and `pnpm typecheck` were not run for this sync.
+  - The chips, the badge, the dialog and the empty state were not seen in a running window.
+  - The branch no longer shows an "Added <label>." message after a successful add. The README does not mention it, so nothing changed there.
+  - No commit was made. The changes are left in the working tree for the caller.
+
+## 2026-11-29: Test connection in Edit account (Settings, Integrations)
+
+- **Question:** commit 5f80414 on `feat/update-token` adds a Test connection button to the Edit account panel. Which README wording changes, and what does the button promise?
+- **Options considered:** a new Features or Connecting line; a sentence in the Accounts bullet (chosen); leave the Accounts wording as it is.
+- **Decision and why:**
+  - Accounts bullet: one sentence on Test connection. It checks the host with the typed token, or the saved token when the field is empty, and the self-signed setting. It shows "Connected as" and the username, refuses another user's token and saves nothing. Read from `testEdit` and `verifyEdit` in `src/main/service.ts`, and from `IntegrationsSection.tsx`.
+  - Known limits: the "not checked in a running window" line now names the Test connection button too.
+  - Connecting an account section, Features table and Progress: unchanged, as in the entry above.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 88 sessions, 65 subagent runs, 583M total). The block is pasted as printed, so its table is in the script's style, not Prettier's.
+- **Noted, not changed:** the Accounts bullet says "Save checks the host ... first". In `updateAccount` the host is checked only when a new token is typed or the self-signed setting changes. A label-only save does not call the host. The sentence is left as it was, because the rule is not changed here; a later edit can say "when the token or setting changes".
+- **Not verified:**
+  - No test or app run was made. `tests/service.test.ts` (74 added lines on the branch) was not run.
+  - The panel, the button and the "with the saved token" wording were not seen in a running window.
+  - The "Connected as" text is read from the code only.
+  - No commit was made. The changes are left in the working tree for the caller.
+
+## 2026-11-29: README sync for Edit account (Settings, Integrations)
+
+- **Question:** commit 5c9e8d6 on `feat/update-token` turns "Update token" into "Edit account". Each connected account has a pencil button that opens an inline panel with Label, an optional New token with a Create token button, and the self-signed certificate option (self-hosted only). Save checks the host first. Which README wording changes?
+- **Options considered:** keep the "Update token" wording and add a sentence; replace the wording in the Accounts bullet and Known limits only (chosen); also add an Edit account line to the Connecting an account section; change the Features table.
+- **Decision and why:**
+  - Accounts bullet (More detail): "Update token" is replaced by "Edit account" with the pencil button, the label, token and self-signed options, the blank-label fallback to the host name, the account keeping its place, and the fixed type, base URL and username. Save checks the host first and saves nothing on failure. Create token is named with the scopes it lists.
+  - Known limits: the username line now says "Edit account refuses a token for another username". The "was not checked in a running window" line now names Edit account.
+  - Connecting an account section: unchanged. It is outside the sections this sync covers, so it still says "paste a token" only. A later sync can add the Edit account step if wanted.
+  - Features table and Progress: unchanged. Progress stays at 46 of 46; this is a feature change within Settings, not a phase, and PLAN.md has no unticked box (checked in the 2026-11-29 entry above).
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 88 sessions, 64 subagent runs, 581M total). The block is pasted as printed, not re-aligned to Prettier's table style. `docs/token-usage.json` was updated by the script.
+- **Not verified:**
+  - No test or app run was made. The Accounts wording was checked against `IntegrationsSection.tsx` and `src/main/service.ts` on the branch by reading the added lines: pencil icon labelled "Edit ...", Label field, New token field with Create token, the scope list, the self-signed checkbox limited to self-hosted, the blank-label fallback to the host, and the case-insensitive username check. `tests/service.test.ts` was not run.
+  - The Create token button opening the host's token page was not read in the code here. It is taken from the feature note.
+  - The panel and the button were not seen in a running window.
+  - The 2026-11-29 entry "README sync for Update token" is kept as history. Its "Update token" wording is superseded by this entry.
+  - Prettier was not run on README.md, so the token table may not match `format:check`.
+  - No commit was made. The sync is left in the working tree for the caller.
+
+## 2026-11-29: README sync for Update token (Settings, Integrations)
+
+- **Question:** branch `feat/update-token` (commit 625a75c) adds an "Update token" button per connected account. Main checks the new token, requires the same username, stores it under the same account id and restarts the PR/MR poller. What is the username rule, and which README parts change?
+- **Options considered:** a case-sensitive username match; a case-insensitive match (chosen); allow a token for another user and re-key the account; no README change, since it is a small settings action.
+- **Decision and why:**
+  - Username match is case-insensitive, the same as the account id, which hashes the lowercase username (see the 2026-11-29 entry on stable ids). A token for another username is refused with "Add it as a new account instead". The account id does not change, so projects and folder links stay.
+  - Features, More detail, Accounts bullet: one sentence on Update token and the same-username rule. The Features table is unchanged, since this is a small settings action and not a new area.
+  - Known limits: a line that the button was not checked in a running window, and that a changed username on the host is not fixed by Update token (it refuses another username). The existing username line stays.
+  - Install, Progress and the Connecting an account section: unchanged. PLAN.md has no unticked boxes (checked with grep for `[ ]`), this branch is not a phase, and the Connecting section is not in the sections this sync covers. It still says "paste a token" only, so it does not mention Update token. A later sync can add that line if wanted.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 88 sessions, 63 subagent runs, 579M total). `docs/token-usage.json` was updated by the script.
+- **Not verified:**
+  - No test or app run was made for this sync. The branch's `tests/service.test.ts` change (26 lines) was not read or run here. The same-username rule and the poller restart are read from `updateAccountToken` in `src/main/service.ts` only.
+  - The button in Settings, Integrations was not seen in a running window.
+  - Whether the case-insensitive match is what the user wants was not confirmed. It follows the id rule, and the code does it.
+  - The secure-storage check runs after the host check, so a refused token on an unavailable keychain is reported as a host error first. Not checked in the app.
+  - The commit trailer for this sync was not written here (see the report). The sync is left uncommitted for the caller.
+
+## 2026-11-29: README sync for stable account ids and keeping projects on removal
+
+- **Question:** branch `fix/keep-projects-on-account-remove` (commits f3b796b, cfc247c, d13a8d0) stops removing an account's projects and folder links when it is removed. New accounts get a stable id (`src/main/accountId.ts`: hash of type, base URL and lowercase username). `Store.migrateAccountIds()` moves existing accounts to that id at startup. Which README parts change?
+- **Options considered:** a Features More detail bullet; Known limits lines; a change to the Projects section; a Progress change; a CHANGELOG entry (not a README task, so not added).
+- **Decision and why:**
+  - Features More detail: an "Accounts" bullet, above "Project form". It says removal keeps projects and folder links, and re-adding the same account restores them. The Features table is unchanged, since this is a fix and not a new feature.
+  - Known limits: two lines. A removed account's repositories show under Unavailable until re-added or removed from the project. A changed username on the host gives a new id, so nothing is restored. Both follow from the code (`accountIdFor`, `removeAccount` no longer prunes `projects` or `links`).
+  - Progress: unchanged at 46 of 46. Neither README nor PLAN.md has an unticked box, and this branch is not a phase.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29: 87 sessions, 62 subagent runs, 577M total). `docs/token-usage.json` was updated by the script.
+- **Needs a change, not made here:** the Projects section, after the four steps, still says "Removing an account removes its repositories from every project." That is no longer true on this branch. The section is outside the sections this sync may edit, so it was left as it is. It must be changed before the branch merges to `develop`.
+- **Not verified:**
+  - No test or app run was made for this sync. Only read-only git and `pnpm usage` were run. The new behaviour is covered by `tests/store.test.ts` and `tests/service.test.ts` as changed on the branch, but those tests were not run here.
+  - The startup migration on a real `config.json` (tokens, links, project keys, caches, inbox) was not run. The wording "moves existing accounts" is from the code only.
+  - The stable id on a real GitHub or GitLab account, and the Unavailable group in a running window, were not checked.
+  - `CHANGELOG.md` has no entry for this branch. Not added here.
+  - No commit was made. The caller commits, as the README sync section says.
+
+## 2026-11-28: Origin check for app URLs and minimatch override
+
+- **Question:** branch `fix/app-url-origin-minimatch` (commit fbc5fd7) changes `isAppUrl` in `src/main/urls.ts` and pins minimatch. Does README change?
+- **Options considered:** keep the prefix check; compare origins (chosen); add a Security model line about lookalike hosts; put the pnpm override in `pnpm-workspace.yaml`.
+- **Decision and why:**
+  - `isAppUrl` compares `URL.origin` with the dev server origin, so `http://localhost:5173.evil.com/` no longer counts as the app. In a packaged build it still accepts `file:` only. This is an internal window guard, and the README Security model already says navigation is limited to the app itself, so no README line was added.
+  - minimatch is pinned to `^11.0.1` through `pnpm.overrides` in `package.json`, for `minimatch@9` and `minimatch@10`. The override is in `package.json` because pnpm 10.0.0 (the `packageManager` field) ignored the same override in `pnpm-workspace.yaml` when tried.
+  - README: no change. Features, Install and Known limits do not change. Progress stays at 46 of 46: every PLAN.md phase box read is ticked and this branch is not a phase. The README states no test count, so the 648 figure was not added.
+- **Checked on the branch:** `pnpm test` (648 pass), `pnpm typecheck`, `pnpm build` and `osv-scanner` (no issues) pass. A `pnpm-workspace.yaml` override had no effect under pnpm 10.0.0; the `package.json` one did. minimatch is dev tooling only.
+
+## 2026-11-28: Focus ring removed from text fields
+
+- **Question:** the branch removes the focus ring from text fields (commit 9c0d1ce). This changes the 2026-11-26 "Borderless controls" rule, which gave text fields a 2px `accent-text` outline. What do text fields show now?
+- **Options considered:** keep the `accent-text` outline; remove it so only the caret shows; a lighter tint.
+- **Decision and why:** text fields and textareas show no outline on focus. The caret is the only focus cue. Other focusable elements keep the 2px `focus-ring` outline with an offset (`global.css`, `@layer base`). The 2026-11-26 entry is kept as history and its focus part is superseded.
+- **Not verified:** keyboard focus on a text field is now visible only through the caret. Contrast and the look in a running window were not checked. `docs/design-system/README.md` (focus line) and `components/Field/README.md` (input focus) still describe the 2px `accent-text` outline. They were not edited in this sync, so they are out of date and need a separate change.
+
+## 2026-11-28: README sync for the project form tabs and host filter
+
+- **Question:** the project form now has General, Repositories (with the selected count) and, when editing, Notifications. The Repositories tab has host chips with logos, and search matches the account name or host. Which README parts change?
+- **Options considered:** a Features table change; a More detail bullet; a change to the "Projects" section below Features; a Progress change.
+- **Decision and why:**
+  - A "Project form" bullet in Features More detail, under Notifications. It names the tabs and the chips, and says search matches the account name or host.
+  - No Features table change. The Organise row still holds.
+  - The "Projects" section (steps 1 to 4) is outside the sections this sync covers. Its step 2 ("tick the repositories") is still true, so it was left as it is.
+  - Known limits: no change. Nothing new in the branch is a limit that the README does not already cover.
+  - Progress: unchanged at 46 of 46. PLAN.md has no open boxes, and this change is not a phase.
+- **Not verified:** the form and its chips were not run in a window. The chips are described from `ProjectFormDialog.tsx` and `lib/projectForm.ts` (`pickerGroups`) only.
+
+## 2026-11-28: README sync for the four themes and per-theme accents
+
+- **Question:** branch `fix/dark-restore-blue` adds Warm, restores the original Light theme, sets the default accent per theme and keeps each theme's accent apart. Which README parts change?
+- **Options considered:** change the Features Extras row only; also change the Appearance bullet; also add a Known limits line; leave README as it is, since the branch is about colours.
+- **Decision and why:**
+  - Extras row: "four themes, five accents each", in place of "light and dark themes with five accents". The row keeps its width, so the table stays aligned without a formatter.
+  - Appearance bullet (More detail): the four settings, System picks Light or Dark (`resolveTheme` never returns Warm), five accents kept per theme, blue by default in Light and Dark and orange in Warm (`defaultAccent` in `lib/accent.ts`). The old "warm, dimmed" wording for Light is removed, because the commit `df84309` brings the original Light back.
+  - Known limits: the Light, Dark and Warm themes and the per-theme defaults were not checked in a running window. The branch's own entries say "no display here".
+  - Not changed: Install, the Architecture line on `data-theme` (still true), and Progress. Progress stays at 46 of 46 phases. PLAN.md has 222 ticked boxes and none open, and this is not a phase.
+- **Not verified:**
+  - The Light colours are taken from the commit subject and the task, not read from `tokens.css`. The Warm and Light colour values were not checked.
+  - Earlier entries on this branch (2026-11-28, "Dark theme is blue again" and "Accent is kept per theme") say "Light keeps the warm orange" and name the keys `gitdeck.accent.dark` and `gitdeck.accent.light`. The code uses `gitdeck.accent.<theme>` for all three themes, and Light is no longer warm. Those entries look out of date. They were left as written, because this log is kept as a record.
+  - The 2026-11-28 "Warm, dimmed light theme" entry describes the old Light palette. It is also a record and was not edited.
+  - Prettier was not run on README.md or this file. Table padding was kept by hand.
+  - No commit was made. The sync is left in the working tree for the caller.
+
+## 2026-11-27: macOS installer window (DMG design E-1 Sunrise)
+
+- **Question:** how the DMG installer window is built, what is tied to what, and whether README must change.
+- **Options considered:** keep the SVG source in the repo and render it at build time; ship a pre-rendered PNG; add a Windows NSIS installer with the same look.
+- **Decision and why:**
+  - Design E-1 "Sunrise", in the Sun colours. The background is a pre-rendered PNG: `build/background.png` and `build/background@2x.png`, 660 x 400, with a commit line between the app and Applications. The SVG source is not kept in the repo.
+  - The `dmg` block in `electron-builder.yml` sets the window to 660 x 400, icon size 80, the volume icon to `build/icon.icns`, and the icon positions to x 180 and x 480 at y 210. These are icon centres, on the ends of the commit line in the image. Changing the image layout or those positions means changing both.
+  - macOS DMG only. There is no Windows NSIS installer. Windows and Linux are not packaged, as README already says.
+  - README: no change. Install still says to drag GitDeck to Applications, which the window now shows. Known limits already says Windows and Linux are not packaged. Features and Progress are unchanged, and PLAN.md has no box for this work.
+- **Not verified:** the user reports the window was checked in a mounted DMG. This entry was written from `electron-builder.yml` and the branch diff stat. The PNG files were not opened and the DMG was not built here.
+
+## 2026-11-27: README sync for the app icon picker
+
+- **Question:** commit 19f6410 adds an app icon choice in Settings > Appearance. How should README describe it, and what must it say it does not change?
+- **Options considered:** a Features table change; a More detail bullet under Appearance; a Known limits line for what the icon does not change.
+- **Decision and why:**
+  - A sentence in the Appearance bullet of More detail: seven choices (Default and six built-in icons), kept between launches, set on the Dock and window icon.
+  - A Known limits line: the icon changes only while GitDeck runs, the Finder and `.app` icon stays `build/icon.icns`, and Windows and Linux are not packaged.
+  - No change to the Features table. The Extras row names themes and accents, and the icon is a small part of Appearance. Adding words to that row would also have shifted its table padding, and no formatter could be run to re-align it.
+  - Progress is unchanged. No phase was added, and PLAN.md has no box for this change.
+- **Not verified:** the icon is not checked visually in the running app. There has been no Dock check yet, so the Dock and window icon, and the six PNGs, were read from the code only. Prettier was not run on README.md.
+
+## 2026-11-27: README sync for squash merge and menu dividers
+
+- **Question:** the branch adds "Merge into <branch> (squash)" to the branch menu and new menu dividers. Does README need to say so, and where?
+- **Options considered:** a Features table change (the "Change" row already names merge); a bullet under More detail; a Known limits line for a squash that conflicts; no change, since menu dividers are not a feature.
+- **Decision and why:**
+  - A "Merge" bullet under More detail (History operations). It names the three merge modes, that a squash makes one commit with no dialog, and that a squash that conflicts is undone and reported.
+  - A Known limits line: a squash conflict is not resolved in the app. The "Resolve" row stays as it is, since it is still true for other merges.
+  - No change for the menu dividers. They are visual only and the README does not describe the menu layout.
+  - Progress is unchanged. PLAN.md has 222 ticked boxes and none open, and the squash merge is not a phase.
+- **Not verified:** the squash flow and its conflict undo in a running window. This sync was done from the branch's `git diff develop...HEAD --stat`, the DECISIONS entry "Squash merge in the branch menu" The source files were not read and nothing was run.
+
+## 2026-11-27: Overview tab for local repositories
+
+- **Question:** Local repositories had no Overview tab and opened on Graph. Should they get one, and what can it show without a host?
+- **Options considered:** not recorded. The commit message gives the decision only.
+- **Decision and why:**
+  - A clone-only Overview (commit cc80579). It shows the README, the 12-month commit heatmap, the latest tags and the About rows the clone can fill. Languages and contributors are hidden. License, created and size show "—". Nothing is read from a host.
+  - Local tabs are Overview, Graph and Info. PR/MR stays hidden.
+  - A saved PR/MR tab on a local repository opens on Graph (`RepoPane.tsx`).
+  - Still left out: languages and contributors from git alone.
+- **Not verified:** the Overview was not run in a window, so the "—" values and the README and heatmap output were read from code only. Not verified: which tab a newly opened local repository starts on.
+
+## 2026-11-27: README sync for the narrow pane threshold (640 to 760 px)
+
+- **Question:** `NARROW_PANE` in `src/renderer/src/lib/splitLayout.ts` moved from 640 to 760 px on `fix/split-header-narrow` (commit 2c48520), so panes under 760 px use the compact layout (no Author and Date columns, icon-only header buttons). Does README need to say so?
+- **Options considered:** add the new threshold to Features or Known limits; leave README unchanged because it never stated the number.
+- **Decision and why:** no README change. The README does not mention 640 px, the compact layout or the pane width threshold, so nothing in it is out of date. The Progress line stays at 45 of 45, matching the PLAN.md checkboxes. The 640 px figure still appears in PLAN.md (Phase 8 narrow panes) and in older entries of this file; those are historical records and were left as written.
+- **Not verified:** the compact layout at 700 to 760 px in a running window. This sync was done from the source diff and the README text only, with no app run.
+
 ## 2026-11-07: Phase 19 (integrated terminal)
 
 - **Question:** the user asked for a terminal inside the app. Phase 18 had ruled one out because it needs `node-pty`, a native module.
@@ -142,8 +395,8 @@ Newest first. Template:
 - **Decision and why:**
   - Yes. Open adds a local-only repository: main resolves the folder's git root, gives it the key `local:<12 hex of sha1(root)>` (so the same folder is one entry) and stores it in `config.json` (`localRepos`) plus the existing `links` table. Because every read-only git call is gated by that table, the graph, Info, Fetch and Reveal work unchanged.
   - A real account id is a UUID, so `local` cannot collide with one. `local.unlink` refuses local keys and `local.remove` refuses everything else.
-  - Local repositories show under a "Local" group at the top of the sidebar, have no Overview tab (no host summary), no Open on web and no Unlink, and open on the Graph tab. Remove only forgets the entry.
-  - Left out: local repositories in Projects, an Overview built from git alone, matching a folder's remote to an account repository, and drag-and-drop of a folder.
+  - Local repositories show under a "Local" group at the top of the sidebar, have no PR/MR tab (no host), no Open on web and no Unlink. Remove only forgets the entry. Amended 2026-11-27: they now have a clone-only Overview tab.
+  - Left out: local repositories in Projects, languages and contributors for local repositories, matching a folder's remote to an account repository, and drag-and-drop of a folder.
   - Not checked in the window: the native folder picker itself (the service tests use a fake picker), and Windows and Linux paths.
 
 ## 2026-11-06: Settings, accents, fonts and motion
@@ -596,3 +849,166 @@ The 2px focus ring looked heavy on text inputs (palette, filters, forms). Text i
 - **Verified by hand (2026-11-24, `pnpm dev` on macOS):** the test notification, the Allow notifications switch (the test button is disabled while off), and real "opened" and "closed" notifications for a GitHub PR (#2 on nitipon-apaisri/git-deck).
 - **Verified by hand in the packaged 0.2.0-rc.1 (2026-11-24):** the build itself, the test notification, PR opened and closed notifications, and clicking one to open the Pull requests tab.
 - **Not verified:** the merged, reviewer requested and checks failed events against a real host, GitLab notifications, and the Intel (x64) build.
+
+## 2026-11-25: Roadmap 3 (Phases 33 to 37)
+
+Requested by the user; every recommendation below was accepted. Written into `PLAN.md` and the `README.md` progress list. Nothing is built yet.
+
+- **Order:** 33 graph date order, 34 badge and double-click, 35 bell, 36 branch management, 37 notification setup. 33 is smallest; 37 follows 35 so both share one bell icon; 36 goes late because it is the only phase that deletes branches (remote too) and needs a real remote to check (reordered 2026-11-25).
+- **Graph order:** `--date-order` replaces `--topo-order` for everyone, no setting. Parents still come after children, so the lane algorithm is unchanged. Reason: with topo order a merged branch's old commits can sit above another branch's newer ones.
+- **Badge:** one pill per branch; local and remote at the same commit merge; monitor icon = local, provider logo = remote, with tooltips; check mark = HEAD only; empty circle removed. The exact visuals are the author's guess at what confused the user (no detail given beyond the screenshot); review with `design-qa`.
+- **Double-click:** local checks out; remote-only checks out or creates a tracking branch; tags do nothing; dirty tree shows git's error, no auto-stash.
+- **Branch management:** one dialog, Local and Remote sections, bulk delete with a per-branch result; current and default branch protected; remote delete confirms with the count.
+- **"Update remote branch" means:** push to upstream (sets it when missing) and fast-forward a local branch from its remote without checkout. Fetching one remote's refs and renaming a remote branch were left out (fetch already exists).
+- **Bell:** an in-app inbox of the existing Phase 32 PR/MR events, persisted, capped at 100, no secrets stored. No new event types.
+- **Setup is per project:** `Project.notify` is per project, so the repo-header toggle acts on the owning project (union when a repository is in several). The earlier idea of a per-repository setting was dropped for that reason.
+- **Open:** where the bell popover sits and what an item click targets beyond opening the PR/MR tab (assumed: top bar, PR/MR tab).
+
+## 2026-11-25, Phase 34 badge checkout
+
+- **Ahead/behind on the pill:** left out. Pills carry no tracking data (only the branch list does), so showing it needs branch data plumbed into the graph. Revisit with Phase 36.
+- **Empty circle:** it is the CI dot with state `none` on the checked-out pill. The pill now draws the dot only for success, failure or pending. The lane graph's HEAD ring is unchanged.
+- **"+n":** opens a menu of the remaining pills; picking one checks it out (tags and HEAD are disabled).
+- **Design QA leftovers (left as is):** one pill plus "+n" (column width), end truncation of names, `px-1.5` padding, native `title` tooltips and no keyboard route to double-click on the first pill (right-click menu and the "+n" list still work).
+
+## 2026-11-25, GitKraken-style pills (`feat/graph-pills-gitkraken`)
+
+Asked by the user after Phase 34, from two GitKraken screenshots. Settled with the user:
+
+- **Branch, not a phase:** a follow-up on its own branch.
+- **Check mark:** the checked-out branch has it again (first icon); a detached HEAD keeps it. This reverses the Phase 34 "HEAD only" line.
+- **Solid fill:** only the checked-out branch, in its own kind's colour (`main`, `feature` or `project`) filled solid: background `--ref-<kind>-fg`, text `--ref-head-fg`. Both themes work with existing tokens, so no new colours. A teal `--ref-current-*` pair and plain `--ref-head-*` blue were tried first and dropped: blue read like `main`, and teal made a colour that matches nothing else.
+- **"+n":** hover, focus or click opens a card under it listing the other refs as pills; Esc or leaving closes it. It replaces the `Menu`.
+- **Checkout:** a single click on a card entry checks it out; the main pill keeps double-click. Tags show in the card but are not clickable (tooltip says why).
+- **Size:** pills stay 20px, `ROW_HEIGHT` unchanged, no connector line to the commit node.
+- **"+n" card, design-qa fixes:** Tab or Down from the chip moves focus into the card; Up/Down move between entries; Tab leaves it; Escape closes from anywhere and returns focus to the chip; a click outside, a scroll or a resize closes it; a click pins it open (hover-away no longer closes it, a second click does); the card flips above the chip or is pulled in at the window edge; tags use `aria-disabled` so they stay focusable with their tooltip.
+- **Design-qa points left as they are:** one pill plus "+n" (column width), hand-rolled card instead of a shadcn Popover, `rounded-lg`/`z-50` literals, `hover:brightness-110`, `px-1.5` against `RefBadge`'s `px-2`, standalone `RefBadge` still only bolds `current`. None of this is run in the app; the keyboard flow is untested beyond typecheck and lint.
+
+## 2026-11-25, Phase 38 git activity UI
+
+Asked by the user ("better UI/UX for the git processing section"). Settled with the user:
+
+- **Scope:** the busy and progress feedback while git runs, and the stopped-operation banners. Inside each `RepoPane` (Split View keeps two independent states), tokens only.
+- **One indicator:** replaces the early return that hid the whole action row during clone, pull and push, plus the lone fetch and branch spinner. Buttons stay in place and disabled, with a tooltip naming the running write.
+- **Confirmation:** a generic text per write ("Push complete"), 4 s, then it fades (no fade with reduced motion). A count such as "Pushed 3 commits" was left out: the hook gets no counts back from main. A declined confirm (force push) or a cancelled folder picker shows nothing. Errors stay until the next write.
+- **UI-only rule loosened once:** `OperationState.step` (rebase only) is read in main from `msgnum`/`end` (`rebase-merge`) or `next`/`last` (`rebase-apply`), `null` when unreadable.
+- **Cards, not `Island`:** an island is one level only and the banner sits inside the pane's island, so the banner is a plain rounded block with a left stripe in `--warning-text`. Abort and Abort bisect use `variant="danger"`.
+- **Left as they are:** dialogs and the conflict editor keep their own busy states. Stash, tags and remotes buttons stay enabled while a write runs (as before).
+
+## 2026-11-25, Phase 39 button activity and toasts
+
+Asked by the user after trying the Phase 38 look ("add those to their own action button and animate the icon"). Settled with the user:
+
+- **Reverses part of Phase 38:** the activity pill (`ActivityIndicator`) and its keyframe are gone. Each write button shows its own state in its icon: spinner, green check (4 s), red cross (6 s). Only the icon is coloured; the button stays outlined, and `danger` stays for destructive actions.
+- **Toasts:** a small in-house stack at the app level (no new dependency), newest first, at most 3, stays until dismissed. Every error from a local write goes there, including writes with no button icon (merge, rebase, revert, reset, bisect), so the inline write-error banner is gone. The banner stays for the summary load error.
+- **Left inside their dialogs:** the errors of Create and Rename branch, which show beside the field (a toast behind a modal would be worse).
+- **Git's live line:** now the tooltip of the running button. One hidden status line announces the label once, not every output line.
+- **Known limits:** Clone (HTTPS) and Clone (SSH) both spin, because the hook does not record which one started. A write without a button (merge) shows a toast on failure but no icon.
+
+## 2026-11-26, Phase 40 header overflow menu
+
+Settled with the user:
+
+- **Where:** the buttons live in `LocalActions`, not `RepoHeader`, so the change is there. Tags, Remotes and Unlink moved into a "…" menu (`Menu`, no new component). Unlink is a `danger` entry, hidden for local-account repos as before.
+- **Kept visible:** Stash (its count shows at a glance) and, while no folder is linked, Clone and Link existing folder (the primary actions of that state).
+- **Not checked:** the row was not run in a window, so the look in Split View's narrow pane is unchecked. Unlink has no confirm step, as before.
+
+## 2026-11-26, Phase 42 git worktrees
+
+- **Identity:** a linked worktree is its own local `Repo` entry (key from the sha1 of its root, the same as "Open folder", so the same folder never appears twice). `Repo.parentKey` is set when the app adds or opens it, and the sidebar nests by it. A worktree opened by hand with "Open folder" has no parent and stays top level. A worktree whose parent entry is gone also stands alone.
+- **Why not a worktree list inside the pane:** each entry then gets its own `RepoPane` (graph, changes, scroll, terminal cwd, watcher) with no new pane code.
+- **Add:** the folder is picked in main (`ui.pickFolder`), so the renderer never sends an arbitrary path. Open, remove and lock only act on a path that `git worktree list` reports for that repository.
+- **Remove:** always confirms. A worktree with changes is refused first; the dialog then offers "Remove anyway" (`--force`), which confirms again. A locked or missing one is disabled (unlock, or prune).
+- **Collapse keys:** worktrees use `wt:<parentKey>` and the Unavailable heading uses `\u0000unavailable`, both in `gitdeck.collapsed`.
+- **Not checked:** the dialog and the nested rows were not run in a window.
+
+## 2026-11-26, Phase 43 Home profile
+
+Layout follows `docs/ui-boards/HomeProfile.dc.html`.
+
+- **Where Home shows:** a fixed "Home" button above the repo filter. It also shows by itself when "All repositories" has no repository selected (it replaces the "No repository selected" pane) and at startup before any pane is picked. Inside a project the project overview stays the empty state, but the Home button still opens Home. Opening a repo, or switching project, leaves Home.
+- **Tabs:** the app has panes, not tabs. Home replaces the panes while it shows, like the project overview does; the pane state (which repo, its inner tab) is kept, so clicking a repo returns to it. A pane's graph and scroll are rebuilt on return, as they are after the project overview.
+- **"Home section follows `gitdeck.collapsed`":** read as the Home page sections (repositories, activity). Their keys are `home:repos` and `home:activity`. The sidebar and Home now share `state/collapsed.ts`, which re-reads storage before each toggle so neither screen overwrites the other's keys. The Home button itself is not collapsible.
+- **One IPC call:** `profile.get(accountId)`. Main reads with the account's token; nothing is cached. The shown account is stored under `gitdeck.homeAccount`.
+- **GitHub:** `/user`, `/user/orgs`, `/users/:login/events` and one GraphQL query (pins and contribution calendar). The GraphQL URL is `api.github.com/graphql`, or `<origin>/api/graphql` on Enterprise. If it fails, the heatmap is dropped and recent repos replace pins. Followers and following come from `/user`.
+- **GitLab:** `/user`, `/groups`, `/users/:id/events` and recent projects. GitLab has no calendar in its REST API, so the heatmap is counted from the user's events of the last 365 days, read in 12 date windows of 31 days fetched in parallel (100 per page, 10 pages per window, so only a window busier than 1000 events is undercounted; a single newest-first read of 1000 events covered about 3 weeks for a busy account). It is labelled "Counted from events" and the stat reads "Events, 12 months". Followers and following are hidden when `/user` does not return them.
+- **Tokens:** `--heat-1` to `--heat-4` added to `src/renderer/src/tokens.css` for the heatmap. `docs/design-system/tokens.*` were already behind the app's file and were not touched.
+- **Not checked:** the screen was not run in a window. The GraphQL query was tested against a mock server only, not against a live GitHub.
+
+## 2026-11-26, Borderless controls
+
+- **Question:** should buttons, badges, text fields, search boxes and selects keep their 1px edge, and how does focus show on a text field now.
+- **Decision and why:**
+  - No edges on buttons, badges, text fields, search and select. They are filled with `bg-secondary` (`island-raised`) or a token colour. Reads as one flat surface, as the JetBrains look in `docs/design-system/README.md` asks.
+  - Text fields and textareas show focus with a 2px `accent-text` outline and no offset. This replaces the earlier tinted border. Other focusable elements keep the 2px `focus-ring` outline.
+  - The Fetch, Pull and Push strip is one filled piece. Its dividers use the `card` colour, not a border.
+  - Design-system lines that still described an edge on these controls were changed to match the code: `docs/design-system/README.md` (focus, edges, button colour, activity), `components/Button/README.md` (default variant) and `components/Field/README.md` (input edge and focus). Previews (`preview.html`) still draw borders and were not changed.
+  - The older "Focus ring on text fields" entry above is kept as history. This entry supersedes its border part.
+- **Not verified:** no display here, so the look, the contrast of the fills in both themes and the focus outline were not checked by eye. The `border-strong` 3:1 rule was not re-measured against the new fills.
+
+## 2026-11-27, Phase 44 Repo Overview dashboard
+
+Layout follows `docs/ui-boards/RepoOverview.dc.html` (wide) and `RepoOverviewNarrow.dc.html` (narrow).
+
+- **`marked` as a devDependency:** Vite bundles it into the renderer, so `dependencies` stays `react`, `react-dom` and `node-pty`. No HTML sanitizer library: `lib/markdown.ts` overrides marked's renderer so that raw HTML in a README is dropped (never parsed), links and images are kept only when they are absolute `https:`, relative images become an "Image: alt" placeholder, and a click on a link calls `openExternal`. Only tags marked itself writes can reach the page. The renderer CSP (`img-src https:`, no inline script) is a second line of defence.
+- **Raw HTML dropped:** README badges and centred logos written in HTML do not show. Escaping them as text looked broken; parsing them would need a DOM sanitizer.
+- **Sources:** README, commit activity and tags come from the linked clone when its folder is still a repository, else from the host API. The README is the top-level `README*` (any case, `.md` preferred, symlinks skipped), capped at 512 KB on both paths. GitHub reads `/readme` (base64) and GitLab the file named by the project's `readme_url` (else `README.md`) from `/repository/files/:path/raw` on the default branch.
+- **Local commit counts use HEAD**, the checked-out branch. GitHub's `/stats/commit_activity` counts the default branch, so the two can differ.
+- **Host activity:** GitHub's 202 ("computing") is retried once after 2 s, then the card shows a loading state with Try again; a "computing" answer is never cached. GitLab reads `commits?since=` in sequence, 10 pages of 100, and flags the card ("first 1,000 commits") when it hits that cap.
+- **Cache:** the three answers are kept in memory in main, per repo and linked path, so switching tabs or panes never refetches and linking a clone reads it at once. Not persisted like the summary: a README can be 512 KB, too much for the JSON store. Each card's retry skips the cache.
+- **Header:** the Overview header shows name, visibility, default branch, namespace, description and topics. `RepoHeader` hides its description on the Overview tab only, and there is no second "Open on GitHub" button: the header's globe button does it.
+- **Narrow:** under 760px the order is Commits, About, README, Languages, Contributors, and the stats sit above the heatmap, as on the narrow board. The heatmap keeps the full year and scrolls sideways, opening on the latest weeks.
+- **Removed:** the eight stat cards (`statItems`), as the plan says. Stars, forks and open issues are no longer shown in the repo pane; open PRs/MRs stay in the project overview and the PR/MR tab, local branch counts in Info.
+- **Tags:** About shows the latest 3 tags (`MAX_TAGS`), then "+n" for the rest of the summary's tag count.
+- **Heatmap:** the grid, tooltip and legend moved from `HomeProfile` into `ui/Heatmap.tsx`, shared by both screens.
+
+## Squash merge in the branch menu
+
+- **Option, not a rule change:** "Merge into <branch> (squash)" is a third merge entry beside the fast-forward and no-fast-forward ones. The project's own merges to `develop` still use `--no-ff`.
+- **Mode:** the `noFf` flag became `MergeMode` (`'ff' | 'no-ff' | 'squash'`) through the IPC, service and `git.merge`.
+- **Commit:** `git merge --squash` only stages, so GitDeck commits at once as `🔀 (merge): Squash merge <branch>`. No message dialog. An already-merged branch stops with "Nothing to merge".
+- **Conflicts:** a squash leaves no `MERGE_HEAD`, so the operation banner cannot track it. A conflict is undone (`reset --merge`) and reported; the user merges normally to resolve it. Upgrade if users ask to resolve a squash in the app.
+- **Menu rules:** separators now fall between Check out / Delete, Push / Fast-forward, the merge and rebase entries, and the commit actions.
+
+## 2026-11-28, Warm, dimmed light theme
+
+- **Why:** the light theme was hard on the eyes. The white islands (#ffffff) and grey window (#e9ebf0) were the brightest surfaces on screen. Warmth alone would not fix it (the proposed #fef3e2 is brighter than the old window), so the surfaces were also lowered a step.
+- **Light surfaces:** window #efe0c8, island #f7ebd7, island-raised #f2e3ca, hover #eddcc0, line #e0cba8, border-strong #8c7358, text #2a1a0e, text-muted #5e4a3a. Host tiles, neutral and shadows were warmed to match.
+- **Default accent is Orange:** `DEFAULT_ACCENT` is now `orange` and Orange is first in Settings; its values live in `tokens.css`. Light: primary and accent #b5501a, accent-text #9a4414, focus ring #7f360f. Dark keeps the existing Orange preset values (#b4540a, #f0903c). Blue moved to `appearance.css` as an override with its old values, so anyone who picked Blue keeps it. Anyone who never picked an accent now sees orange, in dark too.
+- **Re-tuned for the cream island (light only):** success #288a4e, success-text #17683a, danger #b42318, danger-text #9a1e14, lane-2 and proj-teal #0f8a75, lane-6 and proj-green #288a4e, heat-* follow the orange primary. The tag badge uses amber #f4ae52 at 28% with #6b3f00 text. Refs and the other lanes stay as they were, so history colour is still independent of the accent.
+- **Contrast:** 120 pairs checked from the CSS files: text and text-muted on every ground, success/danger/warning/merged text, lanes, ref badges, and all five accents in both themes (white on primary 4.5:1, accent-text 4.5:1 on island, island-raised, hover and selection, accent and focus ring 3:1). All pass. Project icon glyphs on their 20% tile are about 2.3–3.3:1, as they were on white; they are decorative beside the project name.
+- **Boards:** the light UI boards were remapped to the new values; the solid blue `main` badge in ChangesLight stays blue (a ref, not the accent). Dark boards still show the Blue accent.
+- **Not verified:** no display here, so the new light theme was not looked at in the running app.
+
+## 2026-11-28, Stash row buttons and the danger-ghost variant
+
+- **Question:** the Stash dialog's Apply, Pop and Drop buttons are icon-only now. Does the README or the design system need to say so, and where does the new `danger-ghost` variant go in the Button docs?
+- **Decision:** the README has no mention of the per-stash buttons or of button variants, so it is unchanged. `docs/design-system/components/Button/README.md` lists the variants, so it gets one line for `danger-ghost` (red-text label, `danger-bg` on hover, for a non-primary destructive inline action). Its variant list also has no `danger` entry; that gap was already there and was left alone.
+- **Gap:** the stash row buttons are ghost or default buttons with an icon, `px-2.5` and an `aria-label`. They are not the 32 px "Icon button" in the Button docs. Not changed.
+- **Gap:** `danger-bg` and `danger-text` are defined in `src/renderer/src/tokens.css`, not in `docs/design-system/tokens.css`, which the design-system README calls the source of truth. Not changed here.
+- **Not verified:** the Stash dialog was not run in a window, so the look of the icon-only row and its tooltips is unchecked.
+
+## Dark palette follows the accent
+
+In dark theme the ref pills (`--ref-main-*`, `--ref-head-*`) and the heatmap (`--heat-*`) use `var(--accent)`, and `--lane-1` (the mainline) too, so they follow the chosen accent. The other lanes and `--proj-*` are re-tuned to muted cool tones that stay clear of orange. Semantic green and red are unchanged. The light theme is untouched. Not checked visually: there is no display here, so the new lane hues need one look in the running app.
+
+The light theme keeps its blue `--lane-1`, `--ref-head-bg` and `--ref-main-*` on purpose for now: this change is dark only. The commit message box uses the `--island` fill with no resting edge, because `--line` is decorative and must not be the sole edge of an input.
+
+## Dark theme is blue again
+
+Dark goes back to the original blue palette (accent, pills, lanes, project colours, heatmap), restored from `origin/develop`. Warm (the sand and orange theme) and the original Light are separate themes. With no saved accent the theme picks the default: blue in dark, orange in light (`defaultAccent` in `lib/accent.ts`; `data-accent` is left off until someone chooses one). Every accent now has explicit dark and light rules in `appearance.css`. Choosing Orange in dark brings back the orange-with-blue-pills mix. Not checked visually: there is no display here.
+
+## Accent is kept per theme
+
+Each theme saves its own accent (`gitdeck.accent.dark`, `gitdeck.accent.light`). The old single `gitdeck.accent` still seeds both until a theme gets its own choice. `data-accent` follows the resolved theme: `initAppearance` watches `data-theme`, so a pick or an OS light/dark flip re-applies it. Settings edits the accent of the theme in use and says which. Not checked visually: there is no display here.
+
+## Branch picker: click checks out
+
+A click or Enter on a branch row checks it out; its other actions (merge, delete, copy…) open from a hover `⋯` or the Right arrow, so no chevron shows at rest (`onSelect` on a `submenu` entry in `ui/Menu.tsx`). Groups are the current branch, Recent (from `git reflog`, up to 5, `BranchList.recent`), Local, and Remote (origin) holding only branches with no local twin. Left out on purpose: a stash-and-switch prompt for a dirty tree (checkout keeps its current behaviour), a per-branch dirty dot (only repo-wide dirty state exists), and collapsing the Remote group. Not checked visually: there is no display here.
+
+## 2026-11-29, README sync: Home layout
+
+- **Question:** the Home profile now uses the Overview card layout (header, full-width Contributions heatmap, two columns, About and Organizations on the right at 320px, one column when narrow). Which README lines change, and how should the commit be made?
+- **Decision:** only the Home row in the Features table and the Home bullet in More detail change. The table row keeps to the same width as before. The Home bullet describes the layout in one sentence. The collapse toggles and stat tiles are not in the README, so nothing is removed. The commit is not made by this sync: the agent role here says the caller commits, and the caller asked for the message `📝 (docs): sync README` with a Sonnet trailer. The repo attribution rule names Haiku, so the trailer is left to the caller.
+- **Gap:** the Features table row was shortened to keep the column width. The new text is one character off the old width, so `prettier --check` may want the padding changed. Not run (not an allowed command here).
+- **Not verified:** the Home layout was not checked in a running window (read from `HomeProfile.tsx` only). `pnpm usage` was not run, so the Built with Claude Code block is unchanged.

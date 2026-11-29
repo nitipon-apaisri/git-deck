@@ -4,17 +4,21 @@ import { IPC, type IpcResult } from '../shared/api'
 import type { CloneProtocol, ProjectCreateInput, ProjectPatchInput } from '../shared/api'
 import type {
   AccountInput,
+  AccountPatch,
   BisectMark,
   CheckoutTarget,
   DiffRequest,
   ConflictAction,
   ConflictRequest,
   HunkRequest,
+  MergeMode,
   RebaseTodoItem,
   PullMode,
+  BranchDeleteItem,
   ResetMode,
   CreateChangeRequestInput
 } from '../shared/types'
+import type { AppIconId } from '../shared/appIcon'
 import type { AiConfig, AiProviderId } from '../shared/ai'
 import type { MainApi } from './service'
 
@@ -22,7 +26,7 @@ export type Handler = (args: unknown[]) => Promise<unknown>
 
 export type RequestChannel = Exclude<
   keyof typeof IPC,
-  'gitProgress' | 'repoChanged' | 'terminalData' | 'terminalExit' | 'notifyOpen'
+  'gitProgress' | 'repoChanged' | 'terminalData' | 'terminalExit' | 'notifyOpen' | 'inboxChanged'
 >
 
 // The casts mark the trust boundary: the service validates every argument at runtime.
@@ -39,10 +43,16 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     accountsTest: ([input]) => api.accounts.test(input as AccountInput),
     accountsAdd: ([input]) => api.accounts.add(input as AccountInput),
     accountsRemove: ([id]) => api.accounts.remove(id as string),
+    accountsTestEdit: ([id, patch]) => api.accounts.testEdit(id as string, patch as AccountPatch),
+    accountsUpdate: ([id, patch]) => api.accounts.update(id as string, patch as AccountPatch),
     reposCached: ([id]) => api.repos.cached(id as string),
     reposFetch: ([id]) => api.repos.fetch(id as string),
     summaryCached: ([key]) => api.summary.cached(key as string),
     summaryFetch: ([key]) => api.summary.fetch(key as string),
+    repoReadme: ([key, refresh]) => api.repo.readme(key as string, refresh as boolean),
+    repoActivity: ([key, refresh]) => api.repo.activity(key as string, refresh as boolean),
+    repoTags: ([key, refresh]) => api.repo.tags(key as string, refresh as boolean),
+    profileGet: ([id]) => api.profile.get(id as string),
     changesList: ([key]) => api.changes.list(key as string),
     changesChecks: ([key, ref]) => api.changes.checks(key as string, ref as string),
     changesCreate: ([key, input]) =>
@@ -52,8 +62,13 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     localUnlink: ([key]) => api.local.unlink(key as string),
     localClone: ([key, protocol]) => api.local.clone(key as string, protocol as CloneProtocol),
     localInfo: ([path]) => api.local.info(path as string),
-    localGraph: ([path, skip, limit]) =>
-      api.local.graph(path as string, skip as number, limit as number),
+    localGraph: ([path, skip, limit, hidden]) =>
+      api.local.graph(
+        path as string,
+        skip as number,
+        limit as number,
+        hidden as string[] | undefined
+      ),
     localCommit: ([path, hash]) => api.local.commit(path as string, hash as string),
     localFetch: ([path]) => api.local.fetch(path as string),
     localWatch: ([path]) => api.local.watch(path as string),
@@ -85,10 +100,24 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     localDeleteBranch: ([path, name]) => api.local.deleteBranch(path as string, name as string),
     localDeleteRemoteBranch: ([path, name]) =>
       api.local.deleteRemoteBranch(path as string, name as string),
+    localDeleteBranches: ([path, items, force]) =>
+      api.local.deleteBranches(path as string, items as BranchDeleteItem[], force as boolean),
+    localPushBranch: ([path, name]) => api.local.pushBranch(path as string, name as string),
+    localFastForwardBranch: ([path, name]) =>
+      api.local.fastForwardBranch(path as string, name as string),
     localPull: ([path, mode]) => api.local.pull(path as string, mode as PullMode),
     localPush: ([path, force]) => api.local.push(path as string, force as boolean),
     localSuggestCommitMessage: ([path, config]) =>
       api.local.suggestCommitMessage(path as string, config as AiConfig),
+    localWorktrees: ([path]) => api.local.worktrees(path as string),
+    localWorktreeAdd: ([path, branch, create]) =>
+      api.local.worktreeAdd(path as string, branch as string, create as boolean),
+    localWorktreeOpen: ([path, folder]) => api.local.worktreeOpen(path as string, folder as string),
+    localWorktreeRemove: ([path, folder, force]) =>
+      api.local.worktreeRemove(path as string, folder as string, force as boolean),
+    localWorktreeLock: ([path, folder, lock]) =>
+      api.local.worktreeLock(path as string, folder as string, lock as boolean),
+    localWorktreePrune: ([path]) => api.local.worktreePrune(path as string),
     localStashes: ([path]) => api.local.stashes(path as string),
     localStashPush: ([path, message, untracked]) =>
       api.local.stashPush(path as string, message as string, untracked as boolean),
@@ -99,8 +128,8 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     localStashDrop: ([path, index, hash]) =>
       api.local.stashDrop(path as string, index as number, hash as string),
     localCherryPick: ([path, hash]) => api.local.cherryPick(path as string, hash as string),
-    localMerge: ([path, branch, noFf]) =>
-      api.local.merge(path as string, branch as string, noFf as boolean),
+    localMerge: ([path, branch, mode]) =>
+      api.local.merge(path as string, branch as string, mode as MergeMode),
     localTags: ([path]) => api.local.tags(path as string),
     localCreateTag: ([path, name, hash, message]) =>
       api.local.createTag(
@@ -154,9 +183,16 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     aiRemoveKey: ([provider]) => api.ai.removeKey(provider as AiProviderId),
     aiHasKey: ([provider]) => api.ai.hasKey(provider as AiProviderId),
     aiTest: ([config]) => api.ai.test(config as AiConfig),
+    appIconGet: () => api.appIcon.get(),
+    appIconSet: ([id]) => api.appIcon.set(id as AppIconId),
     notifyEnabled: () => api.notify.enabled(),
     notifySetEnabled: ([on]) => api.notify.setEnabled(on as boolean),
     notifyTest: () => api.notify.test(),
+    inboxList: () => api.inbox.list(),
+    inboxMarkRead: ([id]) => api.inbox.markRead(id as string),
+    inboxMarkAllRead: () => api.inbox.markAllRead(),
+    inboxClear: () => api.inbox.clear(),
+    inboxUndoClear: () => api.inbox.undoClear(),
     projectsList: () => api.projects.list(),
     projectsCreate: ([input]) => api.projects.create(input as ProjectCreateInput),
     projectsUpdate: ([id, patch]) => api.projects.update(id as string, patch as ProjectPatchInput),

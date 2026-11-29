@@ -16,7 +16,9 @@ import {
   useStashes
 } from '../../state/repoData'
 import { useElementSize } from '../../state/useElementSize'
+import { usePushToast } from '../../state/toasts'
 import { useLocalActions } from '../../state/useLocalActions'
+import { activityFailed } from '../../lib/operationView'
 import { useNow } from '../../state/useNow'
 import { Button, ErrorBanner, Icon, IconButton, Island, Spinner, Tabs, panelId, tabId } from '../ui'
 import { GitGraph } from '../graph/GitGraph'
@@ -32,8 +34,10 @@ import { useChecks } from '../../state/changeData'
 import type { BranchCheck } from '../../lib/graphView'
 import { RepoHeader } from './RepoHeader'
 import { RemotesDialog } from './RemotesDialog'
+import { WorktreesDialog } from './WorktreesDialog'
 import { RebaseDialog } from './RebaseDialog'
 import { StashDialog } from './StashDialog'
+import { BranchesDialog } from './BranchesDialog'
 import { TagsDialog } from './TagsDialog'
 import { TerminalPanel } from './TerminalPanel'
 import { registerPane } from '../../state/paneCommands'
@@ -47,8 +51,8 @@ const TABS: { id: TabName; label: string }[] = [
 /** The last path segment, so a long path does not fill the tab strip. */
 const fileLabel = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
 
-/** A local repository has no host summary, so no Overview. */
-const LOCAL_TABS = TABS.filter((t) => t.id !== 'overview' && t.id !== 'pulls')
+/** A local repository has no host, so no PR/MR. Its Overview shows only what the clone holds. */
+const LOCAL_TABS = TABS.filter((t) => t.id !== 'pulls')
 
 interface RepoPaneProps {
   repo: Repo
@@ -93,12 +97,9 @@ export function RepoPane({
   className
 }: RepoPaneProps) {
   const isLocal = isLocalRepo(repo)
-  // A saved "overview" tab means nothing here: start on the graph. Changes moved into
+  // A saved "pulls" tab means nothing here: start on the graph. Changes moved into
   // the graph as its "// WIP" row, so a saved "changes" tab opens the graph too.
-  const tab =
-    savedTab === 'changes' || (isLocal && (savedTab === 'overview' || savedTab === 'pulls'))
-      ? 'graph'
-      : savedTab
+  const tab = savedTab === 'changes' || (isLocal && savedTab === 'pulls') ? 'graph' : savedTab
   // The open file's tab is local to this pane: it is not saved with the layout.
   const [file, setFile] = useState<FileRequest | null>(null)
   const [fileShown, setFileShown] = useState(false)
@@ -142,7 +143,10 @@ export function RepoPane({
   }, [active, linkedPath])
 
   const { summary, fetchedAt, loading, error, reload } = useRepoSummary(isLocal ? null : repo.key)
-  const actions = useLocalActions(repo.key, linkedPath, onLinksChanged)
+  const pushToast = usePushToast()
+  const actions = useLocalActions(repo.key, linkedPath, onLinksChanged, (kind, message) =>
+    pushToast({ repo: repo.fullName, action: activityFailed(kind), message })
+  )
   const { branches } = useBranches(linkedPath ?? null, actions.reloadToken + actions.watchToken)
   // A commit the command palette asked to show. `n` makes asking twice for one hash count.
   const [reveal, setReveal] = useState<{ hash: string; n: number } | null>(null)
@@ -186,8 +190,10 @@ export function RepoPane({
   const [stashOpen, setStashOpen] = useState(false)
   const [rebaseBase, setRebaseBase] = useState<string | null>(null)
   // `hash` is the commit a new tag points at, `null` for the checked-out one.
+  const [branchesOpen, setBranchesOpen] = useState(false)
   const [tagsRequest, setTagsRequest] = useState<{ hash: string | null } | null>(null)
   const [remotesOpen, setRemotesOpen] = useState(false)
+  const [worktreesOpen, setWorktreesOpen] = useState(false)
   // The conflicted file open in the editor. It lives here, so each pane has its own.
   const [conflictFile, setConflictFile] = useState<string | null>(null)
   const [nameRequest, setNameRequest] = useState<BranchNameRequest | null>(null)
@@ -206,7 +212,7 @@ export function RepoPane({
     }
   }
 
-  const problem = actions.error ?? webError
+  const problem = webError
   const status = error
     ? summary
       ? 'Showing saved data'
@@ -236,6 +242,7 @@ export function RepoPane({
           account={account}
           local={isLocal}
           compact={narrow}
+          hideDescription={tab === 'overview' && !showFile}
           onOpenWeb={() => void openWeb()}
           onClose={split ? onClose : undefined}
         >
@@ -253,7 +260,9 @@ export function RepoPane({
             stashCount={stashes.length}
             onStash={() => setStashOpen(true)}
             onTags={() => setTagsRequest({ hash: null })}
+            onBranches={() => setBranchesOpen(true)}
             onRemotes={() => setRemotesOpen(true)}
+            onWorktrees={() => setWorktreesOpen(true)}
             terminalOpen={terminalOpen}
             onToggleTerminal={toggleTerminal}
           />
@@ -294,15 +303,7 @@ export function RepoPane({
             </Button>
           </section>
         ) : null}
-        {problem ? (
-          <p
-            className="m-0 flex items-start gap-2 rounded-md bg-(--warning-bg) px-3 py-2 text-warning wrap-anywhere [&_svg]:mt-0.5 [&_svg]:flex-none"
-            role="alert"
-          >
-            <Icon name="alert" size="sm" />
-            {problem}
-          </p>
-        ) : null}
+        {problem ? <ErrorBanner copyText={problem}>{problem}</ErrorBanner> : null}
       </div>
 
       <div className="mx-6 mt-3">
@@ -398,6 +399,8 @@ export function RepoPane({
                       checkout: actions.checkout,
                       deleteBranch: actions.deleteBranch,
                       deleteRemoteBranch: actions.deleteRemoteBranch,
+                      pushBranch: actions.pushBranch,
+                      fastForwardBranch: actions.fastForwardBranch,
                       createBranch: (startPoint, startLabel) =>
                         setNameRequest({ kind: 'create', startPoint, startLabel }),
                       renameBranch: (from) => setNameRequest({ kind: 'rename', from }),
@@ -454,10 +457,12 @@ export function RepoPane({
             {tab === 'overview' ? (
               <OverviewTab
                 repo={repo}
-                accountType={account?.type ?? 'github'}
+                account={account}
                 summary={summary}
                 loading={loading}
+                linkedPath={linkedPath}
                 narrow={narrow}
+                local={isLocal}
               />
             ) : (
               <InfoTab
@@ -494,6 +499,13 @@ export function RepoPane({
           onClose={() => setRebaseBase(null)}
         />
       ) : null}
+      {branchesOpen && linkedPath ? (
+        <BranchesDialog
+          path={linkedPath}
+          onChanged={actions.refresh}
+          onClose={() => setBranchesOpen(false)}
+        />
+      ) : null}
       {tagsRequest && linkedPath ? (
         <TagsDialog
           path={linkedPath}
@@ -507,6 +519,17 @@ export function RepoPane({
           path={linkedPath}
           onChanged={actions.refresh}
           onClose={() => setRemotesOpen(false)}
+        />
+      ) : null}
+      {worktreesOpen && linkedPath ? (
+        <WorktreesDialog
+          path={linkedPath}
+          branches={branches}
+          onChanged={() => {
+            actions.refresh()
+            onLinksChanged()
+          }}
+          onClose={() => setWorktreesOpen(false)}
         />
       ) : null}
       {conflictFile && linkedPath ? (

@@ -177,7 +177,7 @@ Any `path` argument must equal one of the stored link values, otherwise throw. V
 - [x] `gitAuth.ts`: build env for git using `GIT_CONFIG_COUNT/KEY_0/VALUE_0` with key `http.<origin>/.extraHeader` and value `Authorization: Basic base64(user:token)`. User is `x-access-token` for GitHub and `oauth2` for GitLab. Add `GIT_SSL_NO_VERIFY=true` only when the account allows insecure TLS. This scopes the token to one host and keeps it out of argv and `.git/config`.
 - [x] `git.ts` (CLI via `execFile`, never a shell; env `GIT_TERMINAL_PROMPT=0`, `LC_ALL=C`)
   - `repoRoot(dir)` via `rev-parse --show-toplevel`
-  - `getGraph(cwd, skip, limit)`: `git log --branches --remotes --tags --topo-order --decorate=full --format=<fields joined by %x1f + %x1e> --skip N -n M`. Parse decorations from full ref names (`refs/heads/`, `refs/remotes/`, `tag: refs/tags/`, `HEAD -> ...`), drop `*/HEAD` and stash. Return `[]` for an empty repo. Verify that `%D` really honours `--decorate=full` with the installed git, and adapt if not.
+  - `getGraph(cwd, skip, limit)`: `git log --branches --remotes --tags --date-order --decorate=full --format=<fields joined by %x1f + %x1e> --skip N -n M`. Parse decorations from full ref names (`refs/heads/`, `refs/remotes/`, `tag: refs/tags/`, `HEAD -> ...`), drop `*/HEAD` and stash. Return `[]` for an empty repo. Verify that `%D` really honours `--decorate=full` with the installed git, and adapt if not.
   - `getLocalInfo(cwd)` using `symbolic-ref`, `rev-parse`, `remote -v`, `for-each-ref`, `tag --sort=-creatordate`, `rev-list --count HEAD`, `status --porcelain`, `rev-list --left-right --count @{upstream}...HEAD`, `count-objects -v`. Individual failures yield null, not a thrown error. Strip credentials from remote URLs.
   - `getCommitDetail(cwd, hash)`: `show -s --format=%B` plus `-c core.quotepath=false show -m --first-parent --numstat --format=`.
   - `gitFetch(cwd, env)` with `fetch --all --prune`.
@@ -728,6 +728,137 @@ Runs on `phase/32-notifications`. A desktop app has no public URL, so real webho
 
 **Verify:** differ tests (new, merged, closed, reopened, no change, first load emits nothing). Mock-server polling tests (interval, backoff on 429, stop on 401). Manual: a notification on a real PR/MR, which cannot be checked without one.
 
+## Phases 33 to 39 — Roadmap 3
+
+Requested and settled with the user on 2026-11-25 (questions and answers in `docs/DECISIONS.md`, 2026-11-25, Roadmap 3). Same rules as Phases 20 to 32: one branch per phase from `develop`, pure logic gets `tsx` tests (no `electron` import), UI gets a manual Verify list, say plainly what was not checked visually, run `design-qa` after UI phases, tick `PLAN.md` and `README.md`, commit locally, never push. Nothing here is started. Colours only from tokens.
+
+## Phase 33 — Graph commit order (date order)
+
+Runs on `fix/graph-date-order`. Today `getGraph` uses `--topo-order`, so a merged branch's older commits can appear above or between newer commits of another branch, which reads as "old commits over newer ones".
+
+- [x] `git.ts` `getGraph`: `--topo-order` becomes `--date-order` (parents still follow their children, rows follow commit time as far as the graph allows). No setting.
+- [x] `src/shared/graph-layout.ts` needs no new rule: it only needs parents after children. Update the "in topo order" wording in the algorithm section below.
+- [x] Paging (`--skip`, `-n`) stays stable because the order is deterministic; a test proves two pages join with no gap or repeat.
+
+**Verify:** temp-repo test with a merged branch whose commits are older than a sibling's (row order follows commit time, every parent below its children, pages join). Manual: the history in the user's screenshot reads newest to oldest.
+
+## Phase 34 — Branch badge and double-click checkout
+
+Runs on `phase/34-badge-checkout`.
+
+- [x] `lib/graphView.ts`: one pill per branch name. A local and a remote ref at the same commit merge into one pill; ahead/behind shows only when they differ. Pure, tested.
+- [x] `RefPills.tsx`: monitor icon means local, the provider logo means remote, each with a tooltip; the check mark means HEAD only (changed after Phase 34: the checked-out branch gets it back, drawn solid, see `docs/DECISIONS.md`); the empty circle is removed. The "+n" entries are interactive too.
+- [x] Double-click a badge (new `onActivate` prop, threaded through `GraphRowView` to `GitGraph`): local branch checks it out; remote-only checks out the existing local branch of that name or creates a tracking branch; a tag does nothing. A dirty tree shows git's error, with no auto-stash. Reuses `menuOps.checkout` and the existing checkout IPC.
+
+**Verify:** tests for pill merging and the badge-to-checkout-target mapping. Manual: double-click local, remote-only and tag badges on a clean and a dirty tree; read the new pill in both themes.
+
+## Phase 35 — Notification bell
+
+Runs on `phase/35-notification-bell`. Builds on Phase 32; no new event types.
+
+- [x] An inbox in main: every poller notice is also appended, kept across restarts in the user data folder, capped at 100, holding title, body, repository, link and time only (no token, no diff). Pure store logic, no `electron` import. List, mark read and mark all read through IPC.
+- [x] A bell in the top bar with the unread count and a list. Clicking an item opens that repository's PR/MR tab (the existing notification click path) and marks it read; "Mark all read".
+- [x] The OS notification stays as it is.
+
+**Verify:** store tests (append, cap at 100, mark read, mark all, survives a reload). Manual: the bell count and list after a real PR event, and after a restart.
+
+## Phase 36 — Branch management
+
+Runs on `phase/36-branch-management`.
+
+- [x] A Branches dialog (same pattern as `TagsDialog`) opened from the repo header and the graph menu: Local and Remote sections, search, checkboxes, "Delete selected". The current and default branches cannot be selected. Local uses `-d` with a "force" option for unmerged branches; remote delete (`push --delete`) confirms with the count first.
+- [x] Bulk delete runs one branch at a time and returns a result per branch, so one failure does not stop the rest.
+- [x] "Update remote branch": per-branch Push (to its upstream, setting it when missing) and Fast-forward (a local branch from its remote without checking it out, refused when it cannot fast-forward). A new `fastForwardBranch` in `git.ts`. Both are also in the badge menu (`lib/refMenu.ts`).
+- [x] New IPC channels in `src/shared/api.ts`, `ipcTable.ts` and the preload, validated in main. No token in any URL or error.
+
+**Verify:** temp-repo tests (fast-forward ok, fast-forward refused, bulk delete with one failure, current and default branch rejected, force delete). Manual: the dialog in a window, with a real remote.
+
+## Phase 37 — Easier notification setup
+
+Runs on `phase/37-notification-setup`, after Phase 35. Notification enablement is per project (`Project.notify`), not per repository, so these controls act on the owning project.
+
+- [x] Edit project: a Notifications tab with an "Enable all events" switch above the per-event checkboxes.
+- [x] A new project follows the app-wide switch in Settings > Notifications, which stays the master off.
+
+**Verify:** tests for the all-events toggle (on, off, partial). Manual: set up notifications for a project in two clicks.
+
+## Phase 38 — Git activity UI
+
+Runs on `phase/38-git-activity-ui`, after Phase 37. Settled with the user on 2026-11-25 (see `docs/DECISIONS.md`). Colours only from tokens.
+
+- [x] One activity indicator per `RepoPane` for everything in `actions.busy` (clone, link, fetch, pull, push, branch): the label, a bar, git's live line when there is one, then a confirmation that fades after 4 s. The header buttons stay in place, disabled, with a tooltip naming what runs.
+- [x] The merge, cherry-pick, revert, rebase and bisect banners become cards with a warning accent stripe, `Badge` conflict kinds and a `danger` Abort.
+- [x] Rebase shows "Step 3 of 7": an optional `OperationState.step`, read in main from the rebase directory (the one non-UI change).
+- [x] A repo error shows in `ErrorBanner` with a Copy details button.
+
+**Verify:** tests for `operationStepText`, the activity words and the rebase `step` (a rebase stopped twice, a merge with none). Manual: fetch, push and a stopped rebase in dark and light.
+
+## Phase 39 — Button activity and toasts
+
+Runs on `phase/39-button-activity`, after Phase 38. Settled with the user on 2026-11-25 after trying the Phase 38 look (see `docs/DECISIONS.md`). Colours only from tokens.
+
+- [x] Fetch, Pull, Push, the branch button, Clone and Link show their own state in their icon: a spinner while running, a green check for 4 s on success, a red cross for 6 s on failure. Only the icon changes colour; reduced motion shows a static icon.
+- [x] Every error from a local write shows as a toast (top-right, newest first, at most 3, `role="alert"`, Copy details, Dismiss, Esc, stays until dismissed), at the app level so Split View is clear about the repository. Errors of the create and rename branch dialogs stay inside the dialogs.
+- [x] The Phase 38 activity pill and the inline write-error banner are removed. The banner stays for the summary load error.
+
+**Verify:** tests for `buttonActivity`, `activityFailed` and the toast reducer (add, cap, dismiss). Manual: a push that works, one that fails (no remote) and Split View with a failure in the other pane.
+
+---
+
+## Phase 40 — Repo header overflow menu
+
+Runs on `phase/40-header-overflow`.
+
+- [x] In `LocalActions` (the header's action row), Tags, Remotes and Unlink move into one always-visible "…" popover. Fetch, Pull, Push, the branch button and the repo name stay. Unlink is a `danger` entry. Stash stays a visible button (its count is useful at a glance) and Link existing folder stays visible beside Clone while no folder is linked.
+
+**Verify:** keyboard open/close/Esc, each entry opens its dialog, Unlink is red. Check Split View width.
+
+## Phase 41 — Hide branches and tags
+
+Runs on `phase/41-hide-refs`.
+
+- [x] Hiding is a per-repo view filter keyed by repo path, kept in the local UI store; git is never touched. HEAD cannot be hidden.
+- [x] A hidden ref loses its pill and its list entry; commits reachable only from hidden refs drop out of the graph (pass the visible refs, not `--all`). A "Show hidden (n)" toggle brings them back.
+- [x] Entry points: pill context menu "Hide", an eye icon in the Branches and Tags dialogs, and an "Unhide" eye in the same dialogs (hidden rows stay listed, dimmed) and a "Show hidden (n)" entry in the repo "…" menu. Glob patterns (`dependabot/*`) are a later phase.
+
+**Verify:** temp-repo test that the graph omits hidden-only commits and keeps shared ones; manual hide and unhide of a branch and a tag.
+
+## Phase 42 — Git worktrees
+
+Runs on `phase/42-worktrees`.
+
+- [x] Main: `git worktree list --porcelain` parser (shared, tested), add (new or existing branch, folder picker), remove (`danger`, force when dirty), lock/unlock, prune. IPC added to the contract.
+- [x] Sidebar: worktrees nest under their parent repo; click opens a normal `RepoPane` tab (own graph, changes, scroll). The terminal opens in the worktree path.
+- Out of scope: moving a worktree.
+- [x] Sidebar collapse memory: the "Unavailable" section becomes collapsible, and worktree rows use the same `gitdeck.collapsed` key pattern. Groups and the sidebar open state are already remembered.
+
+**Verify:** temp-repo tests for list/add/remove/prune and the parser; manual open of two worktrees in Split View.
+
+## Phase 43 — Home profile
+
+Runs on `phase/43-home-profile`. Largest phase, so last.
+
+- [x] "Home" is a fixed entry above the repo list, shown when no repo is selected (replacing the "All Repositories" empty state) and at startup when no tabs are restored. Selecting a repo leaves Home; clicking Home returns without closing tabs.
+- [x] One account at a time with a switcher. Shows avatar, name, bio, followers/following, orgs, recent or pinned repos, recent activity and, for GitHub, a contribution heatmap (GraphQL). GitLab shows what its API gives (events).
+- [x] Provider methods are mock-server tested; tokens stay in `safeStorage`.
+- [x] The Home section follows the `gitdeck.collapsed` key pattern.
+
+**Verify:** provider tests with mock servers; manual account switch and the empty-state replacement.
+
+## Phase 44 — Repo Overview dashboard
+
+Runs on `phase/44-overview-dashboard`. Redesign of the Overview tab in the style of the Home profile: minimal, clean, dashboard. Decisions: `marked` as a devDependency plus a sanitizer; README read from the linked clone first, host API as fallback; About is duplicated on Overview and `InfoTab` stays as is.
+
+- [x] Layout (`OverviewTab.tsx`): header (name, visibility badge, default-branch chip, description, topic chips, open-on-host link); no stat cards; a full-width Commits card with a 12-month heatmap in the Home profile style (53 weeks, 26 and sideways scroll when `narrow`) and a stats block beside it (Commits, Active days, Busiest day, Current streak; below the heatmap when `narrow`); then a grid of a wide README card and a 320px right rail of About (License, Created, Last activity, Default branch, Visibility, Size, then the latest tags under it with a count and "+n"), Languages and Contributors (top 5 plus Show more; avatar, name and share bar, no commit counts). One column when `narrow` (under 760px). Cards use `bg-(--island-raised) rounded-xl p-4` with 15px headings, tokens only, no hex. Per-pane state only. Skeleton, empty and error states per card.
+- [x] README pipeline: shared type `RepoReadme { name, markdown, source: 'local' | 'host', truncated }` and IPC `repo:readme`. Main reads `README*` (case-insensitive, capped at about 512 KB) from the linked clone, else `GitProvider.readme(repo)` (GitHub `/repos/{full}/readme`, GitLab raw file on the default branch). Cached like the summary. Renderer hook `useReadme(repoKey)` owned per pane. Tokens never appear in URLs or errors.
+- [x] Commit activity and tags: IPC `repo:activity` returns per-day commit counts for the last 12 months, from `git log --since` in a linked clone, else from the host API (GitHub `/stats/commit_activity`, which carries 7 daily counts per week and answers 202 while it computes, so show a loading state and retry once; GitLab `/projects/:id/repository/commits?since=` paged and capped at about 1,000 commits, flagged `truncated` and noted on the card). Every stat in the Commits card is derived from these days and `repo:tags` the latest tag names (local `git tag --sort=-creatordate`, host API fallback). Source is shown on the card ("From the local clone" or the host name); an API-sourced card adds the hint "Link a clone for exact counts". Self-hosted GitLab and GitHub Enterprise use the same endpoints under the account's base URL (existing `normalizeBaseUrl` and insecure-host handling). GitLab pages are fetched in sequence, never in parallel; a 429 or any API failure shows an `ErrorBanner` with retry, never a blank card. Results are cached per repo (not refetched on tab switch) to stay inside admin-set rate limits. Older GHES may answer empty or 202 for longer, which keeps the loading state. Heat colours use the existing `--heat-*` tokens. Cached like the summary, per pane.
+- [x] Markdown: `pnpm add -D marked`; `lib/markdown.ts` `renderMarkdown()` with an allowlist sanitizer (no scripts, handlers or iframes; links and images `https:` only; relative images become a placeholder; links open externally). `ReadmeCard.tsx` has a header (README.md, source badge, copy) and a scrollable body. `dependencies` stays `react`, `react-dom`, `node-pty`.
+- [x] Docs: log the `marked` devDependency and the README source choice in `docs/DECISIONS.md`; `doc-writer` README sync before merging.
+- Out of scope: resolving relative image links, editing the README, moving About out of `InfoTab`, exact GitLab counts beyond the cap.
+- Design mockup: https://claude.ai/artifact/TV6pn3WRuW2A9br91ZGGH8 (wide and narrow boards, sample data).
+
+**Verify:** tests for local README path resolution (case, missing, oversize), provider `readme` normalisation (base64, raw, 404) and the sanitizer (script, `onerror`, `javascript:` URL, relative image, table kept); `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format:check`, `pnpm build`; run the app and check Overview wide and in a narrow Split View pane, light and dark, loading, empty and error states, and a README with tables, images and code; `impeccable detect` on changed files and the `design-qa` subagent.
+
 ---
 
 ## Graph algorithm (src/shared/graph-layout.ts)
@@ -738,7 +869,7 @@ Stateful class so pages can be appended. Keep:
 - `laneColor: number[]`
 - a colour counter modulo the palette size
 
-For each commit, in topo order:
+For each commit, in the order `git log` gives (parents always after their children; `--date-order` from Phase 33, `--topo-order` before):
 
 1. `incoming` = every lane index whose entry equals this commit's hash.
 2. If `incoming` is non-empty: `lane = incoming[0]`, colour is that lane's colour. Otherwise allocate the first free lane (new branch tip) and take a new colour.

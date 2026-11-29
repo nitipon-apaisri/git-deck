@@ -1,6 +1,12 @@
 // Pure view-model helpers for the commit graph. No DOM, so they run under tsx.
-import type { GraphEdge } from '../../../shared/graph-layout'
-import type { CheckState, CommitDetail, GraphCommit, GraphRef } from '../../../shared/types'
+import type { GraphEdge, GraphRow } from '../../../shared/graph-layout'
+import type {
+  CheckoutTarget,
+  CheckState,
+  CommitDetail,
+  GraphCommit,
+  GraphRef
+} from '../../../shared/types'
 import { timeAgo } from './format'
 import { unixDateText } from './repoView'
 
@@ -250,6 +256,48 @@ export function refPills(refs: readonly GraphRef[], defaultBranch: string): RefP
   for (const t of views) if (t.refKind === 'tag') pills.push(pill(t, { tag: true }, [t.name]))
   return pills
 }
+
+/**
+ * The branch a commit is drawn on, for the faded pill shown while the pointer is over a commit with
+ * no refs of its own: the branch ref at the tip of the commit's lane. Walks up the lane. When the
+ * lane starts at a merge's second parent (the branch was deleted) it names the branch that merged
+ * it. Null when the tip has no branch.
+ */
+export function laneBranchPill(
+  rows: readonly GraphRow[],
+  index: number,
+  defaultBranch: string
+): RefPill | null {
+  const lane = rows[index].lane
+  for (let k = index; k >= 0; k--) {
+    const r = rows[k]
+    if (r.lane === lane) {
+      const pill = refPills(r.commit.refs, defaultBranch).find(
+        (p) => !p.tag && p.badge.refKind !== 'head'
+      )
+      if (pill) return pill
+      if (!r.edges.some((e) => e.part === 'top')) return null // a tip with no branch
+    } else if (
+      // A merge's second parent opened this lane; a "through" edge means it was already open.
+      r.edges.some((e) => e.part === 'bottom' && e.to === lane) &&
+      !r.edges.some((e) => e.part === 'through' && e.from === lane)
+    ) {
+      // The branch is gone: name the one that merged it.
+      return laneBranchPill(rows, k, defaultBranch)
+    }
+  }
+  return null
+}
+
+/** What a double-click on a badge checks out: a branch, or a remote branch (git reuses a local twin). HEAD and tags: nothing. */
+export function badgeCheckoutTarget(badge: BadgeView): CheckoutTarget | null {
+  if (badge.refKind === 'branch') return { kind: 'branch', name: badge.name }
+  if (badge.refKind === 'remote') return { kind: 'remote', name: badge.name }
+  return null
+}
+
+/** Branches and remote branches can be checked out from a pill; HEAD and tags cannot. */
+export const pillClickable = (pill: RefPill): boolean => badgeCheckoutTarget(pill.badge) !== null
 
 /** HEAD is drawn as a ring. A detached HEAD is a `head` ref with no branch beside it. */
 /** Hash of the "// WIP" row: uncommitted changes drawn as a commit on top of HEAD. */

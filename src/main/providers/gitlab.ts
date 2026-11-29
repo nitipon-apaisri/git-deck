@@ -1,21 +1,102 @@
-import { countItems, getJson, getPage, HttpError, paginate, postJson } from '../http'
+import { countItems, getJson, getPage, getText, HttpError, paginate, postJson } from '../http'
 import type {
   ChangeRequest,
   CheckState,
   ChecksInfo,
   Contributor,
+  EventKind,
   CreateChangeRequestInput,
   LanguageShare,
+  ProfileInfo,
   Repo,
+  RepoActivity,
+  RepoReadme,
   RepoSummary,
   Visibility
 } from '../../shared/types'
+import {
+  ACTIVITY_DAYS,
+  capReadme,
+  countDates,
+  fillDays,
+  localDate,
+  MAX_TAGS
+} from '../../shared/overview'
 import { MAX_CONTRIBUTORS, MAX_LANGUAGES, type GitProvider, type VerifiedUser } from './types'
 import { ok, required, sameOrigin, throwIfAllFailed } from './util'
 
 interface GlUser {
+  id: number
   username: string
   avatar_url?: string | null
+  name?: string | null
+  bio?: string | null
+  web_url?: string
+  followers?: number
+  following?: number
+}
+
+interface GlEvent {
+  action_name: string
+  target_type?: string | null
+  target_title?: string | null
+  project_id?: number | null
+  created_at: string
+  push_data?: { commit_count?: number; ref?: string } | null
+}
+
+/** Events per day over the 365 days up to `today` (UTC), oldest first. */
+export function eventHeatmap(
+  events: readonly { created_at: string }[],
+  today: Date
+): NonNullable<ProfileInfo['heatmap']> {
+  const counts = new Map<string, number>()
+  for (const e of events) {
+    const day = e.created_at.slice(0, 10)
+    counts.set(day, (counts.get(day) ?? 0) + 1)
+  }
+  const end = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  const days = Array.from({ length: 365 }, (_, i) => {
+    const date = new Date(end - (364 - i) * 86_400_000).toISOString().slice(0, 10)
+    return { date, count: counts.get(date) ?? 0 }
+  })
+  return { source: 'events', total: days.reduce((n, d) => n + d.count, 0), days }
+}
+
+// The year is read in 12 date windows, each 100 per page and 10 pages: only a window busier than
+// 1000 events is undercounted (at its start).
+const EVENT_PAGES = 10
+const EVENT_WINDOWS = 12
+const WINDOW_DAYS = 31
+
+/** One short line for a user event. GitLab events carry a project id, not a name. */
+export function glEventText(e: GlEvent): string {
+  const verb = e.action_name.replace(/\b\w/, (c) => c.toUpperCase())
+  if (e.push_data?.ref) return `${verb} ${e.push_data.ref}`
+  // "MergeRequest" reads as "merge request".
+  const target = e.target_type?.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+  return target ? `${verb} ${target}` : verb
+}
+
+/** The icon kind of a user event. */
+export function glEventKind(e: GlEvent): EventKind {
+  const action = e.action_name.toLowerCase()
+  if (e.push_data?.ref) {
+    if (action.startsWith('deleted')) return 'delete'
+    return action.startsWith('pushed new') ? 'create' : 'push'
+  }
+  switch (e.target_type) {
+    case 'MergeRequest':
+      return action.startsWith('accepted') ? 'merge' : 'pr'
+    case 'Issue':
+      return 'issue'
+    case 'Note':
+    case 'DiffNote':
+    case 'DiscussionNote':
+      return 'comment'
+    default:
+      return 'other'
+  }
 }
 
 interface GlProject {
@@ -40,7 +121,11 @@ interface GlProject {
   tag_list?: string[]
   license?: { nickname?: string | null; name?: string } | null
   statistics?: { commit_count?: number; repository_size?: number } | null
+  readme_url?: string | null
 }
+
+/** Commit pages read for the heatmap, one after another: 10 x 100 = 1,000 commits at most. */
+const ACTIVITY_PAGES = 10
 
 interface GlContributor {
   name: string
@@ -131,6 +216,92 @@ export class GitLabProvider implements GitProvider {
   async verify(): Promise<VerifiedUser> {
     const user = required(await getJson<GlUser>(`${this.root}/user`, this.headers), 'GitLab')
     return { username: user.username, avatarUrl: this.absolute(user.avatar_url) }
+  }
+
+  /** The user's events for the last year, newest first: one request chain per date window, all in parallel. */
+  private async events(userId: number): Promise<GlEvent[]> {
+    const day = (offset: number): string =>
+      new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+    const windows = Array.from({ length: EVENT_WINDOWS }, (_, i) => {
+      // after/before are exclusive dates: window i holds days (-i*31 - 30) .. (-i*31), no overlap.
+      const before = day(1 - i * WINDOW_DAYS)
+      const after = day(-(i + 1) * WINDOW_DAYS)
+      return paginate<GlEvent>(
+        `${this.root}/users/${userId}/events?per_page=100&after=${after}&before=${before}`,
+        this.headers,
+        EVENT_PAGES
+      )
+    })
+    return (await Promise.all(windows)).flat()
+  }
+
+  /** Project id to full path for these events: the recent list first, then one lookup per other id. */
+  private async projectNames(
+    events: readonly GlEvent[],
+    known: readonly GlProject[]
+  ): Promise<Map<number, string>> {
+    const names = new Map(known.map((p) => [p.id, p.path_with_namespace]))
+    const missing = [...new Set(events.map((e) => e.project_id))].filter(
+      (id): id is number => !!id && !names.has(id)
+    )
+    const found = await Promise.allSettled(
+      missing.map((id) =>
+        getJson<GlProject>(`${this.root}/projects/${id}?simple=true`, this.headers)
+      )
+    )
+    found.forEach((r, i) => {
+      if (r.status === 'fulfilled' && r.value) names.set(missing[i], r.value.path_with_namespace)
+    })
+    return names
+  }
+
+  async getProfile(): Promise<ProfileInfo> {
+    const h = this.headers
+    const user = required(await getJson<GlUser>(`${this.root}/user`, h), 'GitLab')
+    const settled = await Promise.allSettled([
+      getJson<{ full_path: string; avatar_url?: string | null }[]>(
+        `${this.root}/groups?min_access_level=10&per_page=30`,
+        h
+      ),
+      this.events(user.id),
+      getJson<GlProject[]>(
+        `${this.root}/projects?membership=true&order_by=last_activity_at&sort=desc&per_page=6`,
+        h
+      )
+    ])
+    throwIfAllFailed(settled)
+    const [groups, events, projects] = settled
+    const latest = (ok(events, null) ?? []).slice(0, 10)
+    const names = await this.projectNames(latest, ok(projects, null) ?? [])
+    return {
+      username: user.username,
+      name: user.name ?? '',
+      bio: user.bio ?? '',
+      avatarUrl: this.absolute(user.avatar_url) ?? '',
+      webUrl: user.web_url ?? '',
+      followers: typeof user.followers === 'number' ? user.followers : null,
+      following: typeof user.following === 'number' ? user.following : null,
+      orgs: (ok(groups, null) ?? []).map((g) => ({
+        name: g.full_path,
+        avatarUrl: this.absolute(g.avatar_url) ?? ''
+      })),
+      repoKind: 'recent',
+      repos: (ok(projects, null) ?? []).map((p) => ({
+        fullName: p.path_with_namespace,
+        description: p.description ?? '',
+        language: '',
+        updatedAt: p.last_activity_at,
+        webUrl: p.web_url
+      })),
+      events: latest.map((e) => ({
+        kind: glEventKind(e),
+        text: glEventText(e),
+        detail: (!e.push_data?.ref && e.target_title) || '',
+        repo: (e.project_id && names.get(e.project_id)) || '',
+        at: e.created_at
+      })),
+      heatmap: ok(events, null) ? eventHeatmap(ok(events, null) ?? [], new Date()) : null
+    }
   }
 
   async listRepos(): Promise<Repo[]> {
@@ -243,6 +414,47 @@ export class GitLabProvider implements GitProvider {
       }
       throw err
     }
+  }
+
+  async readme(repo: Repo): Promise<Omit<RepoReadme, 'source'> | null> {
+    const base = `${this.root}/projects/${encodeURIComponent(repo.remoteId)}`
+    const meta = await getJson<GlProject>(base, this.headers)
+    // `readme_url` is a web link ending in the file name; the README sits at the root.
+    const fromUrl = meta?.readme_url ? meta.readme_url.split('/').pop() : undefined
+    const name = fromUrl ? decodeURIComponent(fromUrl) : 'README.md'
+    const ref = repo.defaultBranch || meta?.default_branch || 'HEAD'
+    const url = `${base}/repository/files/${encodeURIComponent(name)}/raw?ref=${encodeURIComponent(ref)}`
+    try {
+      return { name, ...capReadme(await getText(url, this.headers)) }
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 404) return null
+      throw err
+    }
+  }
+
+  async activity(repo: Repo): Promise<Omit<RepoActivity, 'source'>> {
+    const now = new Date()
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (ACTIVITY_DAYS - 1))
+    const url = `${this.root}/projects/${encodeURIComponent(repo.remoteId)}/repository/commits?since=${encodeURIComponent(`${localDate(start)}T00:00:00Z`)}&per_page=100`
+    // `paginate` reads pages in sequence, never in parallel, to stay inside rate limits.
+    const commits = await paginate<{ authored_date?: string; created_at?: string }>(
+      url,
+      this.headers,
+      ACTIVITY_PAGES
+    )
+    const dates = commits.map((c) => c.authored_date ?? c.created_at ?? '')
+    return {
+      days: fillDays(countDates(dates), now),
+      // shortcut: a full last page may also be the exact end; counting would cost another request.
+      truncated: commits.length >= ACTIVITY_PAGES * 100,
+      computing: false
+    }
+  }
+
+  async latestTags(repo: Repo): Promise<string[]> {
+    const url = `${this.root}/projects/${encodeURIComponent(repo.remoteId)}/repository/tags?order_by=updated&sort=desc&per_page=${MAX_TAGS}`
+    const tags = await getJson<{ name: string }[]>(url, this.headers)
+    return (Array.isArray(tags) ? tags : []).slice(0, MAX_TAGS).map((t) => t.name)
   }
 }
 

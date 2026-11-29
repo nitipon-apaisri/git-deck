@@ -1,11 +1,28 @@
-import { useRef, type KeyboardEvent } from 'react'
-import { ACCENTS, type Accent } from '../../lib/accent'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { APP_ICONS, DEFAULT_APP_ICON, type AppIconId } from '@shared/appIcon'
+import { ACCENTS, defaultAccent, type Accent } from '../../lib/accent'
 import { FONTS, type FontId } from '../../lib/font'
+import { errorMessage } from '../../lib/errors'
 import type { ThemeSetting } from '../../lib/theme'
 import { useAccent, useFont } from '../../state/appearance'
 import { Icon } from '../ui'
 import { ThemePreview } from './ThemePreview'
 import { cn } from '@/lib/cn'
+import ember from '../../../../../build/icons/ember.png'
+import honey from '../../../../../build/icons/honey.png'
+import lantern from '../../../../../build/icons/lantern.png'
+import night from '../../../../../build/icons/night.png'
+import sun from '../../../../../build/icons/sun.png'
+import sunset from '../../../../../build/icons/sunset.png'
+
+const ICON_SRC: Record<AppIconId, string> = {
+  ember,
+  honey,
+  lantern,
+  night,
+  sun,
+  sunset
+}
 
 // Shared by the pickers: a section, its title and hint, and a selectable card.
 const STACK = 'flex flex-col gap-6'
@@ -19,9 +36,10 @@ const CARD =
 const THEME_LABELS: Record<ThemeSetting, { title: string; sub: string }> = {
   system: { title: 'System', sub: 'Follows your OS' },
   light: { title: 'Light', sub: 'Always light' },
+  warm: { title: 'Warm', sub: 'Soft sand tones' },
   dark: { title: 'Dark', sub: 'Always dark' }
 }
-const THEME_ORDER: readonly ThemeSetting[] = ['system', 'light', 'dark']
+const THEME_ORDER: readonly ThemeSetting[] = ['system', 'light', 'dark', 'warm']
 
 /** Arrow keys move the choice and the focus, like a native radio group. */
 function useRadioKeys<T extends string>(values: readonly T[], value: T, onChange: (v: T) => void) {
@@ -52,13 +70,34 @@ interface AppearanceSectionProps {
 }
 
 export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionProps) {
-  const { accent, setAccent } = useAccent()
+  const { accent: chosen, theme: shown, setAccent } = useAccent()
+  const accent = chosen ?? defaultAccent(shown)
   const { font, setFont } = useFont()
   const themeKeys = useRadioKeys<ThemeSetting>(THEME_ORDER, theme, onThemeChange)
   const accentIds = ACCENTS.map((a) => a.id)
   const accentKeys = useRadioKeys<Accent>(accentIds, accent, setAccent)
   const fontIds = FONTS.map((f) => f.id)
   const fontKeys = useRadioKeys<FontId>(fontIds, font, setFont)
+  const [appIcon, setAppIcon] = useState<AppIconId>(DEFAULT_APP_ICON)
+  const [iconError, setIconError] = useState<string | null>(null)
+  const iconKeys = useRadioKeys<AppIconId>(
+    APP_ICONS.map((i) => i.id),
+    appIcon,
+    (id) => void chooseIcon(id)
+  )
+  useEffect(() => {
+    window.api.appIcon.get().then(setAppIcon, (err: unknown) => setIconError(errorMessage(err)))
+  }, [])
+
+  async function chooseIcon(id: AppIconId): Promise<void> {
+    setIconError(null)
+    try {
+      await window.api.appIcon.set(id)
+      setAppIcon(id)
+    } catch (err) {
+      setIconError(errorMessage(err))
+    }
+  }
 
   return (
     <div className={STACK}>
@@ -67,7 +106,7 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
           Theme
         </h3>
         <p className={HINT}>System follows your OS appearance.</p>
-        <div role="radiogroup" aria-labelledby="set-theme" className={cn(GROUP, 'grid-cols-3')}>
+        <div role="radiogroup" aria-labelledby="set-theme" className={cn(GROUP, 'grid-cols-4')}>
           {THEME_ORDER.map((value, index) => (
             <button
               key={value}
@@ -91,9 +130,11 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
 
       <section className={BLOCK} aria-labelledby="set-accent">
         <h3 id="set-accent" className={LABEL}>
-          Accent colour
+          Accent colour ({shown})
         </h3>
-        <p className={HINT}>Used for the primary button, selection and focus ring.</p>
+        <p className={HINT}>
+          Used for the primary button, selection and focus ring. Each theme keeps its own.
+        </p>
         <div role="radiogroup" aria-labelledby="set-accent" className="flex items-center gap-3">
           {ACCENTS.map((a, index) => (
             <button
@@ -145,6 +186,38 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
             </button>
           ))}
         </div>
+      </section>
+
+      <section className={BLOCK} aria-labelledby="set-icon">
+        <h3 id="set-icon" className={LABEL}>
+          App icon
+        </h3>
+        <p className={HINT}>
+          Changes the Dock and window icon while GitDeck runs. The icon in Finder stays the same.
+        </p>
+        <div role="radiogroup" aria-labelledby="set-icon" className={cn(GROUP, 'grid-cols-3')}>
+          {APP_ICONS.map((icon, index) => (
+            <button
+              key={icon.id}
+              ref={iconKeys.ref(index)}
+              type="button"
+              role="radio"
+              aria-checked={icon.id === appIcon}
+              tabIndex={iconKeys.tab(icon.id)}
+              className={cn(CARD, 'items-center')}
+              onClick={() => void chooseIcon(icon.id)}
+              onKeyDown={(e) => iconKeys.onKeyDown(e, index)}
+            >
+              <img className="size-12" src={ICON_SRC[icon.id]} alt="" aria-hidden="true" />
+              <span className="font-medium">{icon.label}</span>
+            </button>
+          ))}
+        </div>
+        {iconError ? (
+          <p role="alert" className="m-0 text-[12px] text-destructive">
+            {iconError}
+          </p>
+        ) : null}
       </section>
     </div>
   )

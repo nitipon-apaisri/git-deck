@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { realpathSync } from 'node:fs'
+import { realpathSync, writeFileSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, test } from 'node:test'
@@ -17,7 +17,7 @@ import {
 } from '../src/main/service'
 import { Store, type TokenCrypto } from '../src/main/store'
 import { setInsecureHosts, verifyResultFor } from '../src/main/tls'
-import type { Account, AccountInput, Repo, RepoSummary } from '../src/shared/types'
+import type { Account, AccountInput, ProfileInfo, Repo, RepoSummary } from '../src/shared/types'
 import { branchyRepo, emptyRepo, git, tempDir } from './helpers'
 
 // The service runs real git, which needs an identity and no user config.
@@ -66,6 +66,21 @@ const repo = (id: string, name: string, extra: Partial<Repo> = {}): Repo => ({
   fork: false,
   ...extra
 })
+
+const profile: ProfileInfo = {
+  username: 'octo',
+  name: '',
+  bio: '',
+  avatarUrl: '',
+  webUrl: '',
+  followers: null,
+  following: null,
+  orgs: [],
+  repoKind: 'recent',
+  repos: [],
+  events: [],
+  heatmap: null
+}
 
 const emptySummary: RepoSummary = {
   commitCount: 1,
@@ -141,7 +156,17 @@ async function rig(opts: { seed?: boolean } = { seed: true }): Promise<Rig> {
     createChangeRequest: async () => {
       throw new Error('unused')
     },
-    getChecks: async () => ({ state: 'none', items: [] })
+    getChecks: async () => ({ state: 'none', items: [] }),
+    getProfile: async () => profile,
+    readme: async () => {
+      count('readme')
+      return { name: 'README.md', markdown: '# From host', truncated: false }
+    },
+    activity: async () => {
+      count('activity')
+      return { days: [], truncated: false, computing: false }
+    },
+    latestTags: async () => ['v9']
   }
   const ui: Ui = {
     pickFolder: async () => r.picks.shift() ?? null,
@@ -229,6 +254,81 @@ test('accounts.add verifies, stores the token only encrypted and syncs insecure 
   assert.equal(verifyResultFor('git.corp.example'), 0)
   await r.api.accounts.remove(added.id)
   assert.equal(verifyResultFor('git.corp.example'), -3)
+  assert.equal((await r.api.accounts.add(input())).id, added.id)
+})
+
+test('accounts.update swaps the token for the same user and keeps the account', async () => {
+  const r = await rig()
+  const before = r.store.listAccounts()[0]
+  const after = await r.api.accounts.update(before.id, { token: ' new-secret-token ' })
+  assert.equal(r.store.getToken(before.id), 'new-secret-token')
+  assert.deepEqual(after, before)
+  assert.deepEqual(r.store.listAccounts(), [before])
+})
+
+test('accounts.update renames without a token and falls back to the host for a blank label', async () => {
+  const r = await rig()
+  const { id, host } = r.store.listAccounts()[0]
+  const old = r.store.getToken(id)
+  const verifies = r.provider.calls['verify'] ?? 0
+  assert.equal((await r.api.accounts.update(id, { label: '  Work  ' })).label, 'Work')
+  assert.equal(r.store.listAccounts()[0].label, 'Work')
+  assert.equal((await r.api.accounts.update(id, { label: '   ' })).label, host)
+  assert.equal(r.store.getToken(id), old)
+  assert.equal(r.provider.calls['verify'] ?? 0, verifies)
+  await assert.rejects(r.api.accounts.update(id, { label: 'x'.repeat(61) }), /at most/)
+})
+
+test('accounts.update checks the host before changing the self-signed setting', async () => {
+  const r = await rig()
+  const { id } = r.store.listAccounts()[0]
+  r.provider.verify = async () => {
+    throw new Error('certificate rejected')
+  }
+  await assert.rejects(r.api.accounts.update(id, { allowInsecureTls: true }), /certificate/)
+  assert.equal(r.store.listAccounts()[0].allowInsecureTls, false)
+  r.provider.verify = async () => ({ username: 'octo' })
+  assert.equal((await r.api.accounts.update(id, { allowInsecureTls: true })).allowInsecureTls, true)
+})
+
+test('accounts.testEdit checks a typed or saved token without saving anything', async () => {
+  const r = await rig()
+  const before = r.store.listAccounts()[0]
+  const old = r.store.getToken(before.id)
+  assert.equal((await r.api.accounts.testEdit(before.id, {})).username, 'octo')
+  assert.equal(
+    (await r.api.accounts.testEdit(before.id, { token: 'typed-token' })).username,
+    'octo'
+  )
+  r.provider.verify = async () => ({ username: 'someone-else' })
+  await assert.rejects(r.api.accounts.testEdit(before.id, { token: 'typed-token' }), /another user/)
+  r.provider.verify = async () => {
+    throw new Error('401 for typed-token')
+  }
+  await assert.rejects(
+    r.api.accounts.testEdit(before.id, { token: 'typed-token' }),
+    (e: Error) => !/typed-token/.test(e.message)
+  )
+  assert.equal(r.store.getToken(before.id), old)
+  assert.deepEqual(r.store.listAccounts(), [before])
+})
+
+test('accounts.update keeps the old token for another user, a refused token or bad input', async () => {
+  const r = await rig()
+  const { id } = r.store.listAccounts()[0]
+  const old = r.store.getToken(id)
+  r.provider.verify = async () => ({ username: 'someone-else' })
+  await assert.rejects(r.api.accounts.update(id, { token: 'tok-other' }), /another user/)
+  r.provider.verify = async () => {
+    throw new Error('401 for tok-bad')
+  }
+  await assert.rejects(
+    r.api.accounts.update(id, { token: 'tok-bad' }),
+    (e: Error) => !/tok-bad/.test(e.message)
+  )
+  await assert.rejects(r.api.accounts.update(id, { token: 'a b' }), /spaces/)
+  await assert.rejects(r.api.accounts.update('nope', { label: 'x' }), /Account not found/)
+  assert.equal(r.store.getToken(id), old)
 })
 
 test('accounts.add rejects bad input and duplicates', async () => {
@@ -261,7 +361,11 @@ test('accounts.add refuses when secure storage is unavailable', async () => {
       createChangeRequest: async () => {
         throw new Error('unused')
       },
-      getChecks: async () => ({ state: 'none', items: [] })
+      getChecks: async () => ({ state: 'none', items: [] }),
+      getProfile: async () => profile,
+      readme: async () => null,
+      activity: async () => ({ days: [], truncated: false, computing: false }),
+      latestTags: async () => []
     })
   })
   await assert.rejects(api.accounts.add(input()), /Secure storage is unavailable/)
@@ -346,6 +450,43 @@ test('summary.fetch needs a cached repo, dedupes and caches', async () => {
   assert.deepEqual(a, b)
   assert.equal((await r.api.summary.cached('acc1:1'))?.data.commitCount, 1)
   assert.equal(await r.api.summary.cached('acc1:2'), null)
+})
+
+test('repo overview: host fallback is cached per repo, refresh asks again, a linked clone wins', async () => {
+  const r = await rig()
+  await assert.rejects(r.api.repo.readme('nope'), /Invalid repository key/)
+  const host = await r.api.repo.readme('acc1:1')
+  assert.deepEqual(host, {
+    name: 'README.md',
+    markdown: '# From host',
+    truncated: false,
+    source: 'host'
+  })
+  await r.api.repo.readme('acc1:1')
+  assert.equal(r.provider.calls['readme'], 1)
+  await r.api.repo.readme('acc1:1', true)
+  assert.equal(r.provider.calls['readme'], 2)
+  assert.deepEqual(await r.api.repo.tags('acc1:1'), { names: ['v9'], source: 'host' })
+
+  const dir = branchyRepo()
+  writeFileSync(join(dir, 'readme.MD'), '# From clone\n')
+  git(dir, 'remote', 'add', 'origin', 'https://github.com/octo/hello.git')
+  r.picks.push(dir)
+  await r.api.local.link('acc1:1')
+  const local = await r.api.repo.readme('acc1:1', true)
+  assert.equal(local?.source, 'local')
+  assert.equal(local?.name, 'readme.MD')
+  const activity = await r.api.repo.activity('acc1:1', true)
+  assert.equal(activity.source, 'local')
+  assert.equal(activity.days.length, 365)
+  assert.equal(
+    activity.days.reduce((n, d) => n + d.count, 0),
+    5,
+    'every commit on HEAD from the last 12 months'
+  )
+  // Both tags carry the same second, so only the set is certain.
+  assert.deepEqual((await r.api.repo.tags('acc1:1', true)).names.sort(), ['v1.0', 'v2.0'])
+  assert.equal(r.provider.calls['activity'], undefined)
 })
 
 // Linking
@@ -534,6 +675,14 @@ test('openExternal accepts http and https only', async () => {
 
 // Projects
 
+test('projects: a new project follows the app-wide notifications switch', async () => {
+  const r = await rig()
+  const on = await r.api.projects.create({ name: 'On' })
+  assert.equal(on.notify?.length, 5)
+  await r.api.notify.setEnabled(false)
+  assert.deepEqual((await r.api.projects.create({ name: 'Off' })).notify ?? [], [])
+})
+
 test('projects: create validates and returns the project', async () => {
   const r = await rig()
   const p = await r.api.projects.create({ name: '  Platform ', repoKeys: ['acc1:1', 'acc1:1'] })
@@ -587,7 +736,7 @@ test('projects survive a restart, and removing an account prunes its repos from 
   await r.api.accounts.remove('acc1')
   const [after] = await r.api.projects.list()
   assert.equal(after.name, 'Keep')
-  assert.deepEqual(after.repoKeys, [])
+  assert.deepEqual(after.repoKeys, ['acc1:1'])
 })
 
 test('concurrent project creates all persist', async () => {
@@ -689,7 +838,14 @@ test('git errors reach the caller without a token', async () => {
 test('every request channel has a handler, and each dispatches to the service', async () => {
   const r = await rig()
   const handlers = buildHandlers(r.api)
-  const events = ['gitProgress', 'repoChanged', 'terminalData', 'terminalExit', 'notifyOpen']
+  const events = [
+    'gitProgress',
+    'repoChanged',
+    'terminalData',
+    'terminalExit',
+    'notifyOpen',
+    'inboxChanged'
+  ]
   const requests = Object.keys(IPC).filter((k) => !events.includes(k))
   assert.deepEqual(Object.keys(handlers).sort(), requests.sort())
   assert.equal(
@@ -757,6 +913,8 @@ test('notify: test sends a fixed notification, the switch is checked and silence
   const r = await rig()
   assert.match((await r.api.notify.test()) ?? '', /not available/, 'no notifier: nothing shown')
   await assert.rejects(r.api.notify.setEnabled('yes' as never), /Invalid notifications setting/)
+  await assert.rejects(r.api.appIcon.set('../x' as never), /Unknown app icon/)
+  assert.equal(await r.api.appIcon.get(), 'sun')
 
   let lists = 0
   r.provider.listChangeRequests = async () => {
@@ -802,6 +960,73 @@ test('notify: test sends a fixed notification, the switch is checked and silence
     await api.notify.setEnabled(true)
     await new Promise((resolve) => setTimeout(resolve, 20))
     assert.equal(lists, 1, 'switched on: polled right away')
+  } finally {
+    service.shutdown()
+  }
+})
+
+test('inbox: a poller notice is stored, listed, and marked read', async () => {
+  const r = await rig()
+  let calls = 0
+  r.provider.listChangeRequests = async () =>
+    calls++ === 0
+      ? []
+      : [
+          {
+            number: 7,
+            title: 'Fix it',
+            state: 'open',
+            draft: false,
+            author: 'ann',
+            reviewers: [],
+            labels: [],
+            sourceBranch: 'b',
+            targetBranch: 'main',
+            webUrl: 'https://gh.example/o/r/pull/7',
+            updatedAt: '2026-01-01T00:00:00Z',
+            checksRef: 'sha'
+          }
+        ]
+  let changed = 0
+  const service = createService({
+    store: r.store,
+    ui: {
+      pickFolder: async () => null,
+      confirm: async () => false,
+      reveal: () => {},
+      openExternal: async () => {}
+    },
+    emitProgress: () => {},
+    emitRepoChanged: () => {},
+    emitInboxChanged: () => void changed++,
+    createProvider: () => r.provider,
+    emitNotify: async () => null
+  })
+  try {
+    const { api } = service
+    await api.notify.setEnabled(false) // a project made now starts with no events
+    const p = await api.projects.create({ name: 'Watched', repoKeys: ['acc1:1'] })
+    await api.notify.setEnabled(true)
+    await api.projects.update(p.id, { notify: ['created'] })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.deepEqual(await api.inbox.list(), [], 'baseline poll adds nothing')
+    await api.notify.setEnabled(true) // restarts the poller
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const [item] = await api.inbox.list()
+    assert.match(item!.body, /#7 opened: Fix it/)
+    assert.equal(item!.repoKey, 'acc1:1')
+    assert.equal(item!.read, false)
+    assert.ok(changed > 0)
+    await api.inbox.markRead(item!.id)
+    assert.equal((await api.inbox.list())[0]!.read, true)
+    await assert.rejects(api.inbox.markRead(5 as never), /Invalid notification/)
+    await api.inbox.markAllRead()
+    assert.equal(await api.inbox.clear(), 1)
+    assert.deepEqual(await api.inbox.list(), [])
+    await api.inbox.undoClear()
+    assert.equal((await api.inbox.list()).length, 1)
+    await api.inbox.undoClear() // nothing left to bring back
+    assert.equal((await api.inbox.list()).length, 1)
   } finally {
     service.shutdown()
   }

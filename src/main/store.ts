@@ -2,7 +2,10 @@
 // can use a fake and main/index.ts passes `safeStorage`.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { pruneAccount, removeRepos } from '../shared/projects'
+import { accountIdFor } from './accountId'
+import { removeRepos } from '../shared/projects'
+import { DEFAULT_APP_ICON, isAppIconId, type AppIconId } from '../shared/appIcon'
+import type { InboxItem } from '../shared/inbox'
 import type { Account, Cached, Project, Repo, RepoSummary } from '../shared/types'
 
 export interface TokenCrypto {
@@ -24,6 +27,8 @@ interface Config {
   aiKeys: Record<string, string>
   /** App-wide switch for PR/MR notifications. Missing means on: projects opt in one by one. */
   notifications?: boolean
+  /** Dock and window icon. Missing or unknown means the default. */
+  appIcon?: string
 }
 
 interface CacheFile {
@@ -39,6 +44,10 @@ const emptyConfig = (): Config => ({
   localRepos: [],
   aiKeys: {}
 })
+interface InboxFile {
+  items: InboxItem[]
+}
+const emptyInbox = (): InboxFile => ({ items: [] })
 const emptyCache = (): CacheFile => ({ repos: {}, summaries: {} })
 
 async function readJson<T>(path: string, fallback: () => T): Promise<T> {
@@ -59,6 +68,7 @@ async function writeAtomic(path: string, data: unknown): Promise<void> {
 export class Store {
   private config: Config = emptyConfig()
   private cache: CacheFile = emptyCache()
+  private inbox: InboxFile = emptyInbox()
   private queue: Promise<void> = Promise.resolve()
 
   constructor(
@@ -73,10 +83,75 @@ export class Store {
     return join(this.dir, 'cache.json')
   }
 
+  private get inboxPath(): string {
+    return join(this.dir, 'inbox.json')
+  }
+
   async load(): Promise<void> {
     await mkdir(this.dir, { recursive: true })
     this.config = await readJson(this.configPath, emptyConfig)
     this.cache = await readJson(this.cachePath, emptyCache)
+    this.inbox = await readJson(this.inboxPath, emptyInbox)
+    if (!Array.isArray(this.inbox.items)) this.inbox = emptyInbox()
+  }
+
+  /**
+   * One-time move of accounts with a random id to the stable id, rewriting every repo key that
+   * uses it, caches included (launch shows the cache only). Returns how many moved.
+   */
+  async migrateAccountIds(): Promise<number> {
+    const taken = new Set(this.config.accounts.map((a) => a.id))
+    const moves = new Map<string, string>()
+    for (const a of this.config.accounts) {
+      const next = accountIdFor(a)
+      if (next === a.id || taken.has(next)) continue
+      taken.add(next)
+      moves.set(a.id, next)
+    }
+    if (moves.size === 0) return 0
+    const rekey = (key: string): string => {
+      const i = key.indexOf(':')
+      const to = moves.get(key.slice(0, i))
+      return to ? `${to}${key.slice(i)}` : key
+    }
+    const c = this.config
+    c.accounts = c.accounts.map((a) => ({ ...a, id: moves.get(a.id) ?? a.id }))
+    c.tokens = Object.fromEntries(Object.entries(c.tokens).map(([k, v]) => [moves.get(k) ?? k, v]))
+    c.links = Object.fromEntries(Object.entries(c.links).map(([k, v]) => [rekey(k), v]))
+    c.projects = c.projects.map((p) => ({ ...p, repoKeys: p.repoKeys.map(rekey) }))
+    const repos: CacheFile['repos'] = {}
+    for (const [id, entry] of Object.entries(this.cache.repos)) {
+      const to = moves.get(id)
+      repos[to ?? id] = to
+        ? {
+            ...entry,
+            data: entry.data.map((r) => ({ ...r, accountId: to, key: rekey(r.key) }))
+          }
+        : entry
+    }
+    this.cache.repos = repos
+    this.cache.summaries = Object.fromEntries(
+      Object.entries(this.cache.summaries).map(([k, v]) => [rekey(k), v])
+    )
+    this.inbox.items = this.inbox.items.map((i) => ({ ...i, repoKey: rekey(i.repoKey) }))
+    const next = this.queue.then(() => writeAtomic(this.inboxPath, this.inbox))
+    this.queue = next.catch(() => {})
+    await next
+    await this.persist('both')
+    return moves.size
+  }
+
+  // Notification inbox
+
+  inboxList(): InboxItem[] {
+    return structuredClone(this.inbox.items)
+  }
+
+  async inboxUpdate(change: (items: InboxItem[]) => InboxItem[]): Promise<void> {
+    this.inbox.items = change(this.inbox.items)
+    const next = this.queue.then(() => writeAtomic(this.inboxPath, this.inbox))
+    this.queue = next.catch(() => {})
+    return next
   }
 
   // Serialise writes so concurrent callers cannot interleave file replacements.
@@ -117,8 +192,10 @@ export class Store {
 
   async saveAccount(account: Account, token: string): Promise<void> {
     const encrypted = this.seal(token, 'token')
-    const others = this.config.accounts.filter((a) => a.id !== account.id)
-    this.config.accounts = [...others, account]
+    // An edited account keeps its place in the list.
+    this.config.accounts = this.config.accounts.some((a) => a.id === account.id)
+      ? this.config.accounts.map((a) => (a.id === account.id ? account : a))
+      : [...this.config.accounts, account]
     this.config.tokens[account.id] = encrypted
     await this.persist('config')
   }
@@ -151,10 +228,7 @@ export class Store {
     const prefix = `${accountId}:`
     this.config.accounts = this.config.accounts.filter((a) => a.id !== accountId)
     delete this.config.tokens[accountId]
-    this.config.links = Object.fromEntries(
-      Object.entries(this.config.links).filter(([k]) => !k.startsWith(prefix))
-    )
-    this.config.projects = pruneAccount(this.config.projects, accountId)
+    // Projects and folder links keep their keys: adding the same account again (same id) restores them.
     delete this.cache.repos[accountId]
     this.cache.summaries = Object.fromEntries(
       Object.entries(this.cache.summaries).filter(([k]) => !k.startsWith(prefix))
@@ -205,6 +279,15 @@ export class Store {
 
   notificationsEnabled(): boolean {
     return this.config.notifications !== false
+  }
+
+  getAppIcon(): AppIconId {
+    return isAppIconId(this.config.appIcon) ? this.config.appIcon : DEFAULT_APP_ICON
+  }
+
+  async setAppIcon(id: AppIconId): Promise<void> {
+    this.config.appIcon = id
+    await this.persist('config')
   }
 
   async setNotificationsEnabled(on: boolean): Promise<void> {

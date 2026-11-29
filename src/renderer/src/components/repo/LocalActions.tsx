@@ -1,17 +1,27 @@
 import { useEffect, useState } from 'react'
+import { useHiddenRefs } from '../../state/hiddenRefs'
 import { cn } from '@/lib/cn'
-import type { BranchList, Repo } from '@shared/types'
+import type { BranchList, LocalBranch, Repo } from '@shared/types'
 import {
   refActions,
   remoteGroups,
+  remoteOnly,
   remoteState,
   trackingText,
   type RefAction
 } from '../../lib/branchView'
 import { refMenuEntries } from '../../lib/refMenu'
-import { stashButtonLabel } from '../../lib/operationView'
+import {
+  activityDone,
+  activityFailed,
+  activityLabel,
+  activityWaitTitle,
+  buttonActivity,
+  stashButtonLabel,
+  type ActivityKind
+} from '../../lib/operationView'
 import type { LocalActions as Actions } from '../../state/useLocalActions'
-import { Button, Icon, IconButton, Menu, ProgressBar, Spinner, type MenuEntry } from '../ui'
+import { Button, Icon, IconButton, Menu, type MenuEntry } from '../ui'
 
 interface LocalActionsProps {
   repo: Repo
@@ -26,23 +36,23 @@ interface LocalActionsProps {
   stashCount: number
   onStash: () => void
   onTags: () => void
+  onBranches: () => void
   onRemotes: () => void
+  onWorktrees: () => void
   terminalOpen: boolean
   onToggleTerminal: () => void
   /** A narrow pane: Open folder, Fetch, Pull and Push show only their icon. */
   compact?: boolean
 }
 
-type OpenMenu = { id: 'branch' | 'pull' | 'push'; x: number; y: number }
+type OpenMenu = { id: 'branch' | 'pull' | 'push' | 'more'; x: number; y: number }
 type BranchRef = { kind: 'branch' | 'remote'; name: string; current: boolean }
 
-/** Buttons inside the joined Fetch / Pull / Push strip: the strip draws the border. */
-const SEGMENT = 'h-full rounded-none border-0 pr-1.5 pl-3'
-const DIVIDER = 'border-l border-border'
-const SEGMENT_ICON = 'h-full w-8 rounded-none'
-const SEGMENT_CARET = 'h-full w-7 rounded-none'
-
-const PROGRESS_LABEL = { clone: 'Cloning…', pull: 'Pulling…', push: 'Pushing…' } as const
+/** Buttons inside the joined Fetch / Pull / Push strip: the strip draws the fill. */
+const SEGMENT = 'h-full rounded-none bg-transparent pr-1.5 pl-3'
+const DIVIDER = 'border-l border-card'
+const SEGMENT_ICON = 'h-full w-8 rounded-none bg-transparent'
+const SEGMENT_CARET = 'h-full w-7 rounded-none bg-transparent'
 
 /** Which edges of a sideways-scrolling element have more content hidden past them. */
 function useScrollFade(el: HTMLElement | null): { start: boolean; end: boolean } {
@@ -79,28 +89,39 @@ export function LocalActions({
   stashCount,
   onStash,
   onTags,
+  onBranches,
   onRemotes,
+  onWorktrees,
   terminalOpen,
   onToggleTerminal,
   compact = false
 }: LocalActionsProps) {
   const { busy } = actions
+  const hidden = useHiddenRefs(linkedPath ?? null)
   const working = busy !== null
+  // A disabled button says what it waits for instead of going silent.
+  const waitTitle = busy ? activityWaitTitle(busy) : undefined
+  const outcome = actions.outcome
+  const activity = (owns: readonly ActivityKind[]) => buttonActivity(owns, busy, outcome)
+  // The tooltip of a button that runs a write: git's line while it runs, then how it ended.
+  function titleFor(owns: readonly ActivityKind[], base?: string): string | undefined {
+    const a = activity(owns)
+    if (a === 'busy' && busy) return actions.progress?.line ?? activityLabel(busy)
+    if (a === 'success' && outcome) return activityDone(outcome.kind)
+    if (a === 'error' && outcome) return activityFailed(outcome.kind)
+    return waitTitle ?? base
+  }
+  // One live region for the screen reader: the label once, not every output line.
+  const status = busy
+    ? activityLabel(busy)
+    : outcome
+      ? outcome.status === 'success'
+        ? activityDone(outcome.kind)
+        : activityFailed(outcome.kind)
+      : ''
   const [menu, setMenu] = useState<OpenMenu | null>(null)
   const [row, setRow] = useState<HTMLDivElement | null>(null)
   const fade = useScrollFade(row)
-
-  if (busy === 'clone' || busy === 'pull' || busy === 'push') {
-    const label = `${busy[0].toUpperCase()}${busy.slice(1)} progress`
-    return (
-      <div className="flex max-w-120 flex-col gap-1.5" role="group" aria-label={label}>
-        <ProgressBar percent={actions.progress?.percent ?? null} label={label} />
-        <p className="m-0 text-[12px] leading-4 text-muted-foreground wrap-anywhere">
-          {actions.progress?.line ?? PROGRESS_LABEL[busy]}
-        </p>
-      </div>
-    )
-  }
 
   if (linkedPath) {
     const state = remoteState(branches)
@@ -134,6 +155,57 @@ export function LocalActions({
           }
         ]
       }
+      if (id === 'more') {
+        const list: MenuEntry[] = [
+          {
+            kind: 'item',
+            id: 'tags',
+            label: 'Tags',
+            leading: <Icon name="tag" size="sm" />,
+            onSelect: onTags
+          },
+          {
+            kind: 'item',
+            id: 'remotes',
+            label: 'Remotes',
+            leading: <Icon name="globe" size="sm" />,
+            onSelect: onRemotes
+          },
+          {
+            kind: 'item',
+            id: 'worktrees',
+            label: 'Worktrees',
+            leading: <Icon name="folder" size="sm" />,
+            onSelect: onWorktrees
+          }
+        ]
+        if (hidden.all.length > 0) {
+          list.push({
+            kind: 'item',
+            id: 'show-hidden',
+            label: `${hidden.showHidden ? 'Hide' : 'Show'} hidden (${hidden.all.length})`,
+            leading: <Icon name={hidden.showHidden ? 'eye' : 'eye-off'} size="sm" />,
+            keepOpen: true,
+            onSelect: () => hidden.setShowHidden(!hidden.showHidden)
+          })
+        }
+        if (repo.accountId !== 'local') {
+          list.push(
+            { kind: 'separator', id: 's-unlink' },
+            {
+              kind: 'item',
+              id: 'unlink',
+              label: 'Unlink folder',
+              leading: <Icon name="link" size="sm" />,
+              trailing: 'nothing is deleted',
+              danger: true,
+              disabled: working,
+              onSelect: actions.unlink
+            }
+          )
+        }
+        return list
+      }
       if (id === 'push') {
         return [
           {
@@ -146,34 +218,54 @@ export function LocalActions({
           }
         ]
       }
-      const list: MenuEntry[] = [{ kind: 'heading', id: 'h-local', label: 'Local branches' }]
-      for (const b of branches?.local ?? []) {
-        // A row opens its actions on hover or the Right arrow: check out, merge, delete, copy.
-        list.push({
-          kind: 'submenu',
-          id: `l:${b.name}`,
-          label: b.name,
-          leading: (
-            <span
-              className="grid w-3.5 flex-none place-items-center text-(--accent-text)"
-              aria-hidden="true"
-            >
-              {b.current ? <Icon name="check" size="sm" /> : null}
-            </span>
-          ),
-          trailing: trackingText(b) || undefined,
-          entries: refEntries({ kind: 'branch', name: b.name, current: b.current })
-        })
+      const list: MenuEntry[] = []
+      // A click checks the branch out; its other actions open from the hover `⋯` or the Right arrow.
+      const row = (b: LocalBranch, id: string): MenuEntry => ({
+        kind: 'submenu',
+        id,
+        label: b.name,
+        leading: (
+          <span
+            className="grid w-3.5 flex-none place-items-center text-(--accent-text)"
+            aria-hidden="true"
+          >
+            {b.current ? <Icon name="check" size="sm" /> : null}
+          </span>
+        ),
+        trailing: trackingText(b) || undefined,
+        current: b.current,
+        onSelect: b.current ? () => {} : () => actions.checkout({ kind: 'branch', name: b.name }),
+        entries: refEntries({ kind: 'branch', name: b.name, current: b.current })
+      })
+      const locals = branches?.local ?? []
+      const recent = (branches?.recent ?? [])
+        .map((name) => locals.find((b) => b.name === name))
+        .filter((b): b is LocalBranch => !!b)
+      if (current) list.push(row(current, `l:${current.name}`))
+      if (recent.length > 0) {
+        list.push({ kind: 'heading', id: 'h-recent', label: 'Recent' })
+        for (const b of recent) list.push(row(b, `recent:${b.name}`))
       }
-      // Every remote branch, a heading per remote (`origin`), even one that has a local twin.
+      list.push({ kind: 'heading', id: 'h-local', label: 'Local' })
+      for (const b of locals) {
+        if (!b.current && !recent.includes(b)) list.push(row(b, `l:${b.name}`))
+      }
+      // Only remote branches with no local twin: the rest are already above.
+      const only = new Set(branches ? remoteOnly(branches) : [])
       for (const group of branches ? remoteGroups(branches) : []) {
-        list.push({ kind: 'separator', id: `s-remote:${group.remote}` })
-        list.push({ kind: 'heading', id: `h-remote:${group.remote}`, label: group.remote })
-        for (const name of group.names) {
+        const names = group.names.filter((n) => only.has(n))
+        if (names.length === 0) continue
+        list.push({
+          kind: 'heading',
+          id: `h-remote:${group.remote}`,
+          label: `Remote (${group.remote})`
+        })
+        for (const name of names) {
           list.push({
             kind: 'submenu',
             id: `r:${name}`,
             label: name.slice(group.remote.length + 1),
+            onSelect: () => actions.checkout({ kind: 'remote', name }),
             entries: refEntries({ kind: 'remote', name, current: false })
           })
         }
@@ -185,7 +277,8 @@ export function LocalActions({
     function pinnedFor(id: OpenMenu['id']): MenuEntry[] {
       if (id !== 'branch') return []
       const list: MenuEntry[] = [
-        { kind: 'item', id: 'new', label: 'New branch…', onSelect: onNewBranch }
+        { kind: 'item', id: 'new', label: 'New branch…', onSelect: onNewBranch },
+        { kind: 'item', id: 'manage', label: 'Manage branches…', onSelect: onBranches }
       ]
       return list
     }
@@ -202,8 +295,12 @@ export function LocalActions({
           return actions.deleteBranch(action.name)
         case 'delete-remote-branch':
           return actions.deleteRemoteBranch(action.name)
+        case 'push-branch':
+          return actions.pushBranch(action.name)
+        case 'fast-forward-branch':
+          return actions.fastForwardBranch(action.name)
         case 'merge':
-          return actions.merge(action.branch, action.noFf)
+          return actions.merge(action.branch, action.mode)
         case 'rebase':
           return actions.rebase(action.onto)
         case 'copy':
@@ -233,11 +330,13 @@ export function LocalActions({
       >
         <Button
           icon="git-branch"
+          activity={activity(['branch'])}
           disabled={working || !branches}
           className="max-w-55 min-w-0"
-          title={
+          title={titleFor(
+            ['branch'],
             branches?.detached ? 'HEAD is detached. Choose a branch to switch to it.' : 'Branches'
-          }
+          )}
           aria-haspopup="menu"
           aria-expanded={menu?.id === 'branch'}
           onClick={(e) => open('branch', e.currentTarget)}
@@ -246,21 +345,24 @@ export function LocalActions({
           <Icon name="chevron-down" size="xs" />
         </Button>
         <div
-          className="inline-flex h-9 items-center overflow-hidden rounded-md border border-border"
+          className="inline-flex h-9 items-center overflow-hidden rounded-md bg-secondary"
           role="group"
           aria-label="Sync"
         >
           <IconButton
-            label={busy === 'fetch' ? 'Fetching…' : 'Fetch'}
+            label="Fetch"
+            title={titleFor(['fetch'], 'Fetch')}
             icon="refresh"
+            activity={activity(['fetch'])}
             disabled={working}
             className={SEGMENT_ICON}
             onClick={actions.fetch}
           />
           <Button
             icon="arrow-down"
+            activity={activity(['pull'])}
             disabled={working || !state.pull.enabled}
-            title={state.pull.title}
+            title={titleFor(['pull'], state.pull.title)}
             className={cn(SEGMENT, DIVIDER)}
             onClick={() => actions.pull('ff-only')}
           >
@@ -278,8 +380,9 @@ export function LocalActions({
           />
           <Button
             icon="arrow-up"
+            activity={activity(['push'])}
             disabled={working || !state.push.enabled}
-            title={state.push.title}
+            title={titleFor(['push'], state.push.title)}
             className={cn(SEGMENT, DIVIDER)}
             onClick={() => actions.push(false)}
           >
@@ -296,30 +399,20 @@ export function LocalActions({
             onClick={(e) => open('push', e.currentTarget)}
           />
         </div>
-        {(
-          [
-            { id: 'stash', label: stashButtonLabel(stashCount), icon: 'layers', onClick: onStash },
-            { id: 'tags', label: 'Tags', icon: 'tag', onClick: onTags },
-            { id: 'remotes', label: 'Remotes', icon: 'globe', onClick: onRemotes }
-          ] as const
-        ).map((b) => (
-          <Button key={b.id} icon={b.icon} onClick={b.onClick}>
-            {b.label}
-          </Button>
-        ))}
-        {busy === 'fetch' || busy === 'branch' ? (
-          <Spinner label={busy === 'fetch' ? 'Fetching' : 'Switching branches'} />
-        ) : null}
-        {repo.accountId === 'local' ? null : (
-          <Button
-            variant="ghost"
-            disabled={working}
-            onClick={actions.unlink}
-            title="Forget this folder. Nothing is deleted from disk."
-          >
-            Unlink
-          </Button>
-        )}
+        <Button icon="layers" onClick={onStash}>
+          {stashButtonLabel(stashCount)}
+        </Button>
+        <IconButton
+          label="More repository actions"
+          icon="more"
+          className="size-9"
+          aria-haspopup="menu"
+          aria-expanded={menu?.id === 'more'}
+          onClick={(e) => open('more', e.currentTarget)}
+        />
+        <span className="sr-only" role="status">
+          {status}
+        </span>
         <IconButton
           label="Terminal (Ctrl+`)"
           icon="terminal"
@@ -337,7 +430,9 @@ export function LocalActions({
         />
         {menu ? (
           <Menu
-            label={menu.id === 'branch' ? 'Branches' : menu.id === 'pull' ? 'Pull' : 'Push'}
+            label={
+              { branch: 'Branches', pull: 'Pull', push: 'Push', more: 'More actions' }[menu.id]
+            }
             at={{ x: menu.x, y: menu.y }}
             entries={entriesFor(menu.id)}
             pinned={pinnedFor(menu.id)}
@@ -356,6 +451,8 @@ export function LocalActions({
         <Button
           variant="primary"
           icon="download"
+          activity={activity(['clone'])}
+          title={titleFor(['clone'])}
           disabled={working}
           onClick={() => actions.clone('https')}
         >
@@ -363,13 +460,28 @@ export function LocalActions({
         </Button>
       ) : null}
       {repo.sshUrl ? (
-        <Button icon="download" disabled={working} onClick={() => actions.clone('ssh')}>
+        <Button
+          icon="download"
+          activity={activity(['clone'])}
+          title={titleFor(['clone'])}
+          disabled={working}
+          onClick={() => actions.clone('ssh')}
+        >
           Clone (SSH)
         </Button>
       ) : null}
-      <Button icon="link" disabled={working} onClick={actions.link}>
-        {busy === 'link' ? 'Linking…' : 'Link existing folder'}
+      <Button
+        icon="link"
+        activity={activity(['link'])}
+        title={titleFor(['link'])}
+        disabled={working}
+        onClick={actions.link}
+      >
+        Link existing folder
       </Button>
+      <span className="sr-only" role="status">
+        {status}
+      </span>
     </div>
   )
 }

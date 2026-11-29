@@ -1,15 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage } from '../lib/errors'
+import type { ActivityKind } from '../lib/operationView'
 import type { CloneProtocol, GitProgress } from '@shared/api'
-import type { BisectMark, CheckoutTarget, PullMode, ResetMode } from '@shared/types'
+import type { BisectMark, CheckoutTarget, MergeMode, PullMode, ResetMode } from '@shared/types'
 
-export type LocalBusy = 'clone' | 'link' | 'fetch' | 'pull' | 'push' | 'branch' | null
+/** How long the check and the cross stay on a button after a write ends. */
+const SUCCESS_MS = 4000
+const ERROR_MS = 6000
+
+export type LocalBusy = ActivityKind | null
+
+/** How the last write with a button ended. `id` restarts the timer for a repeat. */
+export interface LocalOutcome {
+  id: number
+  kind: ActivityKind
+  status: 'success' | 'error'
+}
 
 export interface LocalActions {
   busy: LocalBusy
   /** Latest line of a clone, pull or push for this repository only, while it runs. */
   progress: GitProgress | null
-  error: string | null
+  /** The last write that has a button, until its check or cross goes. */
+  outcome: LocalOutcome | null
   /** Changes after a fetch, a clone or a link, so tabs that read the folder reload. */
   reloadToken: number
   /** Changes when files or refs change on disk: status, branches and stashes reload. */
@@ -24,6 +37,8 @@ export interface LocalActions {
   checkout: (target: CheckoutTarget) => void
   deleteBranch: (name: string) => void
   deleteRemoteBranch: (name: string) => void
+  pushBranch: (name: string) => void
+  fastForwardBranch: (name: string) => void
   /** These two resolve with the problem, so a dialog can show it beside the field. */
   createBranch: (
     name: string,
@@ -36,7 +51,7 @@ export interface LocalActions {
   refresh: () => void
   /** A conflict does not fail: the pane's banner (from `operation`) takes it from there. */
   cherryPick: (hash: string) => void
-  merge: (branch: string, noFf: boolean) => void
+  merge: (branch: string, mode: MergeMode) => void
   /** `onto` is a branch, a remote branch or a commit hash. May stop on conflicts. */
   rebase: (onto: string) => void
   revert: (hash: string) => void
@@ -61,11 +76,13 @@ export interface LocalActions {
 export function useLocalActions(
   repoKey: string,
   linkedPath: string | undefined,
-  onLinksChanged: () => void
+  onLinksChanged: () => void,
+  /** Where a failed write goes: the app's toasts. `kind` is `null` for a write without a button. */
+  onError: (kind: LocalBusy, message: string) => void
 ): LocalActions {
   const [busy, setBusy] = useState<LocalBusy>(null)
   const [progress, setProgress] = useState<GitProgress | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [outcome, setOutcome] = useState<LocalOutcome | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
   // Bumped when files or refs change on disk. Separate from `reloadToken` so a plain edit
   // refreshes status and branches without resetting the graph's pages and scroll.
@@ -74,6 +91,11 @@ export function useLocalActions(
   useEffect(() => {
     busyRef.current = busy
   }, [busy])
+  // `run` stays stable: the caller may pass a new function on every render.
+  const onErrorRef = useRef(onError)
+  useEffect(() => {
+    onErrorRef.current = onError
+  }, [onError])
 
   useEffect(() => {
     if (!linkedPath) return
@@ -110,24 +132,42 @@ export function useLocalActions(
     [repoKey]
   )
 
-  const run = useCallback(async (kind: LocalBusy, work: () => Promise<void>): Promise<void> => {
-    setBusy(kind)
-    setError(null)
-    try {
-      await work()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setBusy(null)
-      setProgress(null)
-    }
-  }, [])
+  // The check or the cross shows for a few seconds, then goes. The next write replaces it at once.
+  useEffect(() => {
+    if (!outcome) return
+    const timer = setTimeout(
+      () => setOutcome(null),
+      outcome.status === 'success' ? SUCCESS_MS : ERROR_MS
+    )
+    return () => clearTimeout(timer)
+  }, [outcome])
+
+  /** `work` resolves `false` when the user declined or cancelled: that is no result to show. */
+  const run = useCallback(
+    async (kind: LocalBusy, work: () => Promise<boolean | void>): Promise<void> => {
+      setBusy(kind)
+      setOutcome(null)
+      try {
+        const result = await work()
+        if (kind !== null && result !== false) {
+          setOutcome({ id: Date.now(), kind, status: 'success' })
+        }
+      } catch (err) {
+        if (kind !== null) setOutcome({ id: Date.now(), kind, status: 'error' })
+        onErrorRef.current(kind, errorMessage(err))
+      } finally {
+        setBusy(null)
+        setProgress(null)
+      }
+    },
+    []
+  )
 
   const clone = useCallback(
     (protocol: CloneProtocol) =>
       void run('clone', async () => {
         const path = await window.api.local.clone(repoKey, protocol)
-        if (path === null) return // the folder picker was cancelled
+        if (path === null) return false // the folder picker was cancelled
         onLinksChanged()
         setReloadToken((n) => n + 1)
       }),
@@ -138,7 +178,7 @@ export function useLocalActions(
     () =>
       void run('link', async () => {
         const path = await window.api.local.link(repoKey)
-        if (path === null) return
+        if (path === null) return false
         onLinksChanged()
         setReloadToken((n) => n + 1)
       }),
@@ -189,8 +229,9 @@ export function useLocalActions(
     (force: boolean) => {
       if (!linkedPath) return
       void run('push', async () => {
-        await window.api.local.push(linkedPath, force) // false: the user declined the confirm
+        const pushed = await window.api.local.push(linkedPath, force) // false: the user declined
         setReloadToken((n) => n + 1)
+        return pushed
       })
     },
     [run, linkedPath]
@@ -232,6 +273,34 @@ export function useLocalActions(
     [run, linkedPath]
   )
 
+  const pushBranch = useCallback(
+    (name: string) => {
+      if (!linkedPath) return
+      void run('push', async () => {
+        try {
+          await window.api.local.pushBranch(linkedPath, name)
+        } finally {
+          setReloadToken((n) => n + 1)
+        }
+      })
+    },
+    [run, linkedPath]
+  )
+
+  const fastForwardBranch = useCallback(
+    (name: string) => {
+      if (!linkedPath) return
+      void run('branch', async () => {
+        try {
+          await window.api.local.fastForwardBranch(linkedPath, name)
+        } finally {
+          setReloadToken((n) => n + 1)
+        }
+      })
+    },
+    [run, linkedPath]
+  )
+
   // Merge, cherry-pick, revert and rebase may stop on conflicts, which is a result, not an error.
   const operate = useCallback(
     (work: (path: string) => Promise<unknown>) => {
@@ -252,8 +321,8 @@ export function useLocalActions(
     [operate]
   )
   const merge = useCallback(
-    (branch: string, noFf: boolean) =>
-      operate((path) => window.api.local.merge(path, branch, noFf)),
+    (branch: string, mode: MergeMode) =>
+      operate((path) => window.api.local.merge(path, branch, mode)),
     [operate]
   )
   const rebase = useCallback(
@@ -300,7 +369,6 @@ export function useLocalActions(
       setBusy('branch')
       try {
         await work(linkedPath)
-        setError(null)
         return null
       } catch (err) {
         return errorMessage(err)
@@ -326,7 +394,7 @@ export function useLocalActions(
   return {
     busy,
     progress,
-    error,
+    outcome,
     reloadToken,
     watchToken,
     clone,
@@ -338,6 +406,8 @@ export function useLocalActions(
     checkout,
     deleteBranch,
     deleteRemoteBranch,
+    pushBranch,
+    fastForwardBranch,
     createBranch,
     renameBranch,
     openFolder,

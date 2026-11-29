@@ -5,17 +5,116 @@ import type {
   CreateChangeRequestInput,
   ChecksInfo,
   Contributor,
+  EventKind,
   LanguageShare,
+  ProfileInfo,
   Repo,
+  RepoActivity,
+  RepoReadme,
   RepoSummary,
   Visibility
 } from '../../shared/types'
+import { capReadme, countDates, fillDays, MAX_TAGS } from '../../shared/overview'
 import { MAX_CONTRIBUTORS, MAX_LANGUAGES, type GitProvider, type VerifiedUser } from './types'
 import { encodePath, ok, percent, required, sameOrigin, throwIfAllFailed } from './util'
 
 interface GhUser {
   login: string
   avatar_url?: string
+  name?: string | null
+  bio?: string | null
+  html_url?: string
+  followers?: number
+  following?: number
+}
+
+interface GhEvent {
+  type: string
+  created_at: string
+  repo?: { name: string }
+  payload?: {
+    size?: number
+    action?: string
+    ref_type?: string
+    pull_request?: { title?: string }
+    issue?: { title?: string }
+    commits?: { message?: string }[]
+  }
+}
+
+interface GhGraphql {
+  data?: {
+    viewer?: {
+      pinnedItems?: {
+        nodes: ({
+          nameWithOwner: string
+          description: string | null
+          url: string
+          updatedAt: string
+          primaryLanguage: { name: string } | null
+        } | null)[]
+      }
+      contributionsCollection?: {
+        contributionCalendar: {
+          totalContributions: number
+          weeks: { contributionDays: { date: string; contributionCount: number }[] }[]
+        }
+      }
+    }
+  }
+}
+
+const PROFILE_QUERY = `query {
+  viewer {
+    pinnedItems(first: 6, types: REPOSITORY) { nodes { ... on Repository {
+      nameWithOwner description url updatedAt primaryLanguage { name } } } }
+    contributionsCollection { contributionCalendar { totalContributions
+      weeks { contributionDays { date contributionCount } } } }
+  }
+}`
+
+/** One short line for a public event. The repository is a separate field. */
+export function eventText(e: GhEvent): string {
+  const n = e.payload?.size
+  switch (e.type) {
+    case 'PushEvent':
+      return `Pushed ${n && n > 1 ? `${n} commits` : 'a commit'}`
+    case 'PullRequestEvent':
+      return `${cap(e.payload?.action)} a pull request`
+    case 'IssuesEvent':
+      return `${cap(e.payload?.action)} an issue`
+    case 'WatchEvent':
+      return 'Starred'
+    case 'CreateEvent':
+      return `Created a ${e.payload?.ref_type ?? 'ref'}`
+    case 'ForkEvent':
+      return 'Forked'
+    default:
+      return e.type.replace(/Event$/, '')
+  }
+}
+
+/** The title or message under an event line: a PR or issue title, or the newest pushed commit. */
+export function eventDetail(e: GhEvent): string {
+  const p = e.payload
+  const text = p?.pull_request?.title ?? p?.issue?.title ?? p?.commits?.at(-1)?.message ?? ''
+  return text.split('\n')[0]
+}
+
+const GH_KINDS: Record<string, EventKind> = {
+  PushEvent: 'push',
+  PullRequestEvent: 'pr',
+  IssuesEvent: 'issue',
+  IssueCommentEvent: 'comment',
+  PullRequestReviewCommentEvent: 'comment',
+  WatchEvent: 'star',
+  CreateEvent: 'create',
+  DeleteEvent: 'delete',
+  ForkEvent: 'fork'
+}
+
+function cap(s: string | undefined): string {
+  return s ? s[0].toUpperCase() + s.slice(1) : 'Updated'
 }
 
 interface GhRepo {
@@ -158,6 +257,72 @@ export class GitHubProvider implements GitProvider {
     return { username: user.login, avatarUrl: user.avatar_url }
   }
 
+  async getProfile(): Promise<ProfileInfo> {
+    const h = this.headers
+    const user = required(await getJson<GhUser>(`${this.root}/user`, h), 'GitHub')
+    // github.com: api.github.com/graphql; Enterprise: <origin>/api/graphql (root is .../api/v3).
+    const graphql = `${this.root.replace(/\/v3$/, '')}/graphql`
+    const settled = await Promise.allSettled([
+      getJson<{ login: string; avatar_url?: string }[]>(`${this.root}/user/orgs?per_page=30`, h),
+      getJson<GhEvent[]>(
+        `${this.root}/users/${encodeURIComponent(user.login)}/events?per_page=30`,
+        h
+      ),
+      postJson<GhGraphql>(graphql, h, { query: PROFILE_QUERY }),
+      getJson<GhRepo[]>(`${this.root}/user/repos?per_page=6&sort=pushed`, h)
+    ])
+    throwIfAllFailed(settled)
+    const [orgs, events, gql, recent] = settled
+
+    const viewer = ok(gql, null)?.data?.viewer
+    const pinned = (viewer?.pinnedItems?.nodes ?? []).filter((n) => n !== null)
+    const weeks = viewer?.contributionsCollection?.contributionCalendar
+    const recentRepos = ok(recent, null)
+    return {
+      username: user.login,
+      name: user.name ?? '',
+      bio: user.bio ?? '',
+      avatarUrl: user.avatar_url ?? '',
+      webUrl: user.html_url ?? '',
+      followers: typeof user.followers === 'number' ? user.followers : null,
+      following: typeof user.following === 'number' ? user.following : null,
+      orgs: (ok(orgs, null) ?? []).map((o) => ({ name: o.login, avatarUrl: o.avatar_url ?? '' })),
+      repoKind: pinned.length > 0 ? 'pinned' : 'recent',
+      repos:
+        pinned.length > 0
+          ? pinned.map((r) => ({
+              fullName: r.nameWithOwner,
+              description: r.description ?? '',
+              language: r.primaryLanguage?.name ?? '',
+              updatedAt: r.updatedAt,
+              webUrl: r.url
+            }))
+          : (Array.isArray(recentRepos) ? recentRepos : []).map((r) => ({
+              fullName: r.full_name,
+              description: r.description ?? '',
+              language: '',
+              updatedAt: r.pushed_at ?? r.updated_at,
+              webUrl: r.html_url
+            })),
+      events: (ok(events, null) ?? []).slice(0, 10).map((e) => ({
+        kind: GH_KINDS[e.type] ?? 'other',
+        text: eventText(e),
+        detail: eventDetail(e),
+        repo: e.repo?.name ?? '',
+        at: e.created_at
+      })),
+      heatmap: weeks
+        ? {
+            source: 'calendar' as const,
+            total: weeks.totalContributions,
+            days: weeks.weeks.flatMap((w) =>
+              w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount }))
+            )
+          }
+        : null
+    }
+  }
+
   async listRepos(): Promise<Repo[]> {
     const raw = await paginate<GhRepo>(
       `${this.root}/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member`,
@@ -270,6 +435,53 @@ export class GitHubProvider implements GitProvider {
       ok(settled[0], null)?.check_runs ?? [],
       ok(settled[1], null)?.statuses ?? []
     )
+  }
+
+  async readme(repo: Repo): Promise<Omit<RepoReadme, 'source'> | null> {
+    const url = `${this.root}/repos/${encodePath(repo.fullName)}/readme`
+    let body: { name?: string; content?: string; encoding?: string } | null
+    try {
+      body = await getJson(url, this.headers)
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 404) return null
+      throw err
+    }
+    if (!body || typeof body.content !== 'string') return null
+    const text =
+      body.encoding === 'base64'
+        ? Buffer.from(body.content, 'base64').toString('utf8')
+        : body.content
+    return { name: body.name || 'README.md', ...capReadme(text) }
+  }
+
+  /** `retryMs` is how long to wait before asking again after a 202 (tests pass 0). */
+  async activity(repo: Repo, retryMs = 2000): Promise<Omit<RepoActivity, 'source'>> {
+    const url = `${this.root}/repos/${encodePath(repo.fullName)}/stats/commit_activity`
+    type Week = { week: number; days: number[] }
+    let body = await getJson<Week[] | Record<string, never>>(url, this.headers)
+    // 202 with `{}`: GitHub is computing the statistics. Ask once more, then say so.
+    if (body !== null && !Array.isArray(body)) {
+      await new Promise((r) => setTimeout(r, retryMs))
+      body = await getJson<Week[] | Record<string, never>>(url, this.headers)
+    }
+    if (body !== null && !Array.isArray(body)) {
+      return { days: fillDays(new Map()), truncated: false, computing: true }
+    }
+    // 204 (an empty repository) is no commits. `week` is a Sunday at 00:00 UTC.
+    const dates: string[] = []
+    for (const w of body ?? []) {
+      w.days.forEach((n, i) => {
+        const date = new Date((w.week + i * 86_400) * 1000).toISOString()
+        for (let k = 0; k < n; k++) dates.push(date)
+      })
+    }
+    return { days: fillDays(countDates(dates)), truncated: false, computing: false }
+  }
+
+  async latestTags(repo: Repo): Promise<string[]> {
+    const url = `${this.root}/repos/${encodePath(repo.fullName)}/tags?per_page=${MAX_TAGS}`
+    const tags = await getJson<{ name: string }[]>(url, this.headers)
+    return (Array.isArray(tags) ? tags : []).slice(0, MAX_TAGS).map((t) => t.name)
   }
 }
 

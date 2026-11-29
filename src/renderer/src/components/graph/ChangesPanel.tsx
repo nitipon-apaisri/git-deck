@@ -217,7 +217,7 @@ export function ChangesPanel({
             placeholder={amend ? 'Leave empty to keep the current message' : 'Commit message'}
             value={message}
             disabled={busy}
-            className={aiEnabled ? 'pr-10' : undefined}
+            className={cn('bg-(--island)', aiEnabled && 'pr-10')}
             onChange={(e) => setMessage(e.target.value)}
           />
           {aiEnabled ? (

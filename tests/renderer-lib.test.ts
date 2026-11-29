@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { errorMessage } from '../src/renderer/src/lib/errors'
 import {
+  ACCENT_KEY,
   ACCENTS,
-  DEFAULT_ACCENT,
+  defaultAccent,
   parseAccent,
   readAccent,
   writeAccent
@@ -21,7 +22,9 @@ import {
   flattenTree,
   matchesQuery,
   namespaceKey,
-  rowHeight
+  rowHeight,
+  UNAVAILABLE_KEY,
+  worktreesKey
 } from '../src/renderer/src/lib/sidebarTree'
 import {
   parseThemeSetting,
@@ -345,6 +348,28 @@ test('flattenRows: appends the unavailable heading and rows, and sizes every row
   assert.equal(rowHeight(flattenRows(nodes, new Set(), false, [])[1]), 26)
 })
 
+test('flattenRows: worktrees nest under their parent and collapse; Unavailable collapses', () => {
+  const rows = (collapsed: string[], unavailable: string[] = []) =>
+    flattenRows(nodes, new Set(collapsed), false, unavailable)
+  const main = repo(LOCAL_GROUP.id, 'm', 'local', 'main', { description: '/p/main' })
+  const wt = repo(LOCAL_GROUP.id, 'w', 'local', 'aaa-wt', {
+    description: '/p/aaa-wt',
+    parentKey: main.key
+  })
+  const orphan = repo(LOCAL_GROUP.id, 'o', 'local', 'orphan', {
+    description: '/p/orphan',
+    parentKey: 'local:gone'
+  })
+  const nodes = buildTree([LOCAL_GROUP], { [LOCAL_GROUP.id]: [wt, main, orphan] }, '')
+  const keys = (r: ReturnType<typeof rows>) => r.map((x) => x.key)
+  assert.deepEqual(keys(rows([])), [LOCAL_GROUP.id, main.key, wt.key, orphan.key])
+  const parent = rows([])[1]
+  assert.ok(parent.kind === 'repo' && parent.children === 1 && !parent.nested)
+  assert.deepEqual(keys(rows([worktreesKey(main.key)])), [LOCAL_GROUP.id, main.key, orphan.key])
+  assert.equal(rows([UNAVAILABLE_KEY], ['a:1']).at(-1)?.kind, 'unavailable-header')
+  assert.equal(rows([], ['a:1']).at(-1)?.kind, 'unavailable')
+})
+
 // workspace reducer
 
 test('workspace reducer: loaded, repos, failure keeps cached repos, removal clears the account', () => {
@@ -399,8 +424,11 @@ test('workspace reducer: retrying the first load clears the error and shows load
 
 test('parseAccent and parseFont fall back to the default for anything unknown', () => {
   assert.equal(parseAccent('violet'), 'violet')
-  assert.equal(parseAccent('hotpink'), 'blue')
-  assert.equal(parseAccent(null), 'blue')
+  assert.equal(parseAccent('hotpink'), null)
+  assert.equal(parseAccent(null), null)
+  assert.equal(defaultAccent('dark'), 'blue')
+  assert.equal(defaultAccent('light'), 'blue')
+  assert.equal(defaultAccent('warm'), 'orange')
   assert.equal(parseFont('roboto'), 'roboto')
   assert.equal(parseFont('Comic Sans'), 'inter')
   assert.equal(parseFont(undefined), 'inter')
@@ -415,30 +443,40 @@ test('accent and font storage survive a store that throws', () => {
       throw new Error('blocked')
     }
   }
-  assert.equal(readAccent(broken), 'blue')
+  assert.equal(readAccent(broken, 'dark'), null)
   assert.equal(readFont(broken), 'inter')
-  assert.doesNotThrow(() => writeAccent(broken, 'rose'))
+  assert.doesNotThrow(() => writeAccent(broken, 'dark', 'rose'))
   assert.doesNotThrow(() => writeFont(broken, 'system'))
   const mem = new Map<string, string>()
   const store = {
     getItem: (k: string) => mem.get(k) ?? null,
     setItem: (k: string, v: string) => void mem.set(k, v)
   }
-  writeAccent(store, 'green')
+  writeAccent(store, 'dark', 'green')
   writeFont(store, 'open-sans')
-  assert.equal(readAccent(store), 'green')
+  assert.equal(readAccent(store, 'dark'), 'green')
+  assert.equal(readAccent(store, 'light'), null)
   assert.equal(readFont(store), 'open-sans')
 })
 
-test('every accent except the default has dark and light overrides for all five tokens', () => {
+test('accents are kept per theme and the old single key seeds both', () => {
+  const mem = new Map<string, string>([[ACCENT_KEY, 'violet']])
+  const store = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v)
+  }
+  assert.equal(readAccent(store, 'dark'), 'violet')
+  assert.equal(readAccent(store, 'light'), 'violet')
+  writeAccent(store, 'dark', 'rose')
+  assert.equal(readAccent(store, 'dark'), 'rose')
+  assert.equal(readAccent(store, 'light'), 'violet')
+})
+
+test('every accent has dark and light overrides for all five tokens', () => {
   const css = readFileSync(new URL('../src/renderer/src/appearance.css', import.meta.url), 'utf8')
   assert.equal(new Set(ACCENTS.map((a) => a.id)).size, ACCENTS.length)
   for (const { id } of ACCENTS) {
-    if (id === DEFAULT_ACCENT) {
-      assert.ok(!css.includes(`data-accent='${id}'`), 'the default lives in tokens.css')
-      continue
-    }
-    for (const theme of ['dark', 'light']) {
+    for (const theme of ['dark', 'light', 'warm']) {
       const at = css.indexOf(`:root[data-accent='${id}'][data-theme='${theme}']`)
       assert.ok(at >= 0, `${id} ${theme} block`)
       const block = css.slice(at, css.indexOf('}', at))
