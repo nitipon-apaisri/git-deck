@@ -175,7 +175,7 @@ export function DiffView({
                 className={cn(
                   'h-7 px-2.5',
                   split === on
-                    ? 'bg-(--selection) text-foreground ring-1 ring-(--accent) ring-inset'
+                    ? 'bg-(--selection) font-medium text-foreground'
                     : 'text-muted-foreground'
                 )}
                 onClick={() => setSplit(on)}
