@@ -298,12 +298,7 @@ export function IntegrationsSection({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex items-center gap-2 font-medium">
                     {account.label}
-                    {isCustomHost(account.baseUrl) ? (
-                      <Badge>
-                        <BrandLogo brand={account.type} />
-                        Self-hosted
-                      </Badge>
-                    ) : null}
+                    {isCustomHost(account.baseUrl) ? <Badge>Self-hosted</Badge> : null}
                   </span>
                   <span className="truncate text-[12px] text-muted-foreground">
                     {account.username} · {account.host}
