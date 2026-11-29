@@ -94,6 +94,75 @@ const itemClass =
 const subContentClass =
   'animate-in fade-in-0 z-50 flex max-h-(--radix-dropdown-menu-content-available-height) min-w-50 max-w-95 origin-(--radix-dropdown-menu-content-transform-origin) flex-col overflow-y-auto rounded-lg bg-popover p-1.5 text-[13px] text-popover-foreground shadow-(--shadow-menu) duration-(--motion-fast) ease-(--ease-out)'
 
+type SubmenuEntry = Extract<MenuEntry, { kind: 'submenu' }>
+
+/** How long the pointer rests on a row's `⋯` before its actions open. */
+const MORE_DELAY_MS = 300
+
+function SubEntry({ entry, close }: { entry: SubmenuEntry; close: () => void }) {
+  const [open, setOpen] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const choose = entry.onSelect
+  return (
+    <DropdownMenu.Sub open={open} onOpenChange={setOpen}>
+      <DropdownMenu.SubTrigger
+        disabled={entry.disabled}
+        className={cn(itemClass, 'group')}
+        // Radix skips its own open-on-hover, open-on-click and open-on-Enter once the event is
+        // prevented: a choosable row opens its actions from the `⋯` or the Right arrow only.
+        onPointerMove={(event) => {
+          if (choose) event.preventDefault()
+        }}
+        onClick={(event) => {
+          if (!choose) return
+          event.preventDefault()
+          choose()
+          close()
+        }}
+        onKeyDown={(event) => {
+          if (!choose || (event.key !== 'Enter' && event.key !== ' ')) return
+          event.preventDefault()
+          choose()
+          close()
+        }}
+      >
+        {entry.leading}
+        <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+        {entry.trailing ? (
+          <span className="flex-none text-[12px] text-muted-foreground">{entry.trailing}</span>
+        ) : null}
+        {choose ? (
+          <span
+            aria-hidden="true"
+            className="-mr-1 flex-none rounded p-0.5 text-muted-foreground opacity-0 hover:text-foreground group-data-[highlighted]:opacity-100 group-data-[state=open]:opacity-100"
+            onPointerEnter={() => {
+              window.clearTimeout(timer.current)
+              timer.current = window.setTimeout(() => setOpen(true), MORE_DELAY_MS)
+            }}
+            onPointerLeave={() => window.clearTimeout(timer.current)}
+          >
+            <Icon name="more" size="sm" />
+          </span>
+        ) : (
+          <Icon name="chevron-right" size="sm" />
+        )}
+      </DropdownMenu.SubTrigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.SubContent
+          aria-label={entry.label}
+          sideOffset={4}
+          collisionPadding={8}
+          loop
+          className={subContentClass}
+        >
+          {renderEntries(entry.entries, close)}
+        </DropdownMenu.SubContent>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Sub>
+  )
+}
+
 function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactNode {
   return entries.map((entry) => {
     if (entry.kind === 'separator') {
@@ -106,56 +175,7 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
         />
       )
     }
-    if (entry.kind === 'submenu') {
-      return (
-        <DropdownMenu.Sub key={entry.id}>
-          <DropdownMenu.SubTrigger
-            disabled={entry.disabled}
-            className={cn(itemClass, 'group')}
-            // Radix skips its own open-on-click and open-on-Enter once the event is prevented.
-            onClick={(event) => {
-              if (!entry.onSelect) return
-              event.preventDefault()
-              entry.onSelect()
-              close()
-            }}
-            onKeyDown={(event) => {
-              if (!entry.onSelect || (event.key !== 'Enter' && event.key !== ' ')) return
-              event.preventDefault()
-              entry.onSelect()
-              close()
-            }}
-          >
-            {entry.leading}
-            <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-            {entry.trailing ? (
-              <span className="flex-none text-[12px] text-muted-foreground">{entry.trailing}</span>
-            ) : null}
-            {entry.onSelect ? (
-              <span
-                aria-hidden="true"
-                className="flex-none text-muted-foreground opacity-0 group-data-[highlighted]:opacity-100 group-data-[state=open]:opacity-100"
-              >
-                <Icon name="more" size="sm" />
-              </span>
-            ) : (
-              <Icon name="chevron-right" size="sm" />
-            )}
-          </DropdownMenu.SubTrigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.SubContent
-              aria-label={entry.label}
-              sideOffset={4}
-              collisionPadding={8}
-              loop
-              className={subContentClass}
-            >
-              {renderEntries(entry.entries, close)}
-            </DropdownMenu.SubContent>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Sub>
-      )
-    }
+    if (entry.kind === 'submenu') return <SubEntry key={entry.id} entry={entry} close={close} />
     if (entry.kind === 'heading') {
       return (
         <DropdownMenu.Label
