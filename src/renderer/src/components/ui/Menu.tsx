@@ -161,7 +161,7 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
         <DropdownMenu.Label
           key={entry.id}
           title={entry.label}
-          className="truncate px-2.5 pt-1.5 pb-1 text-[12px] text-muted-foreground"
+          className="shrink-0 truncate px-2.5 pt-1.5 pb-1 text-[12px] text-muted-foreground"
         >
           {entry.label}
         </DropdownMenu.Label>
