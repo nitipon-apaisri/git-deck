@@ -48,6 +48,7 @@ import * as realGit from './git'
 import { NO_OPERATION } from './git'
 import { MAX_REGION_TEXT } from '../shared/conflict'
 import { MAX_TAGS } from '../shared/overview'
+import { accountIdFor } from './accountId'
 import { gitAuthEnv } from './gitAuth'
 import { TerminalManager, type SpawnPty } from './terminal'
 import { watchRepo as realWatchRepo } from './watcher'
@@ -658,10 +659,7 @@ export function createService(deps: ServiceDeps): {
     }
     const account: Account = {
       // Stable, so re-adding an account restores the projects and links that use its repo keys.
-      id: createHash('sha256')
-        .update(`${input.type}\n${input.baseUrl}\n${user.username.toLowerCase()}`)
-        .digest('hex')
-        .slice(0, 32),
+      id: accountIdFor({ type: input.type, baseUrl: input.baseUrl, username: user.username }),
       type: input.type,
       label: input.label,
       baseUrl: input.baseUrl,

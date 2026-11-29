@@ -106,6 +106,7 @@ if (!app.requestSingleInstanceLock()) {
     installCertVerifyProc(session.defaultSession)
     const store = new Store(app.getPath('userData'), tokenCrypto)
     await store.load()
+    await store.migrateAccountIds()
     // Register before the window exists so the first renderer call finds a handler.
     registerIpc(store)()
     const saved = await loadWindowState(app.getPath('userData'))
