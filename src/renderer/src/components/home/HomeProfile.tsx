@@ -17,6 +17,7 @@ import {
   HostTile,
   Icon,
   Skeleton,
+  Spinner,
   type IconName
 } from '../ui'
 import { cn } from '@/lib/cn'
@@ -93,6 +94,12 @@ export function HomeProfile({ accounts, reposByAccount, onOpenRepo, onConnect }:
 
       {error ? (
         <ErrorBanner onRetry={reload}>Could not load this profile: {error}</ErrorBanner>
+      ) : null}
+      {profile && loading ? (
+        <div className="flex items-center gap-2 text-muted-foreground" aria-live="polite">
+          <Spinner label="Updating profile" />
+          Updating…
+        </div>
       ) : null}
       {profile ? (
         <ProfileBody

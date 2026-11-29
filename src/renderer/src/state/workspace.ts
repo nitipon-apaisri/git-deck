@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react'
 import { errorMessage } from '../lib/errors'
 import { reducer, initial } from '../lib/workspaceReducer'
 import type { Account, Repo } from '@shared/types'
+import { clearProfileCache } from './profileData'
 import { LOCAL_ACCOUNT_ID } from '../lib/localRepos'
 
 export type { AccountRepos, WorkspaceState } from '../lib/workspaceReducer'
@@ -158,6 +159,7 @@ export function useWorkspace(): Workspace {
     } catch (err) {
       throw new Error(errorMessage(err), { cause: err })
     }
+    clearProfileCache(accountId)
     dispatch({ type: 'accountRemoved', accountId })
   }, [])
 

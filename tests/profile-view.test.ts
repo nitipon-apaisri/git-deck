@@ -40,3 +40,13 @@ test('heatTip: zero, one and many', () => {
   assert.equal(heatTip(1, '2026-11-02', 'event'), '1 event on November 2')
   assert.equal(heatTip(3, '2026-11-12', 'event'), '3 events on November 12')
 })
+
+test('parseCachedProfile: accepts a stored profile, ignores junk', async () => {
+  const { parseCachedProfile, profileCacheKey } =
+    await import('../src/renderer/src/lib/profileCache')
+  assert.equal(profileCacheKey('a1'), 'profile:v1:a1')
+  assert.equal(parseCachedProfile(null), null)
+  assert.equal(parseCachedProfile('{not json'), null)
+  assert.equal(parseCachedProfile('{"username":"x"}'), null)
+  assert.equal(parseCachedProfile('{"username":"x","repos":[]}')?.username, 'x')
+})
