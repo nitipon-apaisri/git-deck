@@ -168,15 +168,21 @@ function ProfileBody({
                   const key = byFullName.get(r.fullName)
                   const body = (
                     <>
-                      <span className="truncate font-medium">{r.fullName}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Icon name="repo" size="sm" />
+                        <span className="min-w-0 flex-1 truncate font-medium">{r.fullName}</span>
+                        <span className="flex-none text-[12px] leading-4 text-muted-foreground">
+                          {ago(r.updatedAt)}
+                        </span>
+                      </span>
                       <span className="text-[12px] leading-4 text-muted-foreground">
                         {r.description || 'No description'}
                       </span>
-                      <span className="flex gap-2 text-[12px] leading-4 text-muted-foreground">
-                        {r.language ? <span>{r.language}</span> : null}
-                        <span className="flex-1" />
-                        <span>{ago(r.updatedAt)}</span>
-                      </span>
+                      {r.language ? (
+                        <span className="text-[12px] leading-4 text-muted-foreground">
+                          {r.language}
+                        </span>
+                      ) : null}
                     </>
                   )
                   const cls = 'flex min-w-0 flex-col gap-1 rounded-md bg-secondary p-3 text-left'
