@@ -546,7 +546,7 @@ export function GitGraph({
                 ? `Changes in commit ${openDiff.hash?.slice(0, 7)}`
                 : `${openDiff.source === 'staged' ? 'Staged' : 'Unstaged'} changes`
             }
-            className="h-[calc(100vh-48px)] w-[calc(100vw-48px)]"
+            className="h-[calc(100vh-96px)] w-[calc(100vw-48px)]"
             onClose={() => setDiffFile(null)}
           >
             {hunkError ? (
