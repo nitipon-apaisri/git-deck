@@ -8,6 +8,12 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: The diff dialog is a large `Modal`, not a `Dialog`
+
+- **Question:** design-qa found the near-full-window diff dialog absent from `docs/design-system`. Should it be documented there?
+- **Options considered:** add a `width="full"` option to `Dialog`; use `Modal` directly with its own header (chosen).
+- **Decision and why:** the diff has one header row of its own (path, totals, layout, stepper, History, close), so the `Dialog` title bar would add a layer. It is `h-[calc(100vh-96px)] w-[calc(100vw-48px)]`: the extra 48px at the top clears the macOS window buttons. `Dialog` keeps its 960 width for `ConflictEditor` and `RebaseDialog`. In Split, a muted "Line selection: Unified only" hint shows when staging applies. The layout buttons mark the active one with a ring as well as a fill. The pinned gutter in Unified has a plain background, so changed rows lose their tint under the line numbers; accepted.
+
 ## 2026-11-29: README sync for the diff dialog (branch feat/diff-modal-flatten)
 
 - **Question:** the diff opened from a commit or the Changes panel is now a near-full-window dialog with one header, a Unified or Split layout, and a file stepper. Does line staging work in Split view, and what must the README say?

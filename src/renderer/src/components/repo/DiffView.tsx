@@ -174,13 +174,20 @@ export function DiffView({
                 aria-pressed={split === on}
                 className={cn(
                   'h-7 px-2.5',
-                  split === on ? 'bg-(--selection) text-foreground' : 'text-muted-foreground'
+                  split === on
+                    ? 'bg-(--selection) text-foreground ring-1 ring-(--accent) ring-inset'
+                    : 'text-muted-foreground'
                 )}
                 onClick={() => setSplit(on)}
               >
                 {label}
               </Button>
             ))}
+          </span>
+        ) : null}
+        {split && hunkAction?.lineDirection ? (
+          <span className="flex-none text-[12px] text-muted-foreground">
+            Line selection: Unified only
           </span>
         ) : null}
         {nav && nav.total > 1 ? (
@@ -192,7 +199,11 @@ export function DiffView({
               disabled={!nav.onPrev}
               onClick={nav.onPrev}
             />
-            <span className="px-1 font-mono text-[12px] text-muted-foreground">
+            <span
+              role="status"
+              aria-label={`File ${nav.index + 1} of ${nav.total}`}
+              className="px-1 font-mono text-[12px] text-muted-foreground"
+            >
               {nav.index + 1} / {nav.total}
             </span>
             <IconButton
@@ -360,7 +371,7 @@ export function DiffView({
         </div>
       ) : null}
       {total > DIFF_LINE_LIMIT && !showAll ? (
-        <Button variant="ghost" className="m-2 self-start" onClick={() => setExpanded(path)}>
+        <Button variant="ghost" className="m-4 self-start" onClick={() => setExpanded(path)}>
           Show all {total.toLocaleString('en-GB')} lines
         </Button>
       ) : null}

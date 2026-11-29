@@ -185,7 +185,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - If the username of an account changes on the host, adding it again creates a new id, so its projects and folder links are not restored. Edit account refuses a token for another username, so it cannot fix this.
 - Edit account and its Test connection button (Settings, Integrations) were not checked in a running window. The host filter chips, the Self-hosted badge and the Add account dialog were not checked in a running window either.
 - The Light, Dark and Warm themes and the per-theme accent defaults were not checked in a running window.
-- The diff dialog's layout and its Split view were checked by the user in a running window, from a screenshot. No design-qa result is recorded for them yet, and one may follow.
+- The diff dialog's layout and its Split view were checked by the user in a running window, from a screenshot, and reviewed against the design system from the code only.
 - Line staging checkboxes appear in the Unified view only. Split view stages whole hunks.
 - Split View has two panes at most.
 - A squash merge that conflicts is undone and reported. Merge normally to resolve it; the in-app conflict editor does not cover squashes.

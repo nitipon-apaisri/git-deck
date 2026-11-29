@@ -550,7 +550,7 @@ export function GitGraph({
             onClose={() => setDiffFile(null)}
           >
             {hunkError ? (
-              <div className="p-3">
+              <div className="p-4">
                 <ErrorBanner onDismiss={() => setHunkError(null)}>{hunkError}</ErrorBanner>
               </div>
             ) : null}
