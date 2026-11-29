@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { cn } from '@/lib/cn'
 import { hunkFingerprint } from '@shared/diff'
 import type { DiffLine } from '@shared/types'
+import { pairLines } from '../../lib/splitDiff'
+import { readStored, writeStored } from '../../state/storage'
 import {
   buttonLabel,
   canSelectLines,
@@ -43,6 +45,8 @@ interface DiffViewProps {
   }
 }
 
+const SPLIT_KEY = 'gitdeck.diffSplit'
+
 // Each line starts with + or −, so a change is never shown by colour alone.
 const LINE: Record<DiffLine['type'], { mark: string; row: string; text: string }> = {
   add: { mark: '+', row: 'bg-(--success-bg)', text: 'text-(--success-text)' },
@@ -66,6 +70,11 @@ export function DiffView({
   hunkAction
 }: DiffViewProps) {
   const { diff } = state
+  const [split, setSplitRaw] = useState(() => readStored(SPLIT_KEY) === '1')
+  const setSplit = (on: boolean) => {
+    setSplitRaw(on)
+    writeStored(SPLIT_KEY, on ? '1' : '0')
+  }
   const [expanded, setExpanded] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ h: number; x: number; y: number } | null>(null)
   const total = diff ? diff.hunks.reduce((n, h) => n + h.lines.length, 0) : 0
@@ -149,6 +158,20 @@ export function DiffView({
         {diff && !diff.binary && !diff.tooLarge ? (
           <span className="flex-none font-mono text-[12px] text-muted-foreground">
             {diffTotalsText(diff.additions, diff.deletions)}
+          </span>
+        ) : null}
+        {diff && diff.hunks.length > 0 ? (
+          <span
+            className="flex flex-none items-center gap-0.5"
+            role="group"
+            aria-label="Diff layout"
+          >
+            <Button variant="ghost" aria-pressed={!split} onClick={() => setSplit(false)}>
+              Unified
+            </Button>
+            <Button variant="ghost" aria-pressed={split} onClick={() => setSplit(true)}>
+              Split
+            </Button>
           </span>
         ) : null}
         {nav && nav.total > 1 ? (
@@ -250,7 +273,14 @@ export function DiffView({
                       ) : null}
                     </div>
                   </div>
-                  {lines.map((line, i) => {
+                  {split ? (
+                    <div className="grid grid-cols-2">
+                      {pairLines(lines).map((row, i) => (
+                        <SplitCells key={i} row={row} />
+                      ))}
+                    </div>
+                  ) : null}
+                  {(split ? [] : lines).map((line, i) => {
                     const look = LINE[line.type]
                     const changed = line.type === 'add' || line.type === 'del'
                     return (
@@ -327,5 +357,31 @@ export function DiffView({
         />
       ) : null}
     </section>
+  )
+}
+
+/** One row of the side-by-side view: removed (or context) on the left, added (or context) right. */
+function SplitCells({ row }: { row: { left: DiffLine | null; right: DiffLine | null } }) {
+  const cell = (line: DiffLine | null, no: number | null | undefined, side: string) => {
+    if (!line) return <div className="bg-secondary" aria-hidden />
+    const look = LINE[line.type]
+    return (
+      <div className={cn('flex whitespace-pre', look.row)} data-side={side}>
+        <span
+          className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
+          aria-hidden
+        >
+          {no ?? ''}
+        </span>
+        <span className={cn('w-4 flex-none text-center select-none', look.text)}>{look.mark}</span>
+        <span className={cn('pr-3', look.text)}>{line.text}</span>
+      </div>
+    )
+  }
+  return (
+    <>
+      {cell(row.left, row.left?.oldNo, 'left')}
+      {cell(row.right, row.right?.newNo, 'right')}
+    </>
   )
 }
