@@ -99,7 +99,7 @@ const subContentClass =
 type SubmenuEntry = Extract<MenuEntry, { kind: 'submenu' }>
 
 /** How long the pointer rests on a row's `⋯` before its actions open. */
-const MORE_DELAY_MS = 300
+const MORE_DELAY_MS = 100
 
 /** Which choosable row has its actions open: one at a time, so popovers never stack. */
 const OpenRow = createContext<{ id: string | null; set: (id: string | null) => void }>({
