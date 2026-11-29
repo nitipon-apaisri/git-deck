@@ -960,3 +960,10 @@ Each theme saves its own accent (`gitdeck.accent.dark`, `gitdeck.accent.light`).
 ## Branch picker: click checks out
 
 A click or Enter on a branch row checks it out; its other actions (merge, delete, copy…) open from a hover `⋯` or the Right arrow, so no chevron shows at rest (`onSelect` on a `submenu` entry in `ui/Menu.tsx`). Groups are the current branch, Recent (from `git reflog`, up to 5, `BranchList.recent`), Local, and Remote (origin) holding only branches with no local twin. Left out on purpose: a stash-and-switch prompt for a dirty tree (checkout keeps its current behaviour), a per-branch dirty dot (only repo-wide dirty state exists), and collapsing the Remote group. Not checked visually: there is no display here.
+
+## 2026-11-29, README sync: Home layout
+
+- **Question:** the Home profile now uses the Overview card layout (header, full-width Contributions heatmap, two columns, About and Organizations on the right at 320px, one column when narrow). Which README lines change, and how should the commit be made?
+- **Decision:** only the Home row in the Features table and the Home bullet in More detail change. The table row keeps to the same width as before. The Home bullet describes the layout in one sentence. The collapse toggles and stat tiles are not in the README, so nothing is removed. The commit is not made by this sync: the agent role here says the caller commits, and the caller asked for the message `📝 (docs): sync README` with a Sonnet trailer. The repo attribution rule names Haiku, so the trailer is left to the caller.
+- **Gap:** the Features table row was shortened to keep the column width. The new text is one character off the old width, so `prettier --check` may want the padding changed. Not run (not an allowed command here).
+- **Not verified:** the Home layout was not checked in a running window (read from `HomeProfile.tsx` only). `pnpm usage` was not run, so the Built with Claude Code block is unchanged.
