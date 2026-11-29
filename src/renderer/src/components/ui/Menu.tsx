@@ -40,7 +40,13 @@ export type MenuEntry =
     }
   | { kind: 'separator'; id: string }
   /** Items side by side on one line, such as a pair of actions. Not narrowed by the filter box. */
-  | { kind: 'row'; id: string; items: readonly Extract<MenuEntry, { kind: 'item' }>[] }
+  | {
+      kind: 'row'
+      id: string
+      /** Quiet text at the start of the line, like a heading, with the items after it. */
+      label?: string
+      items: readonly Extract<MenuEntry, { kind: 'item' }>[]
+    }
   | { kind: 'heading'; id: string; label: string }
   | {
       /** An item that opens a nested menu on hover, Right arrow or Enter. */
@@ -219,6 +225,11 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
     if (entry.kind === 'row') {
       return (
         <div key={entry.id} className="flex shrink-0 gap-1 [&>*:not([data-icon-only])]:flex-1">
+          {entry.label ? (
+            <span className="min-w-0 flex-1 self-center truncate px-2.5 text-[12px] text-muted-foreground">
+              {entry.label}
+            </span>
+          ) : null}
           {renderEntries(entry.items, close)}
         </div>
       )

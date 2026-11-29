@@ -61,13 +61,9 @@ export function NotificationBell({ onOpen }: NotificationBellProps) {
   }
 
   const entries: MenuEntry[] = [
-    {
-      kind: 'heading',
-      id: 'title',
-      label: unread > 0 ? `Notifications · ${unread} unread` : 'Notifications'
-    },
     ...(items.length === 0
       ? [
+          { kind: 'heading', id: 'title', label: 'Notifications' } satisfies MenuEntry,
           {
             kind: 'item',
             id: 'empty',
@@ -82,11 +78,13 @@ export function NotificationBell({ onOpen }: NotificationBellProps) {
           {
             kind: 'row',
             id: 'actions',
+            label: unread > 0 ? `Notifications · ${unread} unread` : 'Notifications',
             items: [
               {
                 kind: 'item',
                 id: 'mark-all',
                 label: 'Mark all read',
+                iconOnly: true,
                 leading: <Icon name="check" size="sm" />,
                 disabled: unread === 0,
                 onSelect: () => void window.api.inbox.markAllRead().catch(() => {})
