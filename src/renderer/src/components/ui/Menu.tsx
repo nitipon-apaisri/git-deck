@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -41,6 +43,10 @@ export type MenuEntry =
       /** A count or hint before the chevron. */
       trailing?: ReactNode
       disabled?: boolean
+      /** A click or Enter on the row runs this and closes the menu; the entries then open from a hover `⋯` or the Right arrow. */
+      onSelect?: () => void
+      /** The row names the branch or item now in use, for screen readers. */
+      current?: boolean
       entries: readonly MenuEntry[]
     }
 
@@ -92,7 +98,100 @@ const itemClass =
 const subContentClass =
   'animate-in fade-in-0 z-50 flex max-h-(--radix-dropdown-menu-content-available-height) min-w-50 max-w-95 origin-(--radix-dropdown-menu-content-transform-origin) flex-col overflow-y-auto rounded-lg bg-popover p-1.5 text-[13px] text-popover-foreground shadow-(--shadow-menu) duration-(--motion-fast) ease-(--ease-out)'
 
-function renderEntries(entries: readonly MenuEntry[]): ReactNode {
+type SubmenuEntry = Extract<MenuEntry, { kind: 'submenu' }>
+
+/** How long the pointer rests on a row's `⋯` before its actions open. */
+const MORE_DELAY_MS = 100
+
+/** Which choosable row has its actions open: one at a time, so popovers never stack. */
+const OpenRow = createContext<{ id: string | null; set: (id: string | null) => void }>({
+  id: null,
+  set: () => {}
+})
+
+function SubEntry({ entry, close }: { entry: SubmenuEntry; close: () => void }) {
+  const row = useContext(OpenRow)
+  const [own, setOwn] = useState(false)
+  const choose = entry.onSelect
+  const open = choose ? row.id === entry.id : own
+  const setOpen = (next: boolean): void => {
+    if (!choose) return setOwn(next)
+    if (next) row.set(entry.id)
+    else if (row.id === entry.id) row.set(null)
+  }
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  return (
+    <DropdownMenu.Sub open={open} onOpenChange={setOpen}>
+      <DropdownMenu.SubTrigger
+        disabled={entry.disabled}
+        className={cn(itemClass, 'group')}
+        aria-current={entry.current || undefined}
+        aria-keyshortcuts={choose ? 'ArrowRight' : undefined}
+        // Radix skips its own open-on-hover, open-on-click and open-on-Enter once the event is
+        // prevented: a choosable row opens its actions from the `⋯` or the Right arrow only.
+        onPointerMove={(event) => {
+          if (!choose) return
+          event.preventDefault()
+          if (row.id && row.id !== entry.id) row.set(null)
+        }}
+        onClick={(event) => {
+          if (!choose) return
+          event.preventDefault()
+          choose()
+          close()
+        }}
+        onKeyDown={(event) => {
+          if (!choose || (event.key !== 'Enter' && event.key !== ' ')) return
+          event.preventDefault()
+          choose()
+          close()
+        }}
+      >
+        {entry.leading}
+        <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+        {entry.trailing ? (
+          <span className="flex-none text-[12px] text-muted-foreground">{entry.trailing}</span>
+        ) : null}
+        {choose ? (
+          <span
+            aria-hidden="true"
+            className="-mr-1.5 flex-none rounded p-1.5 text-muted-foreground hover:text-foreground group-data-[highlighted]:text-foreground"
+            onPointerEnter={() => {
+              window.clearTimeout(timer.current)
+              timer.current = window.setTimeout(() => row.set(entry.id), MORE_DELAY_MS)
+            }}
+            onPointerLeave={() => window.clearTimeout(timer.current)}
+            // A click on the `⋯` opens the actions at once; it must not check the row out.
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              window.clearTimeout(timer.current)
+              row.set(entry.id)
+            }}
+          >
+            <Icon name="more" size="sm" />
+          </span>
+        ) : (
+          <Icon name="chevron-right" size="sm" />
+        )}
+      </DropdownMenu.SubTrigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.SubContent
+          aria-label={entry.label}
+          sideOffset={4}
+          collisionPadding={8}
+          loop
+          className={subContentClass}
+        >
+          {renderEntries(entry.entries, close)}
+        </DropdownMenu.SubContent>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Sub>
+  )
+}
+
+function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactNode {
   return entries.map((entry) => {
     if (entry.kind === 'separator') {
       // shrink-0: in this flex column a 1px rule shrinks to nothing when the menu is full. --line is
@@ -104,37 +203,13 @@ function renderEntries(entries: readonly MenuEntry[]): ReactNode {
         />
       )
     }
-    if (entry.kind === 'submenu') {
-      return (
-        <DropdownMenu.Sub key={entry.id}>
-          <DropdownMenu.SubTrigger disabled={entry.disabled} className={itemClass}>
-            {entry.leading}
-            <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-            {entry.trailing ? (
-              <span className="flex-none text-[12px] text-muted-foreground">{entry.trailing}</span>
-            ) : null}
-            <Icon name="chevron-right" size="sm" />
-          </DropdownMenu.SubTrigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.SubContent
-              aria-label={entry.label}
-              sideOffset={4}
-              collisionPadding={8}
-              loop
-              className={subContentClass}
-            >
-              {renderEntries(entry.entries)}
-            </DropdownMenu.SubContent>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Sub>
-      )
-    }
+    if (entry.kind === 'submenu') return <SubEntry key={entry.id} entry={entry} close={close} />
     if (entry.kind === 'heading') {
       return (
         <DropdownMenu.Label
           key={entry.id}
           title={entry.label}
-          className="truncate px-2.5 pt-1.5 pb-1 text-[12px] text-muted-foreground"
+          className="shrink-0 truncate px-2.5 pt-1.5 pb-1 text-[12px] text-muted-foreground"
         >
           {entry.label}
         </DropdownMenu.Label>
@@ -196,6 +271,7 @@ function renderEntries(entries: readonly MenuEntry[]): ReactNode {
  */
 export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose }: MenuProps) {
   const [query, setQuery] = useState('')
+  const [openRow, setOpenRow] = useState<string | null>(null)
   // The input stays instant; the list catches up when React is idle.
   const deferredQuery = useDeferredValue(query)
   const shown = useMemo(
@@ -267,13 +343,19 @@ export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose
         >
           {searchable ? (
             <div className="sticky -top-1.5 z-10 -mx-1.5 -mt-1.5 mb-1 border-b border-border bg-popover px-1.5 pt-1.5 pb-1.5">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground"
+              >
+                <Icon name="search" size="sm" />
+              </span>
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search…"
                 aria-label={`Search ${label.toLowerCase()}`}
-                className="h-8 w-full rounded-md border border-transparent bg-muted px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)"
+                className="h-8 w-full rounded-md border border-transparent bg-muted pr-2.5 pl-8 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)"
                 onKeyDown={(event) => {
                   // Typing must not reach Radix's typeahead; only Esc and Tab keep their meaning.
                   if (event.key === 'Escape' || event.key === 'Tab') return
@@ -287,13 +369,15 @@ export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose
               />
             </div>
           ) : null}
-          {renderEntries(shown)}
+          <OpenRow.Provider value={{ id: openRow, set: setOpenRow }}>
+            {renderEntries(shown, onClose)}
+          </OpenRow.Provider>
           {searchable && shown.length === 0 ? (
             <p className="px-2.5 py-1.5 text-[12px] text-muted-foreground">No match</p>
           ) : null}
           {pinned?.length ? (
             <div className="sticky -bottom-1.5 z-10 -mx-1.5 -mb-1.5 mt-1 border-t border-border bg-popover p-1.5">
-              {renderEntries(pinned)}
+              {renderEntries(pinned, onClose)}
             </div>
           ) : null}
         </DropdownMenu.Content>

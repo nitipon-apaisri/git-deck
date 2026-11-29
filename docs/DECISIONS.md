@@ -956,3 +956,7 @@ Dark goes back to the original blue palette (accent, pills, lanes, project colou
 ## Accent is kept per theme
 
 Each theme saves its own accent (`gitdeck.accent.dark`, `gitdeck.accent.light`). The old single `gitdeck.accent` still seeds both until a theme gets its own choice. `data-accent` follows the resolved theme: `initAppearance` watches `data-theme`, so a pick or an OS light/dark flip re-applies it. Settings edits the accent of the theme in use and says which. Not checked visually: there is no display here.
+
+## Branch picker: click checks out
+
+A click or Enter on a branch row checks it out; its other actions (merge, delete, copy…) open from a hover `⋯` or the Right arrow, so no chevron shows at rest (`onSelect` on a `submenu` entry in `ui/Menu.tsx`). Groups are the current branch, Recent (from `git reflog`, up to 5, `BranchList.recent`), Local, and Remote (origin) holding only branches with no local twin. Left out on purpose: a stash-and-switch prompt for a dirty tree (checkout keeps its current behaviour), a per-branch dirty dot (only repo-wide dirty state exists), and collapsing the Remote group. Not checked visually: there is no display here.

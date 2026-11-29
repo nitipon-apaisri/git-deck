@@ -34,6 +34,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Local clones.** Fetch, open the folder, and read local branch, ahead/behind and working tree state. A local repository has an Overview too: its README, the 12-month commit heatmap and the latest tags, all read from the clone. It has no languages or contributors, and licence, created and size show "—".
 - **History operations.** Tags (create, annotate, push, delete here or on the remote), revert, reset (soft, mixed or hard, with a confirm for hard), remotes (add, rename, remove), rebase onto a branch or commit, and interactive rebase from a graph row (reorder, reword, squash, fixup, drop). Revert and rebase reuse the conflict banner, and a rebase can skip the commit it stopped on. URLs never carry a token.
 - **Merge.** From a branch's menu: fast-forward, a merge commit (`--no-ff`), or squash. A squash makes one commit with no message dialog. A squash that conflicts is undone and reported, not resolved in the app.
+- **Branch picker.** A click or Enter on a branch checks it out. The picker groups the current branch, Recent (up to 5, from the reflog), Local, and Remote (origin) with only the remote branches that have no local copy. Each row has a `⋯` that opens its actions (merge, delete, copy) after a short hover, on click, or with the Right arrow.
 - **Diff view.** Opens from a file in a commit or in the Changes panel, in a near-full-window dialog. One header shows the path, the short hash (for a commit), the added and removed line totals, a Unified or Split layout toggle (the choice is remembered), Previous and Next file for a commit, History and close. Unified has a line-number gutter that stays in place when the diff scrolls sideways. Split shows removed lines on the left and added lines on the right. Line checkboxes are in Unified only; hunk Stage and Unstage work in both.
 - **Worktrees.** The Worktrees dialog in the repository's `…` menu adds (on a new or existing branch, in a folder you pick), opens, locks, unlocks, removes and prunes worktrees. A worktree with changes is refused unless you confirm a forced remove. Worktrees nest under their repository in the sidebar, and each opens in its own tab.
 - **Bisect.** Start from a graph row. A banner shows the commit under test with Good, Bad, Skip and Abort, then the result.
@@ -187,6 +188,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - The Light, Dark and Warm themes and the per-theme accent defaults were not checked in a running window.
 - The diff dialog's layout and its Split view were checked by the user in a running window, from a screenshot, and reviewed against the design system from the code only.
 - Line staging checkboxes appear in the Unified view only. Split view stages whole hunks.
+- The branch picker (checkout on click, Recent, the hover `⋯`) was not checked in a running window. There is no stash-and-switch prompt for a dirty tree (see `docs/DECISIONS.md`).
 - Split View has two panes at most.
 - A squash merge that conflicts is undone and reported. Merge normally to resolve it; the in-app conflict editor does not cover squashes.
 - The app icon changes the Dock and window icon only while GitDeck runs. The Finder and `.app` icon is always the default, Sun (`build/icon.icns`). Windows and Linux are not packaged, so the icon is not checked there.
@@ -210,15 +212,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-29 (90 sessions and 68 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-29 (91 sessions and 73 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.50M |
-| Fresh input |    11.2K |
-| Cache write |   14.46M |
-| Cache read  |     573M |
-| **Total**   | **591M** |
+| Output      |    3.55M |
+| Fresh input |    11.4K |
+| Cache write |   14.73M |
+| Cache read  |     579M |
+| **Total**   | **597M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 

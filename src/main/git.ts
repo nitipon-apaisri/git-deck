@@ -507,6 +507,17 @@ function parseTrack(track: string): { ahead: number; behind: number; gone: boole
   }
 }
 
+/** Branch names from `checkout: moving from A to B` reflog subjects, newest first, deduplicated. */
+export function parseRecent(subjects: string, local: string[], current: string | null): string[] {
+  const known = new Set(local)
+  const out: string[] = []
+  for (const line of subjects.split('\n')) {
+    const to = /^checkout: moving from .+ to (.+)$/.exec(line)?.[1]
+    if (to && to !== current && known.has(to) && !out.includes(to)) out.push(to)
+  }
+  return out.slice(0, 5)
+}
+
 export async function listBranches(cwd: string): Promise<BranchList> {
   const current = await currentBranch(cwd)
   const format = ['%(refname:short)', '%(upstream:short)', '%(upstream:track,nobracket)'].join(FS)
@@ -538,7 +549,12 @@ export async function listBranches(cwd: string): Promise<BranchList> {
     local,
     remote,
     defaultBranch: await getDefaultBranch(cwd),
-    remotes: remotesRaw.split('\n').filter(Boolean)
+    remotes: remotesRaw.split('\n').filter(Boolean),
+    recent: parseRecent(
+      (await tryRun(cwd, ['reflog', '-n', '200', '--format=%gs'])) ?? '',
+      local.map((b) => b.name),
+      current
+    )
   }
 }
 
