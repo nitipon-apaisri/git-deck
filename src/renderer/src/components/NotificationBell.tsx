@@ -38,6 +38,14 @@ export function NotificationBell({ onOpen }: NotificationBellProps) {
       disabled: unread === 0,
       onSelect: () => void window.api.inbox.markAllRead().catch(() => {})
     },
+    {
+      kind: 'item',
+      id: 'clear',
+      label: 'Clear all',
+      danger: true,
+      disabled: items.length === 0,
+      onSelect: () => void window.api.inbox.clear().catch(() => {})
+    },
     { kind: 'separator', id: 'sep' },
     ...(items.length === 0
       ? [{ kind: 'heading', id: 'empty', label: 'No notifications yet' } satisfies MenuEntry]

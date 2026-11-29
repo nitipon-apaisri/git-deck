@@ -1021,6 +1021,8 @@ test('inbox: a poller notice is stored, listed, and marked read', async () => {
     assert.equal((await api.inbox.list())[0]!.read, true)
     await assert.rejects(api.inbox.markRead(5 as never), /Invalid notification/)
     await api.inbox.markAllRead()
+    await api.inbox.clear()
+    assert.deepEqual(await api.inbox.list(), [])
   } finally {
     service.shutdown()
   }

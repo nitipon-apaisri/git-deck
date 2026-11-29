@@ -191,6 +191,7 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     inboxList: () => api.inbox.list(),
     inboxMarkRead: ([id]) => api.inbox.markRead(id as string),
     inboxMarkAllRead: () => api.inbox.markAllRead(),
+    inboxClear: () => api.inbox.clear(),
     projectsList: () => api.projects.list(),
     projectsCreate: ([input]) => api.projects.create(input as ProjectCreateInput),
     projectsUpdate: ([id, patch]) => api.projects.update(id as string, patch as ProjectPatchInput),

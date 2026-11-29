@@ -1848,6 +1848,10 @@ export function createService(deps: ServiceDeps): {
         await store.inboxUpdate(markAllItemsRead)
         deps.emitInboxChanged?.()
       }),
+      clear: guard(async () => {
+        await store.inboxUpdate(() => [])
+        deps.emitInboxChanged?.()
+      }),
       onChanged: () => () => {}
     },
     projects: {

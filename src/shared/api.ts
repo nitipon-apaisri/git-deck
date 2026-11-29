@@ -317,6 +317,8 @@ export interface Api {
     list(): Promise<InboxItem[]>
     markRead(id: string): Promise<void>
     markAllRead(): Promise<void>
+    /** Deletes every notification from the inbox. */
+    clear(): Promise<void>
     /** The inbox changed (a notice arrived or was read): fetch the list again. */
     onChanged(cb: () => void): () => void
   }
@@ -449,6 +451,7 @@ export const IPC = {
   inboxList: 'inbox:list',
   inboxMarkRead: 'inbox:markRead',
   inboxMarkAllRead: 'inbox:markAllRead',
+  inboxClear: 'inbox:clear',
   projectsList: 'projects:list',
   projectsCreate: 'projects:create',
   projectsUpdate: 'projects:update',
