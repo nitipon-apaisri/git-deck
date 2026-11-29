@@ -105,7 +105,7 @@ function filterEntries(entries: readonly MenuEntry[], query: string): readonly M
 }
 
 const itemClass =
-  'flex min-h-7.5 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) data-[highlighted]:bg-accent data-[disabled]:cursor-default data-[disabled]:text-muted-foreground data-[disabled]:data-[highlighted]:bg-transparent'
+  'flex min-h-7.5 shrink-0 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) data-[highlighted]:bg-accent data-[disabled]:cursor-default data-[disabled]:text-muted-foreground data-[disabled]:data-[highlighted]:bg-transparent'
 
 const subContentClass =
   'animate-in fade-in-0 z-50 flex max-h-(--radix-dropdown-menu-content-available-height) min-w-50 max-w-95 origin-(--radix-dropdown-menu-content-transform-origin) flex-col overflow-y-auto rounded-lg bg-popover p-1.5 text-[13px] text-popover-foreground shadow-(--shadow-menu) duration-(--motion-fast) ease-(--ease-out)'
