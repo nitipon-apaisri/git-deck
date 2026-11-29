@@ -26,6 +26,10 @@ interface DiffViewProps {
   onClose?: () => void
   /** Opens the file's history tab. */
   onHistory?: () => void
+  /** Small muted text after the path, such as the short hash of the commit. */
+  subtitle?: string
+  /** Steps through the files of the commit: `index` is zero-based. */
+  nav?: { index: number; total: number; onPrev?: () => void; onNext?: () => void }
   /** Offered for a tracked file's staged or unstaged diff: one button per hunk. */
   hunkAction?: {
     label: string
@@ -52,7 +56,15 @@ const LINE: Record<DiffLine['type'], { mark: string; row: string; text: string }
 }
 
 /** One file's changes as a unified diff, with old and new line numbers. */
-export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffViewProps) {
+export function DiffView({
+  path,
+  state,
+  onClose,
+  onHistory,
+  subtitle,
+  nav,
+  hunkAction
+}: DiffViewProps) {
   const { diff } = state
   const [expanded, setExpanded] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ h: number; x: number; y: number } | null>(null)
@@ -125,17 +137,37 @@ export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffVi
   }
 
   return (
-    <section
-      className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg bg-secondary p-3"
-      aria-label={`Changes in ${path}`}
-    >
-      <div className="flex items-center gap-2">
-        <h3 className="hash m-0 min-w-0 flex-1 truncate text-[13px] font-semibold" title={path}>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={`Changes in ${path}`}>
+      <div className="border-border flex flex-none items-center gap-2 border-b px-4 py-2.5">
+        <h3 className="hash m-0 min-w-0 truncate text-[13px] font-semibold" title={path}>
           {path}
         </h3>
+        {subtitle ? (
+          <span className="flex-none font-mono text-[12px] text-muted-foreground">{subtitle}</span>
+        ) : null}
+        <span className="flex-1" />
         {diff && !diff.binary && !diff.tooLarge ? (
           <span className="flex-none font-mono text-[12px] text-muted-foreground">
             {diffTotalsText(diff.additions, diff.deletions)}
+          </span>
+        ) : null}
+        {nav && nav.total > 1 ? (
+          <span className="flex flex-none items-center gap-0.5">
+            <IconButton
+              label="Previous file"
+              icon="arrow-up"
+              disabled={!nav.onPrev}
+              onClick={nav.onPrev}
+            />
+            <span className="font-mono text-[12px] text-muted-foreground">
+              {nav.index + 1} / {nav.total}
+            </span>
+            <IconButton
+              label="Next file"
+              icon="arrow-down"
+              disabled={!nav.onNext}
+              onClick={nav.onNext}
+            />
           </span>
         ) : null}
         {onHistory ? (
@@ -146,32 +178,34 @@ export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffVi
         {onClose ? <IconButton label="Close diff" icon="x" onClick={onClose} /> : null}
       </div>
 
-      {state.loading && !diff ? (
-        <div className="flex flex-col gap-2">
-          <Skeleton label="Loading the diff" width="60%" />
-          <Skeleton width="85%" />
-          <Skeleton width="72%" />
-        </div>
-      ) : null}
-      {state.error ? (
-        <ErrorBanner onRetry={state.reload} retrying={state.loading}>
-          Could not read this diff: {state.error}
-        </ErrorBanner>
-      ) : null}
+      <div className="flex flex-none flex-col gap-2 empty:hidden [&:not(:empty)]:p-4">
+        {state.loading && !diff ? (
+          <div className="flex flex-col gap-2">
+            <Skeleton label="Loading the diff" width="60%" />
+            <Skeleton width="85%" />
+            <Skeleton width="72%" />
+          </div>
+        ) : null}
+        {state.error ? (
+          <ErrorBanner onRetry={state.reload} retrying={state.loading}>
+            Could not read this diff: {state.error}
+          </ErrorBanner>
+        ) : null}
 
-      {diff?.binary ? <p className="m-0 text-muted-foreground">Binary file changed.</p> : null}
-      {diff?.tooLarge ? (
-        <p className="m-0 text-muted-foreground">
-          This change is too large to show here. Open the folder to read it in an editor.
-        </p>
-      ) : null}
-      {diff && !diff.binary && !diff.tooLarge && diff.hunks.length === 0 && !state.error ? (
-        <p className="m-0 text-muted-foreground">No line changes to show.</p>
-      ) : null}
+        {diff?.binary ? <p className="m-0 text-muted-foreground">Binary file changed.</p> : null}
+        {diff?.tooLarge ? (
+          <p className="m-0 text-muted-foreground">
+            This change is too large to show here. Open the folder to read it in an editor.
+          </p>
+        ) : null}
+        {diff && !diff.binary && !diff.tooLarge && diff.hunks.length === 0 && !state.error ? (
+          <p className="m-0 text-muted-foreground">No line changes to show.</p>
+        ) : null}
+      </div>
 
       {diff && diff.hunks.length > 0 ? (
         <div
-          className="min-h-0 overflow-auto rounded-md border border-border bg-background font-mono text-[12px] leading-4.5"
+          className="min-h-0 flex-1 overflow-auto bg-background font-mono text-[12px] leading-4.5"
           role="region"
           aria-label="Diff lines"
           tabIndex={0}
@@ -221,48 +255,50 @@ export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffVi
                     const changed = line.type === 'add' || line.type === 'del'
                     return (
                       <div key={i} className={cn('flex whitespace-pre', look.row)}>
-                        {hunkAction?.lineDirection &&
-                        diff &&
-                        canSelectLines(diff, diff.hunks[h]) ? (
-                          <span className="flex w-6 flex-none items-center justify-center">
-                            {changed ? (
-                              <input
-                                type="checkbox"
-                                className="m-0 cursor-pointer accent-(--accent)"
-                                checked={mine.includes(i)}
-                                disabled={hunkAction.busy}
-                                aria-label={
-                                  line.type === 'add'
-                                    ? `Select added line ${line.newNo}`
-                                    : `Select removed line ${line.oldNo}`
-                                }
-                                onClick={(e) => {
-                                  const hunkData = diff.hunks[h]
-                                  setPicked((p) => {
-                                    const base = p.hunk === h ? p.lines : []
-                                    const next =
-                                      e.shiftKey && p.hunk === h && p.anchor >= 0
-                                        ? selectRange(base, hunkData, p.anchor, i)
-                                        : toggleLine(base, hunkData, i)
-                                    return { hunk: h, lines: next, anchor: i }
-                                  })
-                                }}
-                                onChange={() => undefined}
-                              />
-                            ) : null}
+                        <span className="sticky left-0 flex flex-none bg-background">
+                          {hunkAction?.lineDirection &&
+                          diff &&
+                          canSelectLines(diff, diff.hunks[h]) ? (
+                            <span className="flex w-6 flex-none items-center justify-center">
+                              {changed ? (
+                                <input
+                                  type="checkbox"
+                                  className="m-0 cursor-pointer accent-(--accent)"
+                                  checked={mine.includes(i)}
+                                  disabled={hunkAction.busy}
+                                  aria-label={
+                                    line.type === 'add'
+                                      ? `Select added line ${line.newNo}`
+                                      : `Select removed line ${line.oldNo}`
+                                  }
+                                  onClick={(e) => {
+                                    const hunkData = diff.hunks[h]
+                                    setPicked((p) => {
+                                      const base = p.hunk === h ? p.lines : []
+                                      const next =
+                                        e.shiftKey && p.hunk === h && p.anchor >= 0
+                                          ? selectRange(base, hunkData, p.anchor, i)
+                                          : toggleLine(base, hunkData, i)
+                                      return { hunk: h, lines: next, anchor: i }
+                                    })
+                                  }}
+                                  onChange={() => undefined}
+                                />
+                              ) : null}
+                            </span>
+                          ) : null}
+                          <span
+                            className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
+                            aria-hidden
+                          >
+                            {line.oldNo ?? ''}
                           </span>
-                        ) : null}
-                        <span
-                          className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
-                          aria-hidden
-                        >
-                          {line.oldNo ?? ''}
-                        </span>
-                        <span
-                          className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
-                          aria-hidden
-                        >
-                          {line.newNo ?? ''}
+                          <span
+                            className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
+                            aria-hidden
+                          >
+                            {line.newNo ?? ''}
+                          </span>
                         </span>
                         <span className={cn('w-4 flex-none text-center select-none', look.text)}>
                           {look.mark}
@@ -278,7 +314,7 @@ export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffVi
         </div>
       ) : null}
       {total > DIFF_LINE_LIMIT && !showAll ? (
-        <Button variant="ghost" onClick={() => setExpanded(path)}>
+        <Button variant="ghost" className="m-2 self-start" onClick={() => setExpanded(path)}>
           Show all {total.toLocaleString('en-GB')} lines
         </Button>
       ) : null}

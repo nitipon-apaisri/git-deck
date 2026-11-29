@@ -35,7 +35,7 @@ import {
   type BranchCheck
 } from '../../lib/graphView'
 import { detailPlacement } from '../../lib/splitLayout'
-import { Button, Dialog, ErrorBanner, Icon, Menu, Spinner, type MenuEntry } from '../ui'
+import { Button, ErrorBanner, Icon, Menu, Modal, Spinner, type MenuEntry } from '../ui'
 import { useDiff, useStatus } from '../../state/changesData'
 import { DiffView } from '../repo/DiffView'
 import { ChangesPanel } from './ChangesPanel'
@@ -164,6 +164,21 @@ export function GitGraph({
       ? diffFile
       : null
   const diff = useDiff(path, openDiff, reloadToken + watchToken)
+  // Prev/next walks the commit's file list, in the order the details panel shows it.
+  const commitFiles = openDiff?.source === 'commit' ? (detail.detail?.files ?? []) : []
+  const fileIndex = commitFiles.findIndex((f) => f.path === openDiff?.path)
+  const goToFile = (i: number) =>
+    openDiff?.hash &&
+    setDiffFile({ source: 'commit', hash: openDiff.hash, path: commitFiles[i].path })
+  const commitNav =
+    fileIndex >= 0
+      ? {
+          index: fileIndex,
+          total: commitFiles.length,
+          onPrev: fileIndex > 0 ? () => goToFile(fileIndex - 1) : undefined,
+          onNext: fileIndex < commitFiles.length - 1 ? () => goToFile(fileIndex + 1) : undefined
+        }
+      : undefined
   const [hunkBusy, setHunkBusy] = useState(false)
   const [hunkError, setHunkError] = useState<string | null>(null)
 
@@ -525,20 +540,31 @@ export function GitGraph({
           />
         ) : null}
         {openDiff ? (
-          <Dialog
-            title={
+          <Modal
+            label={
               openDiff.source === 'commit'
                 ? `Changes in commit ${openDiff.hash?.slice(0, 7)}`
                 : `${openDiff.source === 'staged' ? 'Staged' : 'Unstaged'} changes`
             }
-            width={960}
+            className="h-[calc(100vh-48px)] w-[calc(100vw-48px)]"
             onClose={() => setDiffFile(null)}
           >
             {hunkError ? (
-              <ErrorBanner onDismiss={() => setHunkError(null)}>{hunkError}</ErrorBanner>
+              <div className="p-3">
+                <ErrorBanner onDismiss={() => setHunkError(null)}>{hunkError}</ErrorBanner>
+              </div>
             ) : null}
             <DiffView
               path={openDiff.path}
+              onClose={() => setDiffFile(null)}
+              subtitle={
+                openDiff.source === 'commit'
+                  ? openDiff.hash?.slice(0, 7)
+                  : openDiff.source === 'staged'
+                    ? 'Staged'
+                    : 'Unstaged'
+              }
+              nav={commitNav}
               state={diff}
               onHistory={
                 onOpenHistory
@@ -584,7 +610,7 @@ export function GitGraph({
                   : undefined
               }
             />
-          </Dialog>
+          </Modal>
         ) : null}
       </div>
     </div>
