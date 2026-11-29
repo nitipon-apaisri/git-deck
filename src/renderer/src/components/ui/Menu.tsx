@@ -29,6 +29,10 @@ export type MenuEntry =
       /** Several toggles in a row: the menu stays open after this one. */
       keepOpen?: boolean
       danger?: boolean
+      /** A second line under the label, up to two lines. */
+      detail?: string
+      /** Quieter text, for something already seen. */
+      muted?: boolean
       /** Shows only the `leading` glyph; the label stays for screen readers and the tooltip. */
       iconOnly?: boolean
       disabled?: boolean
@@ -233,9 +237,16 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
     const itemContent = (
       <>
         {entry.leading}
-        <span className={entry.iconOnly ? 'sr-only' : 'min-w-0 flex-1 truncate'}>
-          {entry.label}
-        </span>
+        {entry.detail ? (
+          <span className="flex min-w-0 flex-1 flex-col py-1.5">
+            <span className="truncate">{entry.label}</span>
+            <span className="line-clamp-2 text-[12px] text-muted-foreground">{entry.detail}</span>
+          </span>
+        ) : (
+          <span className={entry.iconOnly ? 'sr-only' : 'min-w-0 flex-1 truncate'}>
+            {entry.label}
+          </span>
+        )}
         {entry.trailing ? (
           <span className="flex-none text-[12px] text-muted-foreground">{entry.trailing}</span>
         ) : null}
@@ -245,7 +256,12 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
       if (entry.keepOpen) event.preventDefault()
       entry.onSelect()
     }
-    const className = cn(itemClass, entry.danger && 'text-destructive', entry.iconOnly && 'px-2')
+    const className = cn(
+      itemClass,
+      entry.danger && 'text-destructive',
+      entry.muted && 'text-muted-foreground',
+      entry.iconOnly && 'px-2'
+    )
     if (entry.checked === undefined) {
       return (
         <DropdownMenu.Item
