@@ -8,6 +8,24 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: README sync for the cached Home profile (feat/profile-cache)
+
+- **Question:** the Home profile now shows the last saved profile while the fresh one loads, with a spinner after the name. A failed refresh keeps the saved profile and shows the Retry banner. Removing an account clears its saved profile. Which README parts change?
+- **Options considered:** a Features table change; a More detail change to the Home bullet (chosen); a Known limits line for the unchecked window (chosen); a Progress change.
+- **Decision and why:**
+  - Home bullet (More detail): one set of sentences after the header sentence. It says the saved profile shows first with a spinner after the name, that a failed refresh keeps it with a Retry banner, and that removing an account clears it. "Saved on this machine" is used for localStorage, which is per app on this machine. The README does not name the storage key.
+  - Known limits: the Home profile line now also names the saved profile, its spinner and the Retry banner as not checked in a running window. The window status comes from the caller's task. This sync did not run the app.
+  - Features table: unchanged. The Home row ("a profile: avatar, bio ...") still holds, and the change is a detail for More detail.
+  - Install, Progress: unchanged. Progress stays at 46 of 46. PLAN.md has no unticked box (checked with grep for `[ ]`), and this branch is not a phase.
+  - Token-use block: not touched, as the caller asked. `pnpm usage` was not run and `docs/token-usage.json` was not changed.
+  - CHANGELOG.md: not edited. Its top entry is 0.2.0 and has no entry for this branch. A later release step can add one.
+- **Noted, not changed:** the Retry banner is an existing part of the Home profile (`ErrorBanner` in `HomeProfile.tsx`). The branch only changes what the banner keeps on screen. The failed refresh keeps the data because the `failed` action in `lib/resource.ts` sets only `loading` and `error`.
+- **Not verified:**
+  - No test, typecheck, lint or app run was made for this sync. `tests/profile-view.test.ts` (the `parseCachedProfile` test) was not run.
+  - The spinner, the cached profile on a slow load and the Retry banner were not seen in a running window.
+  - The removal of the cache on account removal is read from `removeAccount` in `state/workspace.ts` (`clearProfileCache`). It was not run.
+  - The commit trailer for this sync was not written here. The changes are left unstaged for the caller.
+
 ## 2026-11-29: README sync for the Home profile layout (feat/profile-overview-layout)
 
 - **Question:** the Home profile changed: a Contributions card with stats, Organizations showing 10 then Show all, repo icons and times, activity icons with a repository and a title line, and GitLab repository names. Which README parts change?
