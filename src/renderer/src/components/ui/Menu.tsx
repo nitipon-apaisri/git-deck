@@ -33,6 +33,8 @@ export type MenuEntry =
       onSelect: () => void
     }
   | { kind: 'separator'; id: string }
+  /** Items side by side on one line, such as a pair of actions. Not narrowed by the filter box. */
+  | { kind: 'row'; id: string; items: readonly Extract<MenuEntry, { kind: 'item' }>[] }
   | { kind: 'heading'; id: string; label: string }
   | {
       /** An item that opens a nested menu on hover, Right arrow or Enter. */
@@ -75,6 +77,10 @@ function filterEntries(entries: readonly MenuEntry[], query: string): readonly M
     if (entry.kind === 'separator') continue
     if (entry.kind === 'heading') {
       heading = entry
+      continue
+    }
+    if (entry.kind === 'row') {
+      out.push(entry)
       continue
     }
     let kept: MenuEntry = entry
@@ -204,6 +210,13 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
       )
     }
     if (entry.kind === 'submenu') return <SubEntry key={entry.id} entry={entry} close={close} />
+    if (entry.kind === 'row') {
+      return (
+        <div key={entry.id} className="flex shrink-0 gap-1 [&>*]:flex-1">
+          {renderEntries(entry.items, close)}
+        </div>
+      )
+    }
     if (entry.kind === 'heading') {
       return (
         <DropdownMenu.Label

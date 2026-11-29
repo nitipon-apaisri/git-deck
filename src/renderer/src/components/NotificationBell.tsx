@@ -32,19 +32,27 @@ export function NotificationBell({ onOpen }: NotificationBellProps) {
 
   const entries: MenuEntry[] = [
     {
-      kind: 'item',
-      id: 'mark-all',
-      label: 'Mark all read',
-      disabled: unread === 0,
-      onSelect: () => void window.api.inbox.markAllRead().catch(() => {})
-    },
-    {
-      kind: 'item',
-      id: 'clear',
-      label: 'Clear all',
-      danger: true,
-      disabled: items.length === 0,
-      onSelect: () => void window.api.inbox.clear().catch(() => {})
+      kind: 'row',
+      id: 'actions',
+      items: [
+        {
+          kind: 'item',
+          id: 'mark-all',
+          label: 'Mark all read',
+          leading: <Icon name="check" size="sm" />,
+          disabled: unread === 0,
+          onSelect: () => void window.api.inbox.markAllRead().catch(() => {})
+        },
+        {
+          kind: 'item',
+          id: 'clear',
+          label: 'Clear all',
+          leading: <Icon name="trash" size="sm" />,
+          danger: true,
+          disabled: items.length === 0,
+          onSelect: () => void window.api.inbox.clear().catch(() => {})
+        }
+      ]
     },
     { kind: 'separator', id: 'sep' },
     ...(items.length === 0
