@@ -1,12 +1,12 @@
 {
   "machines": {
     "8b306b": {
-      "output": 3391948,
-      "input": 10809,
-      "cacheWrite": 13818461,
-      "cacheRead": 559948673,
-      "sessions": 87,
-      "subagents": 62,
+      "output": 3441883,
+      "input": 10963,
+      "cacheWrite": 14077179,
+      "cacheRead": 565290984,
+      "sessions": 88,
+      "subagents": 65,
       "since": "2026-11-05"
     }
   }

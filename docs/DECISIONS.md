@@ -8,6 +8,57 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: Test connection in Edit account (Settings, Integrations)
+
+- **Question:** commit 5f80414 on `feat/update-token` adds a Test connection button to the Edit account panel. Which README wording changes, and what does the button promise?
+- **Options considered:** a new Features or Connecting line; a sentence in the Accounts bullet (chosen); leave the Accounts wording as it is.
+- **Decision and why:**
+  - Accounts bullet: one sentence on Test connection. It checks the host with the typed token, or the saved token when the field is empty, and the self-signed setting. It shows "Connected as" and the username, refuses another user's token and saves nothing. Read from `testEdit` and `verifyEdit` in `src/main/service.ts`, and from `IntegrationsSection.tsx`.
+  - Known limits: the "not checked in a running window" line now names the Test connection button too.
+  - Connecting an account section, Features table and Progress: unchanged, as in the entry above.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 88 sessions, 65 subagent runs, 583M total). The block is pasted as printed, so its table is in the script's style, not Prettier's.
+- **Noted, not changed:** the Accounts bullet says "Save checks the host ... first". In `updateAccount` the host is checked only when a new token is typed or the self-signed setting changes. A label-only save does not call the host. The sentence is left as it was, because the rule is not changed here; a later edit can say "when the token or setting changes".
+- **Not verified:**
+  - No test or app run was made. `tests/service.test.ts` (74 added lines on the branch) was not run.
+  - The panel, the button and the "with the saved token" wording were not seen in a running window.
+  - The "Connected as" text is read from the code only.
+  - No commit was made. The changes are left in the working tree for the caller.
+
+## 2026-11-29: README sync for Edit account (Settings, Integrations)
+
+- **Question:** commit 5c9e8d6 on `feat/update-token` turns "Update token" into "Edit account". Each connected account has a pencil button that opens an inline panel with Label, an optional New token with a Create token button, and the self-signed certificate option (self-hosted only). Save checks the host first. Which README wording changes?
+- **Options considered:** keep the "Update token" wording and add a sentence; replace the wording in the Accounts bullet and Known limits only (chosen); also add an Edit account line to the Connecting an account section; change the Features table.
+- **Decision and why:**
+  - Accounts bullet (More detail): "Update token" is replaced by "Edit account" with the pencil button, the label, token and self-signed options, the blank-label fallback to the host name, the account keeping its place, and the fixed type, base URL and username. Save checks the host first and saves nothing on failure. Create token is named with the scopes it lists.
+  - Known limits: the username line now says "Edit account refuses a token for another username". The "was not checked in a running window" line now names Edit account.
+  - Connecting an account section: unchanged. It is outside the sections this sync covers, so it still says "paste a token" only. A later sync can add the Edit account step if wanted.
+  - Features table and Progress: unchanged. Progress stays at 46 of 46; this is a feature change within Settings, not a phase, and PLAN.md has no unticked box (checked in the 2026-11-29 entry above).
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 88 sessions, 64 subagent runs, 581M total). The block is pasted as printed, not re-aligned to Prettier's table style. `docs/token-usage.json` was updated by the script.
+- **Not verified:**
+  - No test or app run was made. The Accounts wording was checked against `IntegrationsSection.tsx` and `src/main/service.ts` on the branch by reading the added lines: pencil icon labelled "Edit ...", Label field, New token field with Create token, the scope list, the self-signed checkbox limited to self-hosted, the blank-label fallback to the host, and the case-insensitive username check. `tests/service.test.ts` was not run.
+  - The Create token button opening the host's token page was not read in the code here. It is taken from the feature note.
+  - The panel and the button were not seen in a running window.
+  - The 2026-11-29 entry "README sync for Update token" is kept as history. Its "Update token" wording is superseded by this entry.
+  - Prettier was not run on README.md, so the token table may not match `format:check`.
+  - No commit was made. The sync is left in the working tree for the caller.
+
+## 2026-11-29: README sync for Update token (Settings, Integrations)
+
+- **Question:** branch `feat/update-token` (commit 625a75c) adds an "Update token" button per connected account. Main checks the new token, requires the same username, stores it under the same account id and restarts the PR/MR poller. What is the username rule, and which README parts change?
+- **Options considered:** a case-sensitive username match; a case-insensitive match (chosen); allow a token for another user and re-key the account; no README change, since it is a small settings action.
+- **Decision and why:**
+  - Username match is case-insensitive, the same as the account id, which hashes the lowercase username (see the 2026-11-29 entry on stable ids). A token for another username is refused with "Add it as a new account instead". The account id does not change, so projects and folder links stay.
+  - Features, More detail, Accounts bullet: one sentence on Update token and the same-username rule. The Features table is unchanged, since this is a small settings action and not a new area.
+  - Known limits: a line that the button was not checked in a running window, and that a changed username on the host is not fixed by Update token (it refuses another username). The existing username line stays.
+  - Install, Progress and the Connecting an account section: unchanged. PLAN.md has no unticked boxes (checked with grep for `[ ]`), this branch is not a phase, and the Connecting section is not in the sections this sync covers. It still says "paste a token" only, so it does not mention Update token. A later sync can add that line if wanted.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 88 sessions, 63 subagent runs, 579M total). `docs/token-usage.json` was updated by the script.
+- **Not verified:**
+  - No test or app run was made for this sync. The branch's `tests/service.test.ts` change (26 lines) was not read or run here. The same-username rule and the poller restart are read from `updateAccountToken` in `src/main/service.ts` only.
+  - The button in Settings, Integrations was not seen in a running window.
+  - Whether the case-insensitive match is what the user wants was not confirmed. It follows the id rule, and the code does it.
+  - The secure-storage check runs after the host check, so a refused token on an unavailable keychain is reported as a host error first. Not checked in the app.
+  - The commit trailer for this sync was not written here (see the report). The sync is left uncommitted for the caller.
+
 ## 2026-11-29: README sync for stable account ids and keeping projects on removal
 
 - **Question:** branch `fix/keep-projects-on-account-remove` (commits f3b796b, cfc247c, d13a8d0) stops removing an account's projects and folder links when it is removed. New accounts get a stable id (`src/main/accountId.ts`: hash of type, base URL and lowercase username). `Store.migrateAccountIds()` moves existing accounts to that id at startup. Which README parts change?

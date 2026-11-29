@@ -86,7 +86,9 @@ export function reducer(state: WorkspaceState, action: Action): WorkspaceState {
     case 'accountAdded':
       return {
         ...state,
-        accounts: [...state.accounts.filter((a) => a.id !== action.account.id), action.account]
+        accounts: state.accounts.some((a) => a.id === action.account.id)
+          ? state.accounts.map((a) => (a.id === action.account.id ? action.account : a))
+          : [...state.accounts, action.account]
       }
     case 'accountRemoved': {
       const prefix = `${action.accountId}:`

@@ -192,8 +192,10 @@ export class Store {
 
   async saveAccount(account: Account, token: string): Promise<void> {
     const encrypted = this.seal(token, 'token')
-    const others = this.config.accounts.filter((a) => a.id !== account.id)
-    this.config.accounts = [...others, account]
+    // An edited account keeps its place in the list.
+    this.config.accounts = this.config.accounts.some((a) => a.id === account.id)
+      ? this.config.accounts.map((a) => (a.id === account.id ? account : a))
+      : [...this.config.accounts, account]
     this.config.tokens[account.id] = encrypted
     await this.persist('config')
   }

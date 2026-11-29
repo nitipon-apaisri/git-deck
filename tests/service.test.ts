@@ -257,6 +257,80 @@ test('accounts.add verifies, stores the token only encrypted and syncs insecure 
   assert.equal((await r.api.accounts.add(input())).id, added.id)
 })
 
+test('accounts.update swaps the token for the same user and keeps the account', async () => {
+  const r = await rig()
+  const before = r.store.listAccounts()[0]
+  const after = await r.api.accounts.update(before.id, { token: ' new-secret-token ' })
+  assert.equal(r.store.getToken(before.id), 'new-secret-token')
+  assert.deepEqual(after, before)
+  assert.deepEqual(r.store.listAccounts(), [before])
+})
+
+test('accounts.update renames without a token and falls back to the host for a blank label', async () => {
+  const r = await rig()
+  const { id, host } = r.store.listAccounts()[0]
+  const old = r.store.getToken(id)
+  const verifies = r.provider.calls['verify'] ?? 0
+  assert.equal((await r.api.accounts.update(id, { label: '  Work  ' })).label, 'Work')
+  assert.equal(r.store.listAccounts()[0].label, 'Work')
+  assert.equal((await r.api.accounts.update(id, { label: '   ' })).label, host)
+  assert.equal(r.store.getToken(id), old)
+  assert.equal(r.provider.calls['verify'] ?? 0, verifies)
+  await assert.rejects(r.api.accounts.update(id, { label: 'x'.repeat(61) }), /at most/)
+})
+
+test('accounts.update checks the host before changing the self-signed setting', async () => {
+  const r = await rig()
+  const { id } = r.store.listAccounts()[0]
+  r.provider.verify = async () => {
+    throw new Error('certificate rejected')
+  }
+  await assert.rejects(r.api.accounts.update(id, { allowInsecureTls: true }), /certificate/)
+  assert.equal(r.store.listAccounts()[0].allowInsecureTls, false)
+  r.provider.verify = async () => ({ username: 'octo' })
+  assert.equal((await r.api.accounts.update(id, { allowInsecureTls: true })).allowInsecureTls, true)
+})
+
+test('accounts.testEdit checks a typed or saved token without saving anything', async () => {
+  const r = await rig()
+  const before = r.store.listAccounts()[0]
+  const old = r.store.getToken(before.id)
+  assert.equal((await r.api.accounts.testEdit(before.id, {})).username, 'octo')
+  assert.equal(
+    (await r.api.accounts.testEdit(before.id, { token: 'typed-token' })).username,
+    'octo'
+  )
+  r.provider.verify = async () => ({ username: 'someone-else' })
+  await assert.rejects(r.api.accounts.testEdit(before.id, { token: 'typed-token' }), /another user/)
+  r.provider.verify = async () => {
+    throw new Error('401 for typed-token')
+  }
+  await assert.rejects(
+    r.api.accounts.testEdit(before.id, { token: 'typed-token' }),
+    (e: Error) => !/typed-token/.test(e.message)
+  )
+  assert.equal(r.store.getToken(before.id), old)
+  assert.deepEqual(r.store.listAccounts(), [before])
+})
+
+test('accounts.update keeps the old token for another user, a refused token or bad input', async () => {
+  const r = await rig()
+  const { id } = r.store.listAccounts()[0]
+  const old = r.store.getToken(id)
+  r.provider.verify = async () => ({ username: 'someone-else' })
+  await assert.rejects(r.api.accounts.update(id, { token: 'tok-other' }), /another user/)
+  r.provider.verify = async () => {
+    throw new Error('401 for tok-bad')
+  }
+  await assert.rejects(
+    r.api.accounts.update(id, { token: 'tok-bad' }),
+    (e: Error) => !/tok-bad/.test(e.message)
+  )
+  await assert.rejects(r.api.accounts.update(id, { token: 'a b' }), /spaces/)
+  await assert.rejects(r.api.accounts.update('nope', { label: 'x' }), /Account not found/)
+  assert.equal(r.store.getToken(id), old)
+})
+
 test('accounts.add rejects bad input and duplicates', async () => {
   const r = await rig({ seed: false })
   await assert.rejects(r.api.accounts.add(input({ baseUrl: 'ftp://x' })), /http/)

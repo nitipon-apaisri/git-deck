@@ -48,6 +48,10 @@ const PRESET_CHOICES: readonly Choice<PresetId>[] = PRESET_ORDER.map(presetOf).m
   leading: <HostTile tile={p.tile} host={p.host} size={28} brand={p.type} />
 }))
 
+/** Only a self-hosted host can use a self-signed certificate. */
+const isCustomHost = (baseUrl: string): boolean =>
+  !PRESET_ORDER.some((id) => presetOf(id).fixedBaseUrl === baseUrl)
+
 function scopeList(scopes: readonly string[]): ReactNode {
   return scopes.map((scope, i) => (
     <span key={scope}>
@@ -72,6 +76,13 @@ export function IntegrationsSection({
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
+  const [editing, setEditing] = useState<{
+    id: string
+    label: string
+    token: string
+    allowInsecure: boolean
+  } | null>(null)
+  const [editStatus, setEditStatus] = useState<Status>({ kind: 'idle' })
 
   const preset = presetOf(presetId)
   const baseUrl = preset.fixedBaseUrl ?? tryNormalize(preset.type, baseUrlInput)
@@ -147,6 +158,53 @@ export function IntegrationsSection({
     }
   }
 
+  async function saveEdit(account: Account): Promise<void> {
+    if (!editing) return
+    setEditStatus({ kind: 'busy', text: 'Checking the host' })
+    try {
+      const updated = await window.api.accounts.update(account.id, {
+        label: editing.label,
+        allowInsecureTls: editing.allowInsecure,
+        ...(editing.token.trim() ? { token: editing.token } : {})
+      })
+      onAdded(updated)
+      setEditing(null)
+      setEditStatus({ kind: 'ok', text: <>Saved {updated.label}.</> })
+    } catch (err) {
+      setEditStatus({ kind: 'error', text: errorMessage(err) })
+    }
+  }
+
+  async function testEdit(account: Account): Promise<void> {
+    if (!editing) return
+    setEditStatus({ kind: 'busy', text: 'Testing connection' })
+    try {
+      const user = await window.api.accounts.testEdit(account.id, {
+        allowInsecureTls: editing.allowInsecure,
+        ...(editing.token.trim() ? { token: editing.token } : {})
+      })
+      setEditStatus({
+        kind: 'ok',
+        text: (
+          <>
+            Connected as <b>{user.username}</b>
+            {editing.token.trim() ? '' : ' with the saved token'}.
+          </>
+        )
+      })
+    } catch (err) {
+      setEditStatus({ kind: 'error', text: errorMessage(err) })
+    }
+  }
+
+  async function createTokenFor(account: Account): Promise<void> {
+    try {
+      await window.api.openExternal(tokenUrl(account.type, account.baseUrl))
+    } catch (err) {
+      setEditStatus({ kind: 'error', text: errorMessage(err) })
+    }
+  }
+
   const edit =
     <T,>(setter: (value: T) => void) =>
     (value: T): void => {
@@ -197,15 +255,104 @@ export function IntegrationsSection({
                       <Button onClick={() => void remove(account)}>Remove account</Button>
                     </span>
                   ) : (
-                    <IconButton
-                      label={`Remove ${account.label}`}
-                      icon="trash"
-                      onClick={() => {
-                        setRemoveError(null)
-                        setConfirmRemove(account.id)
-                      }}
-                    />
+                    <>
+                      <IconButton
+                        label={`Edit ${account.label}`}
+                        icon="edit"
+                        onClick={() => {
+                          setEditStatus({ kind: 'idle' })
+                          setEditing({
+                            id: account.id,
+                            label: account.label,
+                            token: '',
+                            allowInsecure: account.allowInsecureTls
+                          })
+                        }}
+                      />
+                      <IconButton
+                        label={`Remove ${account.label}`}
+                        icon="trash"
+                        onClick={() => {
+                          setRemoveError(null)
+                          setConfirmRemove(account.id)
+                        }}
+                      />
+                    </>
                   )}
+                  {editing?.id === account.id ? (
+                    <div className="flex basis-full flex-col gap-3 pt-1">
+                      <Field label="Label">
+                        {(control) => (
+                          <TextInput
+                            {...control}
+                            data-autofocus
+                            value={editing.label}
+                            maxLength={60}
+                            onChange={(e) => setEditing({ ...editing, label: e.target.value })}
+                          />
+                        )}
+                      </Field>
+                      <Field
+                        label="New token (optional)"
+                        action={
+                          <Button
+                            variant="ghost"
+                            icon="external"
+                            onClick={() => void createTokenFor(account)}
+                          >
+                            Create token
+                          </Button>
+                        }
+                        hint={
+                          <>
+                            Leave empty to keep the saved token. Needs the{' '}
+                            {scopeList(TOKEN_SCOPES[account.type])} scopes, and must belong to{' '}
+                            {account.username}.
+                          </>
+                        }
+                      >
+                        {(control) => (
+                          <TextInput
+                            {...control}
+                            type="password"
+                            value={editing.token}
+                            autoComplete="off"
+                            spellCheck={false}
+                            onChange={(e) => setEditing({ ...editing, token: e.target.value })}
+                          />
+                        )}
+                      </Field>
+                      {isCustomHost(account.baseUrl) ? (
+                        <CheckOption
+                          label="Allow self-signed certificate for this host"
+                          checked={editing.allowInsecure}
+                          onChange={(v) => setEditing({ ...editing, allowInsecure: v })}
+                          warning={
+                            <>
+                              Only enable this for hosts you trust. It applies to {account.host}{' '}
+                              only.
+                            </>
+                          }
+                        />
+                      ) : null}
+                      <span className="flex justify-end gap-2">
+                        <Button
+                          disabled={editStatus.kind === 'busy'}
+                          onClick={() => void testEdit(account)}
+                        >
+                          Test connection
+                        </Button>
+                        <Button onClick={() => setEditing(null)}>Cancel</Button>
+                        <Button
+                          variant="primary"
+                          disabled={editStatus.kind === 'busy'}
+                          onClick={() => void saveEdit(account)}
+                        >
+                          Save
+                        </Button>
+                      </span>
+                    </div>
+                  ) : null}
                   {confirmRemove === account.id ? (
                     <span className="basis-full text-[12px] leading-4 text-muted-foreground">
                       Removes the token, cached repositories and local links of {account.label} from
@@ -220,6 +367,17 @@ export function IntegrationsSection({
             <p className="m-0 flex gap-2 text-[12px] text-destructive" role="alert">
               <Icon name="alert" size="sm" />
               {removeError}
+            </p>
+          ) : null}
+          {editStatus.kind === 'error' || editStatus.kind === 'ok' ? (
+            <p
+              className={cn(
+                'm-0 flex gap-2 text-[12px]',
+                editStatus.kind === 'error' ? 'text-destructive' : 'text-muted-foreground'
+              )}
+              role={editStatus.kind === 'error' ? 'alert' : 'status'}
+            >
+              {editStatus.text}
             </p>
           ) : null}
           <h3 className="m-0 text-[13px] leading-4.5 font-semibold">Add another account</h3>
