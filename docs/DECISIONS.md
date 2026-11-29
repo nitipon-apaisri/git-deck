@@ -19,11 +19,11 @@ Newest first. Template:
 - **Question:** the diff opened from a commit or the Changes panel is now a near-full-window dialog with one header, a Unified or Split layout, and a file stepper. Does line staging work in Split view, and what must the README say?
 - **Options considered:** line checkboxes in both layouts; line checkboxes in Unified only, with hunk Stage and Unstage in both (chosen); hide the hunk actions in Split too.
 - **Decision and why:**
-  - Line checkboxes are Unified only. In `DiffView.tsx` the checkbox column is rendered only in the Unified list (`split ? [] : lines`). Split rows pair a removed line with an added line, and the branch does not record a selection model for that. The reason is not recorded in the branch.
+  - Line checkboxes are Unified only. In `DiffView.tsx` the checkbox column is rendered only in the Unified list (`split ? [] : lines`). Split rows pair a removed line with an added line, and the branch does not record a selection model for that. Split shows a muted "Line selection: Unified only" hint when staging applies.
   - Hunk Stage and Unstage stay in both layouts, as the branch has them.
   - The layout choice is kept in localStorage under `gitdeck.diffSplit`. The dialog is a `Modal` sized `h-[calc(100vh-96px)] w-[calc(100vw-48px)]` (read from `GitGraph.tsx`).
   - Features: one "Diff view" bullet in More detail, after Merge. The Features table is unchanged; the Change row still holds.
-  - Known limits: two lines. Line checkboxes are Unified only. The dialog's layout and Split view were checked by the user in a running window (screenshot), and no design-qa result is recorded for them yet.
+  - Known limits: two lines. Line checkboxes are Unified only. The dialog's layout and Split view were checked by the user in a running window (screenshot). design-qa reviewed the code twice; it did not run the app.
   - Install and Progress: unchanged. Progress stays at 46 of 46; PLAN.md has no open box and this change is not a phase.
   - CHANGELOG.md was not edited. Its top entry is 0.2.0, and the branch has no release entry. A later release step can add one.
   - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 90 sessions, 68 subagent runs, 591M total). `pnpm usage` was run twice more for this sync, so `docs/token-usage.json` holds the figures of the last run.
@@ -31,8 +31,8 @@ Newest first. Template:
   - No test or app run was made. `tests/split-diff.test.ts` was not run, and `pnpm typecheck` and `pnpm test` were not run for this sync.
   - The window check is the user's report (screenshot). It was not repeated here.
   - The prev/next stepper and the subtitle were read as wired from `GitGraph.tsx` (the `nav` and `subtitle` props). Their behaviour was not run.
-  - The reason for Unified-only line staging is not recorded in the branch. The choice is taken from the code.
-  - No commit was made. The changes are left in the working tree for the caller.
+  - The choice of Unified-only line staging was the user's, agreed before the build.
+  - The sync was committed on the branch by the caller.
 
 ## 2026-11-29: README sync for the Integrations list, host filter and Add account dialog
 

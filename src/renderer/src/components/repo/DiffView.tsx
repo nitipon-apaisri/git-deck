@@ -390,10 +390,23 @@ export function DiffView({
 /** One row of the side-by-side view: removed (or context) on the left, added (or context) right. */
 function SplitCells({ row }: { row: { left: DiffLine | null; right: DiffLine | null } }) {
   const cell = (line: DiffLine | null, no: number | null | undefined, side: string) => {
-    if (!line) return <div className="bg-secondary" aria-hidden />
+    if (!line) {
+      return (
+        <div
+          className={cn('bg-secondary', side === 'right' && 'border-l border-border')}
+          aria-hidden
+        />
+      )
+    }
     const look = LINE[line.type]
     return (
-      <div className={cn('flex whitespace-pre', look.row)} data-side={side}>
+      <div
+        className={cn(
+          'flex min-w-0 whitespace-pre',
+          look.row,
+          side === 'right' && 'border-l border-border'
+        )}
+      >
         <span
           className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
           aria-hidden
