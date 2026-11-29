@@ -254,7 +254,7 @@ export function IntegrationsSection({
         <div className="flex items-center justify-between gap-3">
           <h3 className="m-0 text-[13px] leading-4.5 font-semibold">Connected accounts</h3>
           <Button
-            variant="primary"
+            variant="ghost"
             icon="plus"
             onClick={() => {
               setStatus({ kind: 'idle' })
