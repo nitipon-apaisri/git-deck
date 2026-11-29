@@ -7,7 +7,8 @@ import { useProfile } from '../../state/profileData'
 import { useElementSize } from '../../state/useElementSize'
 import { useNow } from '../../state/useNow'
 import { isNarrow } from '../../lib/splitLayout'
-import { CARD, CARD_HEADING } from '../repo/CommitsCard'
+import { ActivityStatList, CARD, CARD_HEADING, MUTED } from '../repo/CommitsCard'
+import { activityStats } from '../../lib/repoView'
 import { Avatar, Button, ErrorBanner, Heatmap, HostTile, Icon, Skeleton } from '../ui'
 import { cn } from '@/lib/cn'
 
@@ -106,12 +107,11 @@ function ProfileBody({
     return Number.isNaN(t) ? '' : timeAgo(t, now)
   }
   const name = profile.name || profile.username
-  const heatmapNote =
-    profile.heatmap?.source === 'events' ? (
-      <span className="ml-2 text-[12px] leading-4 font-normal text-muted-foreground">
-        Counted from events
-      </span>
-    ) : null
+  const heatmapNote = profile.heatmap
+    ? profile.heatmap.source === 'events'
+      ? 'Counted from events'
+      : `From ${account.host}`
+    : null
 
   return (
     <div ref={ref} className="flex flex-col gap-4">
@@ -126,13 +126,22 @@ function ProfileBody({
         </div>
       </header>
 
-      <Card title="Contributions" aside={heatmapNote}>
+      <Card title="Contributions" sub="Last 12 months" note={heatmapNote}>
         {profile.heatmap ? (
-          <Heatmap
-            days={profile.heatmap.days}
-            noun={noun}
-            label={`${profile.heatmap.total} ${noun}s in the last 12 months`}
-          />
+          <div className={cn('flex gap-6', narrow ? 'flex-col' : 'items-stretch')}>
+            <div className="flex min-w-0 flex-auto flex-col gap-2">
+              <Heatmap
+                days={profile.heatmap.days}
+                noun={noun}
+                label={`${profile.heatmap.total} ${noun}s in the last 12 months`}
+              />
+            </div>
+            <ActivityStatList
+              stats={activityStats(profile.heatmap.days)}
+              narrow={narrow}
+              totalLabel={profile.heatmap.source === 'events' ? 'Events' : 'Contributions'}
+            />
+          </div>
         ) : (
           <div className="flex items-center gap-2 rounded-md bg-(--warning-bg) px-3 py-2 text-(--warning-text)">
             <Icon name="alert" size="sm" />
@@ -260,20 +269,25 @@ function ProfileBody({
 
 function Card({
   title,
-  aside,
+  sub,
+  note,
   children
 }: {
   title: string
-  aside?: ReactNode
+  sub?: string
+  note?: string | null
   children: ReactNode
 }) {
   const id = useId()
   return (
     <section className={CARD} aria-labelledby={id}>
-      <h2 className={CARD_HEADING} id={id}>
-        {title}
-        {aside}
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className={CARD_HEADING} id={id}>
+          {title}
+          {sub ? <span className={cn(MUTED, 'ml-2 font-normal')}>{sub}</span> : null}
+        </h2>
+        {note ? <span className={MUTED}>{note}</span> : null}
+      </div>
       {children}
     </section>
   )

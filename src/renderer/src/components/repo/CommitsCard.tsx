@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react'
 import { cn } from '@/lib/cn'
-import { activityStats, countText, plural } from '../../lib/repoView'
+import { activityStats, countText, plural, type ActivityStats } from '../../lib/repoView'
 import { useRepoActivity } from '../../state/repoData'
 import { Button, ErrorBanner, Heatmap, Skeleton } from '../ui'
 
@@ -16,6 +16,38 @@ interface CommitsCardProps {
   narrow: boolean
 }
 
+/** The four figures beside a heatmap: total, active days, busiest weekday, current streak. */
+export function ActivityStatList({
+  stats,
+  narrow,
+  totalLabel = 'Commits'
+}: {
+  stats: ActivityStats
+  narrow: boolean
+  totalLabel?: string
+}) {
+  return (
+    <dl
+      className={cn(
+        'm-0 grid grid-cols-2 gap-x-5 gap-y-4 content-center',
+        !narrow && 'max-w-85 flex-[1_1_260px] border-l border-(--line) pl-6'
+      )}
+    >
+      {[
+        { label: totalLabel, value: countText(stats.commits) },
+        { label: 'Active days', value: countText(stats.activeDays) },
+        { label: 'Busiest day', value: stats.busiestDay ?? '—' },
+        { label: 'Current streak', value: plural(stats.streak, 'day') }
+      ].map((s) => (
+        <div key={s.label} className="flex flex-col-reverse">
+          <dt className={MUTED}>{s.label}</dt>
+          <dd className="m-0 text-[24px] leading-7.5 font-semibold">{s.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 /** A 12-month commit heatmap and the stats derived from it. */
 export function CommitsCard({ repoKey, linkedPath, host, narrow }: CommitsCardProps) {
   const id = useId()
@@ -29,26 +61,7 @@ export function CommitsCard({ repoKey, linkedPath, host, narrow }: CommitsCardPr
       : `From ${host}${data.truncated ? ', first 1,000 commits' : ''}`
     : null
 
-  const statList = stats ? (
-    <dl
-      className={cn(
-        'm-0 grid grid-cols-2 gap-x-5 gap-y-4 content-center',
-        !narrow && 'max-w-85 flex-[1_1_260px] border-l border-(--line) pl-6'
-      )}
-    >
-      {[
-        { label: 'Commits', value: countText(stats.commits) },
-        { label: 'Active days', value: countText(stats.activeDays) },
-        { label: 'Busiest day', value: stats.busiestDay ?? '—' },
-        { label: 'Current streak', value: plural(stats.streak, 'day') }
-      ].map((s) => (
-        <div key={s.label} className="flex flex-col-reverse">
-          <dt className={MUTED}>{s.label}</dt>
-          <dd className="m-0 text-[24px] leading-7.5 font-semibold">{s.value}</dd>
-        </div>
-      ))}
-    </dl>
-  ) : null
+  const statList = stats ? <ActivityStatList stats={stats} narrow={narrow} /> : null
 
   return (
     <section className={CARD} aria-labelledby={id}>
