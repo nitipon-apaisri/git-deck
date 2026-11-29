@@ -38,7 +38,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Bisect.** Start from a graph row. A banner shows the commit under test with Good, Bad, Skip and Abort, then the result.
 - **Pull and merge requests, CI.** A tab with state, author, reviewers, labels and checks, plus a status dot beside the branch in the graph. "Create PR/MR" opens the host's compare page.
 - **Notifications.** Off by default. In Edit project, pick the events to watch: new, merged, closed, reviewer requested, checks failed. GitDeck checks the project's hosted repositories every 2 minutes while it is open (no webhooks, nothing leaves your machine but the usual API reads). Clicking a notification opens the PR/MR tab. Settings > Notifications turns them all off and sends a test notification.
-- **Accounts.** Removing an account keeps its projects and folder links. Adding the same account again (same host and username) brings them back. The id is a hash of the host and username, so a new id on the host is a different account. **Update token** in Settings, Integrations replaces a connected account's token and keeps the account. The new token must belong to the same username (case ignored), or it is refused.
+- **Accounts.** Removing an account keeps its projects and folder links. Adding the same account again (same host and username) brings them back. The id is a hash of the host and username, so a new id on the host is a different account. **Edit account** in Settings, Integrations (the pencil button) changes a connected account's label, token and self-signed certificate setting, and keeps its place in the list. A blank label shows the host name. The type, base URL and username cannot be changed, because they make up the id. A new token must belong to the same username (case ignored). Save checks the host with the new token or setting first, and saves nothing if the check fails. **Create token** opens the host's token page and lists the scopes needed.
 - **Project form.** New and Edit project have General and Repositories tabs; Repositories shows how many are selected. Edit project adds Notifications. The Repositories tab has a chip per account, with its host logo, to filter the list, and a search that also matches the account name or host.
 - **AI commit messages.** Off by default. A sparkles button fills the message field from the staged diff using the Claude Code, Codex or OpenCode CLI, or OpenAI, Gemini or any OpenAI-compatible server with a key kept in the OS keychain. It never commits.
 - **Terminal.** A shell per pane, opened with the Terminal button or Ctrl+\`, in the repository's folder.
@@ -181,8 +181,8 @@ docs           Design system, UI boards, DECISIONS.md.
 - A repository's summary can take a moment on a large repository: counts come from several API calls, and a host that rate-limits you may return partial counts. Partial totals are marked as such.
 - Only the first 25 contributors of each repository are read, so contributor totals are approximate.
 - A removed account's repositories stay in its projects and show under **Unavailable** until the account is added again or the repository is removed from the project.
-- If the username of an account changes on the host, adding it again creates a new id, so its projects and folder links are not restored. Update token refuses a token for another username, so it cannot fix this.
-- Update token (Settings, Integrations) was not checked in a running window.
+- If the username of an account changes on the host, adding it again creates a new id, so its projects and folder links are not restored. Edit account refuses a token for another username, so it cannot fix this.
+- Edit account (Settings, Integrations) was not checked in a running window.
 - The Light, Dark and Warm themes and the per-theme accent defaults were not checked in a running window.
 - Split View has two panes at most.
 - A squash merge that conflicts is undone and reported. Merge normally to resolve it; the in-app conflict editor does not cover squashes.
@@ -207,15 +207,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-29 (88 sessions and 63 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-29 (88 sessions and 64 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.41M |
+| Output      |    3.43M |
 | Fresh input |    10.9K |
-| Cache write |   13.94M |
-| Cache read  |     562M |
-| **Total**   | **579M** |
+| Cache write |   14.02M |
+| Cache read  |     564M |
+| **Total**   | **581M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 

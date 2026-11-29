@@ -8,6 +8,24 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: README sync for Edit account (Settings, Integrations)
+
+- **Question:** commit 5c9e8d6 on `feat/update-token` turns "Update token" into "Edit account". Each connected account has a pencil button that opens an inline panel with Label, an optional New token with a Create token button, and the self-signed certificate option (self-hosted only). Save checks the host first. Which README wording changes?
+- **Options considered:** keep the "Update token" wording and add a sentence; replace the wording in the Accounts bullet and Known limits only (chosen); also add an Edit account line to the Connecting an account section; change the Features table.
+- **Decision and why:**
+  - Accounts bullet (More detail): "Update token" is replaced by "Edit account" with the pencil button, the label, token and self-signed options, the blank-label fallback to the host name, the account keeping its place, and the fixed type, base URL and username. Save checks the host first and saves nothing on failure. Create token is named with the scopes it lists.
+  - Known limits: the username line now says "Edit account refuses a token for another username". The "was not checked in a running window" line now names Edit account.
+  - Connecting an account section: unchanged. It is outside the sections this sync covers, so it still says "paste a token" only. A later sync can add the Edit account step if wanted.
+  - Features table and Progress: unchanged. Progress stays at 46 of 46; this is a feature change within Settings, not a phase, and PLAN.md has no unticked box (checked in the 2026-11-29 entry above).
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 88 sessions, 64 subagent runs, 581M total). The block is pasted as printed, not re-aligned to Prettier's table style. `docs/token-usage.json` was updated by the script.
+- **Not verified:**
+  - No test or app run was made. The Accounts wording was checked against `IntegrationsSection.tsx` and `src/main/service.ts` on the branch by reading the added lines: pencil icon labelled "Edit ...", Label field, New token field with Create token, the scope list, the self-signed checkbox limited to self-hosted, the blank-label fallback to the host, and the case-insensitive username check. `tests/service.test.ts` was not run.
+  - The Create token button opening the host's token page was not read in the code here. It is taken from the feature note.
+  - The panel and the button were not seen in a running window.
+  - The 2026-11-29 entry "README sync for Update token" is kept as history. Its "Update token" wording is superseded by this entry.
+  - Prettier was not run on README.md, so the token table may not match `format:check`.
+  - No commit was made. The sync is left in the working tree for the caller.
+
 ## 2026-11-29: README sync for Update token (Settings, Integrations)
 
 - **Question:** branch `feat/update-token` (commit 625a75c) adds an "Update token" button per connected account. Main checks the new token, requires the same username, stores it under the same account id and restarts the PR/MR poller. What is the username rule, and which README parts change?
