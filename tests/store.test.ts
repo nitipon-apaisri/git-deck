@@ -195,6 +195,7 @@ test('migrateAccountIds moves a random id to the stable one and rewrites keys, o
   await store.setLink('old:1', '/o1')
   await store.setProjects([createProject([], { name: 'p', repoKeys: ['old:1', 'keep:2'] })])
   await store.setCachedSummary('old:1', {} as never)
+  await store.setCachedRepos('old', [{ key: 'old:1', accountId: 'old' } as never])
   const stable = accountIdFor(account('old'))
 
   assert.equal(await store.migrateAccountIds(), 2)
@@ -210,6 +211,9 @@ test('migrateAccountIds moves a random id to the stable one and rewrites keys, o
   assert.equal(store.getToken('old'), null)
   assert.deepEqual(store.getLinks(), { [`${stable}:1`]: '/o1' })
   assert.equal(store.getCachedSummary('old:1'), null)
+  assert.ok(store.getCachedSummary(`${stable}:1`))
+  assert.equal(store.getCachedRepos('old'), null)
+  assert.equal(store.getCachedRepos(stable)?.data[0].key, `${stable}:1`)
   assert.ok(store.getProjects()[0].repoKeys.includes(`${stable}:1`))
   assert.equal(await store.migrateAccountIds(), 0)
 

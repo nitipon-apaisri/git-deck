@@ -97,7 +97,7 @@ export class Store {
 
   /**
    * One-time move of accounts with a random id to the stable id, rewriting every repo key that
-   * uses it. Caches of a moved account are dropped (they refetch). Returns how many moved.
+   * uses it, caches included (launch shows the cache only). Returns how many moved.
    */
   async migrateAccountIds(): Promise<number> {
     const taken = new Set(this.config.accounts.map((a) => a.id))
@@ -119,9 +119,19 @@ export class Store {
     c.tokens = Object.fromEntries(Object.entries(c.tokens).map(([k, v]) => [moves.get(k) ?? k, v]))
     c.links = Object.fromEntries(Object.entries(c.links).map(([k, v]) => [rekey(k), v]))
     c.projects = c.projects.map((p) => ({ ...p, repoKeys: p.repoKeys.map(rekey) }))
-    for (const from of moves.keys()) delete this.cache.repos[from]
+    const repos: CacheFile['repos'] = {}
+    for (const [id, entry] of Object.entries(this.cache.repos)) {
+      const to = moves.get(id)
+      repos[to ?? id] = to
+        ? {
+            ...entry,
+            data: entry.data.map((r) => ({ ...r, accountId: to, key: rekey(r.key) }))
+          }
+        : entry
+    }
+    this.cache.repos = repos
     this.cache.summaries = Object.fromEntries(
-      Object.entries(this.cache.summaries).filter(([k]) => !moves.has(k.slice(0, k.indexOf(':'))))
+      Object.entries(this.cache.summaries).map(([k, v]) => [rekey(k), v])
     )
     this.inbox.items = this.inbox.items.map((i) => ({ ...i, repoKey: rekey(i.repoKey) }))
     const next = this.queue.then(() => writeAtomic(this.inboxPath, this.inbox))
