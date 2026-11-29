@@ -5,6 +5,7 @@ import type {
   UpdateCheck,
   ProfileInfo,
   AccountInput,
+  AccountPatch,
   Account,
   BranchDeleteItem,
   BranchDeleteResult,
@@ -96,8 +97,8 @@ export interface Api {
     test(input: AccountInput): Promise<VerifiedUser>
     add(input: AccountInput): Promise<Account>
     remove(id: string): Promise<void>
-    /** Replaces the token of a connected account. The new token must belong to the same user. */
-    updateToken(id: string, token: string): Promise<void>
+    /** Edits a connected account. A new token must belong to the same user. */
+    update(id: string, patch: AccountPatch): Promise<Account>
   }
   /** Stale-while-revalidate pair: show `cached`, then replace it with `fetch`. */
   repos: {
@@ -342,7 +343,7 @@ export const IPC = {
   accountsTest: 'accounts:test',
   accountsAdd: 'accounts:add',
   accountsRemove: 'accounts:remove',
-  accountsUpdateToken: 'accounts:update-token',
+  accountsUpdate: 'accounts:update',
   reposCached: 'repos:cached',
   reposFetch: 'repos:fetch',
   summaryCached: 'summary:cached',

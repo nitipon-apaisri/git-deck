@@ -20,6 +20,13 @@ export interface AccountInput {
   allowInsecureTls: boolean
 }
 
+/** What Edit account can change. Anything left out stays as it is. */
+export interface AccountPatch {
+  label?: string
+  token?: string
+  allowInsecureTls?: boolean
+}
+
 /** Who a token belongs to, as reported by the host. */
 export interface VerifiedUser {
   username: string

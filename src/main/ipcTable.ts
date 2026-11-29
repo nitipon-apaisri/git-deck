@@ -4,6 +4,7 @@ import { IPC, type IpcResult } from '../shared/api'
 import type { CloneProtocol, ProjectCreateInput, ProjectPatchInput } from '../shared/api'
 import type {
   AccountInput,
+  AccountPatch,
   BisectMark,
   CheckoutTarget,
   DiffRequest,
@@ -42,7 +43,7 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     accountsTest: ([input]) => api.accounts.test(input as AccountInput),
     accountsAdd: ([input]) => api.accounts.add(input as AccountInput),
     accountsRemove: ([id]) => api.accounts.remove(id as string),
-    accountsUpdateToken: ([id, token]) => api.accounts.updateToken(id as string, token as string),
+    accountsUpdate: ([id, patch]) => api.accounts.update(id as string, patch as AccountPatch),
     reposCached: ([id]) => api.repos.cached(id as string),
     reposFetch: ([id]) => api.repos.fetch(id as string),
     summaryCached: ([key]) => api.summary.cached(key as string),

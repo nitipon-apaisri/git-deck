@@ -673,26 +673,45 @@ export function createService(deps: ServiceDeps): {
     return account
   }
 
-  async function updateAccountToken(id: string, rawToken: string): Promise<void> {
+  async function updateAccount(id: string, raw: unknown): Promise<Account> {
     const account = requireAccount(id)
-    const token = typeof rawToken === 'string' ? rawToken.trim() : ''
-    if (!token) throw new Error('A token is required')
-    const user = await verify({
-      type: account.type,
-      label: account.label,
-      baseUrl: account.baseUrl,
-      token,
-      allowInsecureTls: account.allowInsecureTls
-    })
-    if (user.username.toLowerCase() !== account.username.toLowerCase()) {
-      throw new Error('This token belongs to another user. Add it as a new account instead.')
+    if (typeof raw !== 'object' || raw === null) throw new Error('Invalid account details')
+    const patch = raw as Record<string, unknown>
+    const label =
+      (typeof patch['label'] === 'string' ? patch['label'].trim() : account.label) || account.host
+    if (label.length > MAX_LABEL_LENGTH) {
+      throw new Error(`Account name must be at most ${MAX_LABEL_LENGTH} characters`)
     }
+    const newToken = typeof patch['token'] === 'string' ? patch['token'].trim() : ''
+    if (/\s/.test(newToken)) throw new Error('Access token must not contain spaces or line breaks')
+    if (newToken.length > MAX_TOKEN_LENGTH) throw new Error('Access token is too long')
+    const allowInsecureTls =
+      typeof patch['allowInsecureTls'] === 'boolean'
+        ? patch['allowInsecureTls']
+        : account.allowInsecureTls
     if (!store.secureStorageAvailable()) {
       throw new Error('Secure storage is unavailable, so the token cannot be stored safely')
     }
-    await store.saveAccount(account, token)
+    const token = newToken || requireToken(account)
+    // Check the host with the new token and setting before anything is saved.
+    if (newToken || allowInsecureTls !== account.allowInsecureTls) {
+      const user = await verify({
+        type: account.type,
+        label,
+        baseUrl: account.baseUrl,
+        token,
+        allowInsecureTls
+      })
+      if (user.username.toLowerCase() !== account.username.toLowerCase()) {
+        throw new Error('This token belongs to another user. Add it as a new account instead.')
+      }
+    }
+    const updated: Account = { ...account, label, allowInsecureTls }
+    await store.saveAccount(updated, token)
+    syncInsecureHosts()
     // A repo the poller stopped on a refused token is checked again.
     poller.restart()
+    return updated
   }
 
   // Repos and summaries
@@ -993,7 +1012,7 @@ export function createService(deps: ServiceDeps): {
         await store.removeAccount(id)
         syncInsecureHosts()
       }),
-      updateToken: guard(updateAccountToken, (_id, token) => [token])
+      update: guard(updateAccount, (_id, patch) => [(patch as { token?: unknown } | null)?.token])
     },
     repos: {
       cached: guard(async (accountId) => {
