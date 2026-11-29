@@ -8,6 +8,13 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: README sync for the Home profile layout (feat/profile-overview-layout)
+
+- **Question:** the Home profile changed: a Contributions card with stats, Organizations showing 10 then Show all, repo icons and times, activity icons with a repository and a title line, and GitLab repository names. Which README parts change?
+- **Options considered:** a Features table change; a More detail change to the Home bullet and two Known limits lines (chosen); a note on heatmap cell size.
+- **Decision and why:** the Home bullet was rewritten for the new layout. Known limits gained one line for the unchecked window and one for a blank GitLab repository name, which the code allows when a lookup fails. The Features table row still holds, so it is unchanged. Progress stays at 46 of 46: PLAN.md has no unticked box and this branch is not a phase. Heatmap cell size is not described, since the README never gave cell sizes. The token-use block was not run or edited, as the caller asked, so `pnpm usage` was not run and `docs/token-usage.json` is unchanged. CHANGELOG.md has no entry for this branch, so none was added.
+- **Not verified:** no test, typecheck, lint or app run. The wording comes from the diff only.
+
 ## 2026-11-29: The diff dialog is a large `Modal`, not a `Dialog`
 
 - **Question:** design-qa found the near-full-window diff dialog absent from `docs/design-system`. Should it be documented there?
