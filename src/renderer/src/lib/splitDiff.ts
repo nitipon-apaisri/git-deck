@@ -1,4 +1,4 @@
-import type { DiffLine } from '@shared/types'
+import type { DiffLine } from '../../../shared/types'
 
 /** One row of the side-by-side view. A `null` side is blank filler. */
 export interface SplitRow {
