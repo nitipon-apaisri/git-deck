@@ -8,6 +8,7 @@ import {
   remoteState,
   trackingText
 } from '../src/renderer/src/lib/branchView'
+import { parseRecent } from '../src/main/git'
 import { refMenuEntries } from '../src/renderer/src/lib/refMenu'
 import type { BranchList, LocalBranch } from '../src/shared/types'
 
@@ -28,6 +29,7 @@ const list = (extra: Partial<BranchList> = {}): BranchList => ({
   remote: ['origin/main'],
   remotes: ['origin'],
   defaultBranch: 'main',
+  recent: [],
   ...extra
 })
 
@@ -343,4 +345,16 @@ test('bisect: start as bad, then pick good; none during an operation', () => {
   assert.ok(
     !ids(refActions(null, 'abc1234', { ...ctx, operationActive: true })).includes('bisect-bad')
   )
+})
+
+test('parseRecent keeps existing branches, newest first, without the current one', () => {
+  const log = [
+    'checkout: moving from a to b',
+    'commit: x',
+    'checkout: moving from b to gone',
+    'checkout: moving from main to a',
+    'checkout: moving from a to b'
+  ].join('\n')
+  assert.deepEqual(parseRecent(log, ['a', 'b', 'main'], 'b'), ['a'])
+  assert.deepEqual(parseRecent(log, ['a', 'b', 'main'], 'main'), ['b', 'a'])
 })

@@ -41,6 +41,8 @@ export type MenuEntry =
       /** A count or hint before the chevron. */
       trailing?: ReactNode
       disabled?: boolean
+      /** A click or Enter on the row runs this and closes the menu; the entries then open from a hover `⋯` or the Right arrow. */
+      onSelect?: () => void
       entries: readonly MenuEntry[]
     }
 
@@ -92,7 +94,7 @@ const itemClass =
 const subContentClass =
   'animate-in fade-in-0 z-50 flex max-h-(--radix-dropdown-menu-content-available-height) min-w-50 max-w-95 origin-(--radix-dropdown-menu-content-transform-origin) flex-col overflow-y-auto rounded-lg bg-popover p-1.5 text-[13px] text-popover-foreground shadow-(--shadow-menu) duration-(--motion-fast) ease-(--ease-out)'
 
-function renderEntries(entries: readonly MenuEntry[]): ReactNode {
+function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactNode {
   return entries.map((entry) => {
     if (entry.kind === 'separator') {
       // shrink-0: in this flex column a 1px rule shrinks to nothing when the menu is full. --line is
@@ -107,13 +109,38 @@ function renderEntries(entries: readonly MenuEntry[]): ReactNode {
     if (entry.kind === 'submenu') {
       return (
         <DropdownMenu.Sub key={entry.id}>
-          <DropdownMenu.SubTrigger disabled={entry.disabled} className={itemClass}>
+          <DropdownMenu.SubTrigger
+            disabled={entry.disabled}
+            className={cn(itemClass, 'group')}
+            // Radix skips its own open-on-click and open-on-Enter once the event is prevented.
+            onClick={(event) => {
+              if (!entry.onSelect) return
+              event.preventDefault()
+              entry.onSelect()
+              close()
+            }}
+            onKeyDown={(event) => {
+              if (!entry.onSelect || (event.key !== 'Enter' && event.key !== ' ')) return
+              event.preventDefault()
+              entry.onSelect()
+              close()
+            }}
+          >
             {entry.leading}
             <span className="min-w-0 flex-1 truncate">{entry.label}</span>
             {entry.trailing ? (
               <span className="flex-none text-[12px] text-muted-foreground">{entry.trailing}</span>
             ) : null}
-            <Icon name="chevron-right" size="sm" />
+            {entry.onSelect ? (
+              <span
+                aria-hidden="true"
+                className="flex-none text-muted-foreground opacity-0 group-data-[highlighted]:opacity-100 group-data-[state=open]:opacity-100"
+              >
+                <Icon name="more" size="sm" />
+              </span>
+            ) : (
+              <Icon name="chevron-right" size="sm" />
+            )}
           </DropdownMenu.SubTrigger>
           <DropdownMenu.Portal>
             <DropdownMenu.SubContent
@@ -123,7 +150,7 @@ function renderEntries(entries: readonly MenuEntry[]): ReactNode {
               loop
               className={subContentClass}
             >
-              {renderEntries(entry.entries)}
+              {renderEntries(entry.entries, close)}
             </DropdownMenu.SubContent>
           </DropdownMenu.Portal>
         </DropdownMenu.Sub>
@@ -267,13 +294,19 @@ export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose
         >
           {searchable ? (
             <div className="sticky -top-1.5 z-10 -mx-1.5 -mt-1.5 mb-1 border-b border-border bg-popover px-1.5 pt-1.5 pb-1.5">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground"
+              >
+                <Icon name="search" size="sm" />
+              </span>
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search…"
                 aria-label={`Search ${label.toLowerCase()}`}
-                className="h-8 w-full rounded-md border border-transparent bg-muted px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)"
+                className="h-8 w-full rounded-md border border-transparent bg-muted pr-2.5 pl-8 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)"
                 onKeyDown={(event) => {
                   // Typing must not reach Radix's typeahead; only Esc and Tab keep their meaning.
                   if (event.key === 'Escape' || event.key === 'Tab') return
@@ -287,13 +320,13 @@ export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose
               />
             </div>
           ) : null}
-          {renderEntries(shown)}
+          {renderEntries(shown, onClose)}
           {searchable && shown.length === 0 ? (
             <p className="px-2.5 py-1.5 text-[12px] text-muted-foreground">No match</p>
           ) : null}
           {pinned?.length ? (
             <div className="sticky -bottom-1.5 z-10 -mx-1.5 -mb-1.5 mt-1 border-t border-border bg-popover p-1.5">
-              {renderEntries(pinned)}
+              {renderEntries(pinned, onClose)}
             </div>
           ) : null}
         </DropdownMenu.Content>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useHiddenRefs } from '../../state/hiddenRefs'
 import { cn } from '@/lib/cn'
-import type { BranchList, Repo } from '@shared/types'
+import type { BranchList, LocalBranch, Repo } from '@shared/types'
 import {
   refActions,
   remoteGroups,
+  remoteOnly,
   remoteState,
   trackingText,
   type RefAction
@@ -217,34 +218,51 @@ export function LocalActions({
           }
         ]
       }
-      const list: MenuEntry[] = [{ kind: 'heading', id: 'h-local', label: 'Local branches' }]
-      for (const b of branches?.local ?? []) {
-        // A row opens its actions on hover or the Right arrow: check out, merge, delete, copy.
-        list.push({
-          kind: 'submenu',
-          id: `l:${b.name}`,
-          label: b.name,
-          leading: (
-            <span
-              className="grid w-3.5 flex-none place-items-center text-(--accent-text)"
-              aria-hidden="true"
-            >
-              {b.current ? <Icon name="check" size="sm" /> : null}
-            </span>
-          ),
-          trailing: trackingText(b) || undefined,
-          entries: refEntries({ kind: 'branch', name: b.name, current: b.current })
-        })
+      const list: MenuEntry[] = []
+      // A click checks the branch out; its other actions open from the hover `⋯` or the Right arrow.
+      const row = (b: LocalBranch, id: string): MenuEntry => ({
+        kind: 'submenu',
+        id,
+        label: b.name,
+        leading: (
+          <span
+            className="grid w-3.5 flex-none place-items-center text-(--accent-text)"
+            aria-hidden="true"
+          >
+            {b.current ? <Icon name="check" size="sm" /> : null}
+          </span>
+        ),
+        trailing: trackingText(b) || undefined,
+        onSelect: b.current ? () => {} : () => actions.checkout({ kind: 'branch', name: b.name }),
+        entries: refEntries({ kind: 'branch', name: b.name, current: b.current })
+      })
+      const locals = branches?.local ?? []
+      const recent = (branches?.recent ?? [])
+        .map((name) => locals.find((b) => b.name === name))
+        .filter((b): b is LocalBranch => !!b)
+      if (current) list.push(row(current, `l:${current.name}`))
+      if (recent.length > 0) {
+        list.push({ kind: 'heading', id: 'h-recent', label: 'Recent' })
+        for (const b of recent) list.push(row(b, `recent:${b.name}`))
       }
-      // Every remote branch, a heading per remote (`origin`), even one that has a local twin.
+      list.push({ kind: 'heading', id: 'h-local', label: 'Local' })
+      for (const b of locals) if (!b.current) list.push(row(b, `l:${b.name}`))
+      // Only remote branches with no local twin: the rest are already above.
+      const only = new Set(branches ? remoteOnly(branches) : [])
       for (const group of branches ? remoteGroups(branches) : []) {
-        list.push({ kind: 'separator', id: `s-remote:${group.remote}` })
-        list.push({ kind: 'heading', id: `h-remote:${group.remote}`, label: group.remote })
-        for (const name of group.names) {
+        const names = group.names.filter((n) => only.has(n))
+        if (names.length === 0) continue
+        list.push({
+          kind: 'heading',
+          id: `h-remote:${group.remote}`,
+          label: `Remote (${group.remote})`
+        })
+        for (const name of names) {
           list.push({
             kind: 'submenu',
             id: `r:${name}`,
             label: name.slice(group.remote.length + 1),
+            onSelect: () => actions.checkout({ kind: 'remote', name }),
             entries: refEntries({ kind: 'remote', name, current: false })
           })
         }

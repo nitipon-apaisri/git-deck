@@ -294,6 +294,8 @@ export interface BranchList {
   remotes: string[]
   /** The remote's HEAD, else `main` or `master`; `null` when none exists. */
   defaultBranch: string | null
+  /** Local branches checked out lately, newest first, never the current one. */
+  recent: string[]
 }
 
 export interface BranchDeleteItem {
