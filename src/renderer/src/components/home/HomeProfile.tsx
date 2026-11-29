@@ -95,16 +95,11 @@ export function HomeProfile({ accounts, reposByAccount, onOpenRepo, onConnect }:
       {error ? (
         <ErrorBanner onRetry={reload}>Could not load this profile: {error}</ErrorBanner>
       ) : null}
-      {profile && loading ? (
-        <div className="flex items-center gap-2 text-muted-foreground" aria-live="polite">
-          <Spinner label="Updating profile" />
-          Updating…
-        </div>
-      ) : null}
       {profile ? (
         <ProfileBody
           account={account}
           profile={profile}
+          updating={loading}
           repos={reposByAccount[account.id] ?? []}
           onOpenRepo={onOpenRepo}
         />
@@ -118,11 +113,13 @@ export function HomeProfile({ accounts, reposByAccount, onOpenRepo, onConnect }:
 function ProfileBody({
   account,
   profile,
+  updating,
   repos,
   onOpenRepo
 }: {
   account: Account
   profile: ProfileInfo
+  updating: boolean
   repos: Repo[]
   onOpenRepo: (repoKey: string) => void
 }) {
@@ -147,7 +144,10 @@ function ProfileBody({
       <header className="flex flex-wrap items-center gap-5">
         <Avatar src={profile.avatarUrl || undefined} name={name} size={56} />
         <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
-          <h1 className="m-0 text-[22px] leading-7 font-semibold">{name}</h1>
+          <h1 className="m-0 flex items-center gap-2 text-[22px] leading-7 font-semibold">
+            {name}
+            {updating ? <Spinner label="Updating profile" /> : null}
+          </h1>
           <div className="font-mono text-[12px] leading-4 text-muted-foreground">
             @{profile.username} · {account.label}
           </div>
