@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Account, AccountInput } from '@shared/types'
 import { cn } from '@/lib/cn'
+import { BrandLogo } from '../ui/BrandLogo'
 import { errorMessage } from '../../lib/errors'
 import {
   TOKEN_SCOPES,
@@ -274,6 +275,7 @@ export function IntegrationsSection({
                 className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-[12px] text-foreground hover:bg-accent aria-pressed:border-(--accent) aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
                 onClick={() => setFilter(f.id)}
               >
+                {f.id !== 'all' ? <BrandLogo brand={f.id} /> : null}
                 {f.label} {countOf(f.id)}
               </button>
             ))}
@@ -296,7 +298,12 @@ export function IntegrationsSection({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex items-center gap-2 font-medium">
                     {account.label}
-                    {isCustomHost(account.baseUrl) ? <Badge>Self-hosted</Badge> : null}
+                    {isCustomHost(account.baseUrl) ? (
+                      <Badge>
+                        <BrandLogo brand={account.type} />
+                        Self-hosted
+                      </Badge>
+                    ) : null}
                   </span>
                   <span className="truncate text-[12px] text-muted-foreground">
                     {account.username} · {account.host}
