@@ -33,6 +33,7 @@ import type {
   RepoReadme,
   RepoSummary,
   RepoTags,
+  VerifiedUser,
   CreateChangeRequestInput
 } from '../shared/types'
 import {
@@ -673,8 +674,8 @@ export function createService(deps: ServiceDeps): {
     return account
   }
 
-  async function updateAccount(id: string, raw: unknown): Promise<Account> {
-    const account = requireAccount(id)
+  /** Reads an edit request: what changes, and the token to try (the new one, or the saved one). */
+  function readEdit(account: Account, raw: unknown) {
     if (typeof raw !== 'object' || raw === null) throw new Error('Invalid account details')
     const patch = raw as Record<string, unknown>
     const label =
@@ -689,29 +690,53 @@ export function createService(deps: ServiceDeps): {
       typeof patch['allowInsecureTls'] === 'boolean'
         ? patch['allowInsecureTls']
         : account.allowInsecureTls
+    return { label, newToken, allowInsecureTls, token: newToken || requireToken(account) }
+  }
+
+  /** The host must accept the token and it must belong to this account's user. */
+  async function verifyEdit(
+    account: Account,
+    edit: ReturnType<typeof readEdit>
+  ): Promise<VerifiedUser> {
+    const user = await verify({
+      type: account.type,
+      label: edit.label,
+      baseUrl: account.baseUrl,
+      token: edit.token,
+      allowInsecureTls: edit.allowInsecureTls
+    })
+    if (user.username.toLowerCase() !== account.username.toLowerCase()) {
+      throw new Error('This token belongs to another user. Add it as a new account instead.')
+    }
+    return user
+  }
+
+  async function updateAccount(id: string, raw: unknown): Promise<Account> {
+    const account = requireAccount(id)
+    const edit = readEdit(account, raw)
     if (!store.secureStorageAvailable()) {
       throw new Error('Secure storage is unavailable, so the token cannot be stored safely')
     }
-    const token = newToken || requireToken(account)
     // Check the host with the new token and setting before anything is saved.
-    if (newToken || allowInsecureTls !== account.allowInsecureTls) {
-      const user = await verify({
-        type: account.type,
-        label,
-        baseUrl: account.baseUrl,
-        token,
-        allowInsecureTls
-      })
-      if (user.username.toLowerCase() !== account.username.toLowerCase()) {
-        throw new Error('This token belongs to another user. Add it as a new account instead.')
-      }
+    if (edit.newToken || edit.allowInsecureTls !== account.allowInsecureTls) {
+      await verifyEdit(account, edit)
     }
-    const updated: Account = { ...account, label, allowInsecureTls }
-    await store.saveAccount(updated, token)
+    const updated: Account = {
+      ...account,
+      label: edit.label,
+      allowInsecureTls: edit.allowInsecureTls
+    }
+    await store.saveAccount(updated, edit.token)
     syncInsecureHosts()
     // A repo the poller stopped on a refused token is checked again.
     poller.restart()
     return updated
+  }
+
+  /** Tries an edit against the host without saving it. */
+  async function testEdit(id: string, raw: unknown): Promise<VerifiedUser> {
+    const account = requireAccount(id)
+    return verifyEdit(account, readEdit(account, raw))
   }
 
   // Repos and summaries
@@ -1012,6 +1037,7 @@ export function createService(deps: ServiceDeps): {
         await store.removeAccount(id)
         syncInsecureHosts()
       }),
+      testEdit: guard(testEdit, (_id, patch) => [(patch as { token?: unknown } | null)?.token]),
       update: guard(updateAccount, (_id, patch) => [(patch as { token?: unknown } | null)?.token])
     },
     repos: {

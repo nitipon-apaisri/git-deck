@@ -291,6 +291,28 @@ test('accounts.update checks the host before changing the self-signed setting', 
   assert.equal((await r.api.accounts.update(id, { allowInsecureTls: true })).allowInsecureTls, true)
 })
 
+test('accounts.testEdit checks a typed or saved token without saving anything', async () => {
+  const r = await rig()
+  const before = r.store.listAccounts()[0]
+  const old = r.store.getToken(before.id)
+  assert.equal((await r.api.accounts.testEdit(before.id, {})).username, 'octo')
+  assert.equal(
+    (await r.api.accounts.testEdit(before.id, { token: 'typed-token' })).username,
+    'octo'
+  )
+  r.provider.verify = async () => ({ username: 'someone-else' })
+  await assert.rejects(r.api.accounts.testEdit(before.id, { token: 'typed-token' }), /another user/)
+  r.provider.verify = async () => {
+    throw new Error('401 for typed-token')
+  }
+  await assert.rejects(
+    r.api.accounts.testEdit(before.id, { token: 'typed-token' }),
+    (e: Error) => !/typed-token/.test(e.message)
+  )
+  assert.equal(r.store.getToken(before.id), old)
+  assert.deepEqual(r.store.listAccounts(), [before])
+})
+
 test('accounts.update keeps the old token for another user, a refused token or bad input', async () => {
   const r = await rig()
   const { id } = r.store.listAccounts()[0]

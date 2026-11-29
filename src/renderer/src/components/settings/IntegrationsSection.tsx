@@ -175,6 +175,28 @@ export function IntegrationsSection({
     }
   }
 
+  async function testEdit(account: Account): Promise<void> {
+    if (!editing) return
+    setEditStatus({ kind: 'busy', text: 'Testing connection' })
+    try {
+      const user = await window.api.accounts.testEdit(account.id, {
+        allowInsecureTls: editing.allowInsecure,
+        ...(editing.token.trim() ? { token: editing.token } : {})
+      })
+      setEditStatus({
+        kind: 'ok',
+        text: (
+          <>
+            Connected as <b>{user.username}</b>
+            {editing.token.trim() ? '' : ' with the saved token'}.
+          </>
+        )
+      })
+    } catch (err) {
+      setEditStatus({ kind: 'error', text: errorMessage(err) })
+    }
+  }
+
   async function createTokenFor(account: Account): Promise<void> {
     try {
       await window.api.openExternal(tokenUrl(account.type, account.baseUrl))
@@ -314,6 +336,12 @@ export function IntegrationsSection({
                         />
                       ) : null}
                       <span className="flex justify-end gap-2">
+                        <Button
+                          disabled={editStatus.kind === 'busy'}
+                          onClick={() => void testEdit(account)}
+                        >
+                          Test connection
+                        </Button>
                         <Button onClick={() => setEditing(null)}>Cancel</Button>
                         <Button
                           variant="primary"
