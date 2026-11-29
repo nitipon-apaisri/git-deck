@@ -1,14 +1,38 @@
-import { useMemo, useState } from 'react'
-import type { Account, ProfileInfo, Repo } from '@shared/types'
+import { useId, useMemo, useState, type ReactNode } from 'react'
+import type { Account, EventKind, ProfileInfo, Repo } from '@shared/types'
 import { timeAgo } from '../../lib/format'
 import { hostTileOf } from '../../lib/presets'
 import { readStored, writeStored } from '../../state/storage'
-import { readCollapsed, toggleCollapsed } from '../../state/collapsed'
 import { useProfile } from '../../state/profileData'
+import { useElementSize } from '../../state/useElementSize'
 import { useNow } from '../../state/useNow'
-import { Avatar, Button, ErrorBanner, Heatmap, HostTile, Icon, Skeleton, StatCard } from '../ui'
+import { isNarrow } from '../../lib/splitLayout'
+import { ActivityStatList, CARD, CARD_HEADING, MUTED } from '../repo/CommitsCard'
+import { activityStats } from '../../lib/repoView'
+import {
+  Avatar,
+  Button,
+  ErrorBanner,
+  Heatmap,
+  HostTile,
+  Icon,
+  Skeleton,
+  type IconName
+} from '../ui'
 import { cn } from '@/lib/cn'
-import type { ReactNode } from 'react'
+
+const EVENT_ICONS: Record<EventKind, IconName> = {
+  push: 'arrow-up',
+  create: 'plus',
+  delete: 'trash',
+  pr: 'swap',
+  merge: 'check',
+  issue: 'alert',
+  comment: 'edit',
+  star: 'star',
+  fork: 'git-branch',
+  other: 'activity'
+}
 
 const ACCOUNT_KEY = 'gitdeck.homeAccount'
 
@@ -96,8 +120,8 @@ function ProfileBody({
   onOpenRepo: (repoKey: string) => void
 }) {
   const now = useNow()
-  const [collapsed, setCollapsed] = useState(readCollapsed)
-  const toggle = (key: string): void => setCollapsed(toggleCollapsed(key))
+  const { ref, width } = useElementSize<HTMLDivElement>()
+  const narrow = isNarrow(width)
   const noun = profile.heatmap?.source === 'events' ? 'event' : 'contribution'
   const byFullName = useMemo(() => new Map(repos.map((r) => [r.fullName, r.key])), [repos])
   const ago = (iso: string): string => {
@@ -105,10 +129,15 @@ function ProfileBody({
     return Number.isNaN(t) ? '' : timeAgo(t, now)
   }
   const name = profile.name || profile.username
+  const heatmapNote = profile.heatmap
+    ? profile.heatmap.source === 'events'
+      ? 'Counted from events'
+      : `From ${account.host}`
+    : null
 
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-5">
+    <div ref={ref} className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-center gap-5">
         <Avatar src={profile.avatarUrl || undefined} name={name} size={56} />
         <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
           <h1 className="m-0 text-[22px] leading-7 font-semibold">{name}</h1>
@@ -116,184 +145,218 @@ function ProfileBody({
             @{profile.username} · {account.label}
           </div>
           {profile.bio ? <p className="m-0 max-w-140">{profile.bio}</p> : null}
-          {profile.followers !== null || profile.following !== null ? (
-            <div className="mt-1 flex gap-4 text-muted-foreground">
-              {profile.followers !== null ? (
-                <span>
-                  <b className="font-semibold text-foreground">{profile.followers}</b> followers
-                </span>
-              ) : null}
-              {profile.following !== null ? (
-                <span>
-                  <b className="font-semibold text-foreground">{profile.following}</b> following
-                </span>
-              ) : null}
-            </div>
-          ) : null}
         </div>
-        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Organizations">
-          {profile.orgs.map((o) => (
-            <li
-              key={o.name}
-              className="flex h-7 items-center gap-1.5 rounded-sm bg-(--island-raised) px-2.5"
-            >
-              <Avatar src={o.avatarUrl || undefined} name={o.name} size={24} />
-              {o.name}
-            </li>
-          ))}
-        </ul>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-3 gap-3">
-        <StatCard value={profile.orgs.length} label="Organizations" />
-        <StatCard
-          value={profile.heatmap ? profile.heatmap.total : null}
-          label={
-            profile.heatmap?.source === 'events' ? 'Events, 12 months' : 'Contributions, 12 months'
-          }
-        />
-        <StatCard value={profile.events.length} label="Recent events" />
-      </div>
-
-      <section
-        aria-label="Contributions"
-        className="flex flex-col gap-3 rounded-xl bg-(--island-raised) p-4"
-      >
-        <h2 className="m-0 text-[15px] leading-5.5 font-semibold">
-          Contributions
-          {profile.heatmap?.source === 'events' ? (
-            <span className="ml-2 text-[12px] leading-4 font-normal text-muted-foreground">
-              Counted from events
-            </span>
-          ) : null}
-        </h2>
+      <Card title="Contributions" sub="Last 12 months" note={heatmapNote}>
         {profile.heatmap ? (
-          <Heatmap
-            days={profile.heatmap.days}
-            noun={noun}
-            label={`${profile.heatmap.total} ${noun}s in the last 12 months`}
-          />
+          <div className={cn('flex gap-6', narrow ? 'flex-col' : 'items-stretch')}>
+            <div className="flex min-w-0 flex-auto flex-col gap-2">
+              <Heatmap
+                days={profile.heatmap.days}
+                noun={noun}
+                label={`${profile.heatmap.total} ${noun}s in the last 12 months`}
+              />
+            </div>
+            <ActivityStatList
+              stats={activityStats(profile.heatmap.days)}
+              narrow={narrow}
+              totalLabel={profile.heatmap.source === 'events' ? 'Events' : 'Contributions'}
+            />
+          </div>
         ) : (
           <div className="flex items-center gap-2 rounded-md bg-(--warning-bg) px-3 py-2 text-(--warning-text)">
             <Icon name="alert" size="sm" />
             Unavailable. The host did not return a contribution calendar or events.
           </div>
         )}
-      </section>
+      </Card>
 
-      <div className="flex flex-wrap items-start gap-5">
-        <Section
-          id="home:repos"
-          title={profile.repoKind === 'pinned' ? 'Pinned repositories' : 'Recent repositories'}
-          collapsed={collapsed}
-          onToggle={toggle}
-          className="min-w-0 flex-[1_1_440px]"
-        >
-          {profile.repos.length === 0 ? (
-            <p className="m-0 text-muted-foreground">No repositories to show.</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {profile.repos.map((r) => {
-                const key = byFullName.get(r.fullName)
-                const body = (
-                  <>
-                    <span className="truncate font-medium">{r.fullName}</span>
-                    <span className="text-[12px] leading-4 text-muted-foreground">
-                      {r.description || 'No description'}
-                    </span>
-                    <span className="flex gap-2 text-[12px] leading-4 text-muted-foreground">
-                      {r.language ? <span>{r.language}</span> : null}
-                      <span className="flex-1" />
-                      <span>{ago(r.updatedAt)}</span>
-                    </span>
-                  </>
-                )
-                const cls = 'flex min-w-0 flex-col gap-1 rounded-md bg-secondary p-3 text-left'
-                return key ? (
-                  <button
-                    key={r.fullName}
-                    type="button"
-                    className={cn(
-                      cls,
-                      'cursor-pointer bg-transparent text-foreground hover:bg-accent'
-                    )}
-                    onClick={() => onOpenRepo(key)}
+      <div
+        className={cn(
+          'items-start gap-4',
+          narrow ? 'flex flex-col' : 'grid grid-cols-[minmax(0,1fr)_320px]'
+        )}
+      >
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card
+            title={profile.repoKind === 'pinned' ? 'Pinned repositories' : 'Recent repositories'}
+          >
+            {profile.repos.length === 0 ? (
+              <p className="m-0 text-muted-foreground">No repositories to show.</p>
+            ) : (
+              <div className={cn('grid gap-2', narrow ? 'grid-cols-1' : 'grid-cols-2')}>
+                {profile.repos.map((r) => {
+                  const key = byFullName.get(r.fullName)
+                  const body = (
+                    <>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Icon name="repo" size="sm" />
+                        <span className="min-w-0 flex-1 truncate font-medium">{r.fullName}</span>
+                        <span className="flex-none text-[12px] leading-4 text-muted-foreground">
+                          {ago(r.updatedAt)}
+                        </span>
+                      </span>
+                      <span className="text-[12px] leading-4 text-muted-foreground">
+                        {r.description || 'No description'}
+                      </span>
+                      {r.language ? (
+                        <span className="text-[12px] leading-4 text-muted-foreground">
+                          {r.language}
+                        </span>
+                      ) : null}
+                    </>
+                  )
+                  const cls = 'flex min-w-0 flex-col gap-1 rounded-md bg-secondary p-3 text-left'
+                  return key ? (
+                    <button
+                      key={r.fullName}
+                      type="button"
+                      className={cn(
+                        cls,
+                        'cursor-pointer bg-transparent text-foreground hover:bg-accent'
+                      )}
+                      onClick={() => onOpenRepo(key)}
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    <div key={r.fullName} className={cls} title="Not in your repository list">
+                      {body}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </Card>
+
+          <Card title="Recent activity">
+            {profile.events.length === 0 ? (
+              <p className="m-0 text-muted-foreground">No recent activity.</p>
+            ) : (
+              <ul className="m-0 flex list-none flex-col p-0">
+                {profile.events.map((e, i) => (
+                  <li
+                    key={i}
+                    className="flex items-start gap-3 rounded-md px-3 py-2 hover:bg-(--hover)"
                   >
-                    {body}
-                  </button>
-                ) : (
-                  <div key={r.fullName} className={cls} title="Not in your repository list">
-                    {body}
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </Section>
+                    <span className="mt-0.5">
+                      <Icon name={EVENT_ICONS[e.kind]} size="sm" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex min-w-0 items-baseline gap-2">
+                        <span className="flex-none">{e.text}</span>
+                        {e.repo ? (
+                          <span className="min-w-0 truncate text-muted-foreground">{e.repo}</span>
+                        ) : null}
+                      </span>
+                      {e.detail ? (
+                        <span
+                          className="truncate text-[12px] leading-4 text-muted-foreground"
+                          title={e.detail}
+                        >
+                          {e.detail}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="flex-none text-[12px] leading-4 text-muted-foreground">
+                      {ago(e.at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
 
-        <Section
-          id="home:activity"
-          title="Recent activity"
-          collapsed={collapsed}
-          onToggle={toggle}
-          className="min-w-0 flex-[1_1_360px]"
-        >
-          {profile.events.length === 0 ? (
-            <p className="m-0 text-muted-foreground">No recent activity.</p>
-          ) : (
-            <ul className="m-0 flex list-none flex-col p-0">
-              {profile.events.map((e, i) => (
-                <li
-                  key={i}
-                  className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-(--hover)"
-                >
-                  <span className="min-w-0 flex-1 truncate">{e.text}</span>
-                  <span className="flex-none text-[12px] leading-4 text-muted-foreground">
-                    {ago(e.at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
+        <div className="flex min-w-0 flex-col gap-3 self-stretch">
+          <Card title="About">
+            <dl className="m-0 flex flex-col gap-2">
+              <Row label="Organizations">{profile.orgs.length}</Row>
+              <Row
+                label={
+                  profile.heatmap?.source === 'events'
+                    ? 'Events, 12 months'
+                    : 'Contributions, 12 months'
+                }
+              >
+                {profile.heatmap ? profile.heatmap.total : '—'}
+              </Row>
+              <Row label="Recent events">{profile.events.length}</Row>
+              {profile.followers !== null ? <Row label="Followers">{profile.followers}</Row> : null}
+              {profile.following !== null ? <Row label="Following">{profile.following}</Row> : null}
+            </dl>
+          </Card>
+
+          {profile.orgs.length > 0 ? <OrgsCard orgs={profile.orgs} /> : null}
+        </div>
       </div>
 
       <p className="m-0 text-[12px] leading-4 text-muted-foreground">
         Profile data is read with your account token, which stays encrypted in your OS keychain.
       </p>
-    </>
+    </div>
   )
 }
 
-function Section({
-  id,
+function Card({
   title,
-  collapsed,
-  onToggle,
-  className,
+  sub,
+  note,
   children
 }: {
-  id: string
   title: string
-  collapsed: Set<string>
-  onToggle: (id: string) => void
-  className?: string
+  sub?: string
+  note?: string | null
   children: ReactNode
 }) {
-  const open = !collapsed.has(id)
+  const id = useId()
   return (
-    <section className={cn('flex flex-col gap-2', className)} aria-label={title}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => onToggle(id)}
-        className="flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left text-[15px] leading-5.5 font-semibold text-foreground"
-      >
-        <Icon name={open ? 'chevron-down' : 'chevron-right'} size="sm" />
-        {title}
-      </button>
-      {open ? children : null}
+    <section className={CARD} aria-labelledby={id}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className={CARD_HEADING} id={id}>
+          {title}
+          {sub ? <span className={cn(MUTED, 'ml-2 font-normal')}>{sub}</span> : null}
+        </h2>
+        {note ? <span className={MUTED}>{note}</span> : null}
+      </div>
+      {children}
     </section>
+  )
+}
+
+const TOP_ORGS = 10
+
+function OrgsCard({ orgs }: { orgs: ProfileInfo['orgs'] }) {
+  const [expanded, setExpanded] = useState(false)
+  const shown = expanded ? orgs : orgs.slice(0, TOP_ORGS)
+  return (
+    <Card title="Organizations">
+      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Organizations">
+        {shown.map((o) => (
+          <li key={o.name} className="flex h-7 items-center gap-1.5 rounded-sm bg-secondary px-2.5">
+            <Avatar src={o.avatarUrl || undefined} name={o.name} size={24} />
+            {o.name}
+          </li>
+        ))}
+      </ul>
+      {orgs.length > TOP_ORGS ? (
+        <div>
+          <Button variant="ghost" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Show fewer' : `Show all (${orgs.length - TOP_ORGS} more)`}
+          </Button>
+        </div>
+      ) : null}
+    </Card>
+  )
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-5 items-baseline justify-between gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="m-0 min-w-0 truncate text-right">{children}</dd>
+    </div>
   )
 }
 

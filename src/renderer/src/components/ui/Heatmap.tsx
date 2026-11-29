@@ -2,6 +2,10 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { heatCells, heatTip, monthLabels, type HeatDay } from '../../lib/profileView'
 import { cn } from '@/lib/cn'
 
+const MIN_CELL = 11
+const MAX_CELL = 18
+const GAP = 3
+
 const HEAT = ['bg-(--hover)', 'bg-(--heat-1)', 'bg-(--heat-2)', 'bg-(--heat-3)', 'bg-(--heat-4)']
 
 interface HeatmapProps {
@@ -19,15 +23,25 @@ export function Heatmap({ days, noun, label }: HeatmapProps) {
   const months = useMemo(() => monthLabels(cells), [cells])
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  const dayLabels = useRef<HTMLDivElement>(null)
+  // Cells grow with a wide box so the grid fills it; a narrow box keeps the minimum and scrolls.
+  const [cell, setCell] = useState(MIN_CELL)
   // A narrow box shows the latest weeks first, also after a resize; the rest is a sideways scroll away.
   useLayoutEffect(() => {
     const el = scroller.current
     if (!el) return
-    const toEnd = (): void => {
-      el.scrollLeft = el.scrollWidth
+    const weeks = Math.ceil(cells.length / 7)
+    const fit = (): void => {
+      const room = el.clientWidth - (dayLabels.current?.offsetWidth ?? 0) - 8 - (weeks - 1) * GAP
+      const next = Math.min(MAX_CELL, Math.max(MIN_CELL, Math.floor(room / weeks)))
+      setCell((old) => (old === next ? old : next))
+      // Scroll after the new size has laid out.
+      requestAnimationFrame(() => {
+        el.scrollLeft = el.scrollWidth
+      })
     }
-    toEnd()
-    const observer = new ResizeObserver(toEnd)
+    fit()
+    const observer = new ResizeObserver(fit)
     observer.observe(el)
     return () => observer.disconnect()
   }, [cells])
@@ -42,11 +56,12 @@ export function Heatmap({ days, noun, label }: HeatmapProps) {
         role="region"
         aria-label={label}
       >
-        <div className="w-max">
+        <div className="w-max" style={{ ['--cell' as string]: `${cell}px` }}>
           <div className="flex w-max gap-2">
             <div
+              ref={dayLabels}
               aria-hidden="true"
-              className="grid grid-rows-[11px_repeat(7,11px)] gap-0.75 pr-1 text-[10px] leading-2.75 text-muted-foreground"
+              className="grid grid-rows-[11px_repeat(7,var(--cell))] gap-0.75 pr-1 text-[10px] leading-2.75 text-muted-foreground"
             >
               <span />
               <span />
@@ -60,7 +75,7 @@ export function Heatmap({ days, noun, label }: HeatmapProps) {
             <div className="flex flex-col gap-0.75">
               <div
                 aria-hidden="true"
-                className="grid h-2.75 auto-cols-[11px] grid-flow-col gap-0.75 text-[10px] leading-2.75 text-muted-foreground"
+                className="grid h-2.75 auto-cols-(--cell) grid-flow-col gap-0.75 text-[10px] leading-2.75 text-muted-foreground"
               >
                 {months.map((m) => (
                   <span key={m.col} style={{ gridColumnStart: m.col + 1 }}>
@@ -71,7 +86,7 @@ export function Heatmap({ days, noun, label }: HeatmapProps) {
               <div
                 role="img"
                 aria-label={label}
-                className="grid w-max auto-cols-[11px] grid-flow-col grid-rows-[repeat(7,11px)] gap-0.75"
+                className="grid w-max auto-cols-(--cell) grid-flow-col grid-rows-[repeat(7,var(--cell))] gap-0.75"
               >
                 {cells.map((c, i) =>
                   c ? (
@@ -86,10 +101,10 @@ export function Heatmap({ days, noun, label }: HeatmapProps) {
                         })
                       }}
                       onMouseLeave={() => setTip(null)}
-                      className={cn('size-2.75 rounded-[2px]', HEAT[c.level])}
+                      className={cn('size-(--cell) rounded-[2px]', HEAT[c.level])}
                     />
                   ) : (
-                    <div key={`pad-${i}`} className="size-2.75" />
+                    <div key={`pad-${i}`} className="size-(--cell)" />
                   )
                 )}
               </div>

@@ -5,6 +5,7 @@ import type {
   CreateChangeRequestInput,
   ChecksInfo,
   Contributor,
+  EventKind,
   LanguageShare,
   ProfileInfo,
   Repo,
@@ -31,7 +32,14 @@ interface GhEvent {
   type: string
   created_at: string
   repo?: { name: string }
-  payload?: { size?: number; action?: string; ref_type?: string }
+  payload?: {
+    size?: number
+    action?: string
+    ref_type?: string
+    pull_request?: { title?: string }
+    issue?: { title?: string }
+    commits?: { message?: string }[]
+  }
 }
 
 interface GhGraphql {
@@ -65,26 +73,44 @@ const PROFILE_QUERY = `query {
   }
 }`
 
-/** One short line for a public event. */
+/** One short line for a public event. The repository is a separate field. */
 export function eventText(e: GhEvent): string {
-  const repo = e.repo?.name ?? ''
   const n = e.payload?.size
   switch (e.type) {
     case 'PushEvent':
-      return `Pushed ${n && n > 1 ? `${n} commits` : 'a commit'} to ${repo}`
+      return `Pushed ${n && n > 1 ? `${n} commits` : 'a commit'}`
     case 'PullRequestEvent':
-      return `${cap(e.payload?.action)} a pull request in ${repo}`
+      return `${cap(e.payload?.action)} a pull request`
     case 'IssuesEvent':
-      return `${cap(e.payload?.action)} an issue in ${repo}`
+      return `${cap(e.payload?.action)} an issue`
     case 'WatchEvent':
-      return `Starred ${repo}`
+      return 'Starred'
     case 'CreateEvent':
-      return `Created a ${e.payload?.ref_type ?? 'ref'} in ${repo}`
+      return `Created a ${e.payload?.ref_type ?? 'ref'}`
     case 'ForkEvent':
-      return `Forked ${repo}`
+      return 'Forked'
     default:
-      return `${e.type.replace(/Event$/, '')} in ${repo}`
+      return e.type.replace(/Event$/, '')
   }
+}
+
+/** The title or message under an event line: a PR or issue title, or the newest pushed commit. */
+export function eventDetail(e: GhEvent): string {
+  const p = e.payload
+  const text = p?.pull_request?.title ?? p?.issue?.title ?? p?.commits?.at(-1)?.message ?? ''
+  return text.split('\n')[0]
+}
+
+const GH_KINDS: Record<string, EventKind> = {
+  PushEvent: 'push',
+  PullRequestEvent: 'pr',
+  IssuesEvent: 'issue',
+  IssueCommentEvent: 'comment',
+  PullRequestReviewCommentEvent: 'comment',
+  WatchEvent: 'star',
+  CreateEvent: 'create',
+  DeleteEvent: 'delete',
+  ForkEvent: 'fork'
 }
 
 function cap(s: string | undefined): string {
@@ -278,9 +304,13 @@ export class GitHubProvider implements GitProvider {
               updatedAt: r.pushed_at ?? r.updated_at,
               webUrl: r.html_url
             })),
-      events: (ok(events, null) ?? [])
-        .slice(0, 10)
-        .map((e) => ({ text: eventText(e), at: e.created_at })),
+      events: (ok(events, null) ?? []).slice(0, 10).map((e) => ({
+        kind: GH_KINDS[e.type] ?? 'other',
+        text: eventText(e),
+        detail: eventDetail(e),
+        repo: e.repo?.name ?? '',
+        at: e.created_at
+      })),
       heatmap: weeks
         ? {
             source: 'calendar' as const,

@@ -4,6 +4,7 @@ import type {
   CheckState,
   ChecksInfo,
   Contributor,
+  EventKind,
   CreateChangeRequestInput,
   LanguageShare,
   ProfileInfo,
@@ -39,6 +40,7 @@ interface GlEvent {
   action_name: string
   target_type?: string | null
   target_title?: string | null
+  project_id?: number | null
   created_at: string
   push_data?: { commit_count?: number; ref?: string } | null
 }
@@ -67,12 +69,34 @@ const EVENT_PAGES = 10
 const EVENT_WINDOWS = 12
 const WINDOW_DAYS = 31
 
-/** One short line for a user event. GitLab events carry no project name, only a target. */
+/** One short line for a user event. GitLab events carry a project id, not a name. */
 export function glEventText(e: GlEvent): string {
   const verb = e.action_name.replace(/\b\w/, (c) => c.toUpperCase())
   if (e.push_data?.ref) return `${verb} ${e.push_data.ref}`
-  const target = [e.target_type?.toLowerCase(), e.target_title].filter(Boolean).join(' ')
+  // "MergeRequest" reads as "merge request".
+  const target = e.target_type?.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
   return target ? `${verb} ${target}` : verb
+}
+
+/** The icon kind of a user event. */
+export function glEventKind(e: GlEvent): EventKind {
+  const action = e.action_name.toLowerCase()
+  if (e.push_data?.ref) {
+    if (action.startsWith('deleted')) return 'delete'
+    return action.startsWith('pushed new') ? 'create' : 'push'
+  }
+  switch (e.target_type) {
+    case 'MergeRequest':
+      return action.startsWith('accepted') ? 'merge' : 'pr'
+    case 'Issue':
+      return 'issue'
+    case 'Note':
+    case 'DiffNote':
+    case 'DiscussionNote':
+      return 'comment'
+    default:
+      return 'other'
+  }
 }
 
 interface GlProject {
@@ -211,6 +235,26 @@ export class GitLabProvider implements GitProvider {
     return (await Promise.all(windows)).flat()
   }
 
+  /** Project id to full path for these events: the recent list first, then one lookup per other id. */
+  private async projectNames(
+    events: readonly GlEvent[],
+    known: readonly GlProject[]
+  ): Promise<Map<number, string>> {
+    const names = new Map(known.map((p) => [p.id, p.path_with_namespace]))
+    const missing = [...new Set(events.map((e) => e.project_id))].filter(
+      (id): id is number => !!id && !names.has(id)
+    )
+    const found = await Promise.allSettled(
+      missing.map((id) =>
+        getJson<GlProject>(`${this.root}/projects/${id}?simple=true`, this.headers)
+      )
+    )
+    found.forEach((r, i) => {
+      if (r.status === 'fulfilled' && r.value) names.set(missing[i], r.value.path_with_namespace)
+    })
+    return names
+  }
+
   async getProfile(): Promise<ProfileInfo> {
     const h = this.headers
     const user = required(await getJson<GlUser>(`${this.root}/user`, h), 'GitLab')
@@ -227,6 +271,8 @@ export class GitLabProvider implements GitProvider {
     ])
     throwIfAllFailed(settled)
     const [groups, events, projects] = settled
+    const latest = (ok(events, null) ?? []).slice(0, 10)
+    const names = await this.projectNames(latest, ok(projects, null) ?? [])
     return {
       username: user.username,
       name: user.name ?? '',
@@ -247,9 +293,13 @@ export class GitLabProvider implements GitProvider {
         updatedAt: p.last_activity_at,
         webUrl: p.web_url
       })),
-      events: (ok(events, null) ?? [])
-        .slice(0, 10)
-        .map((e) => ({ text: glEventText(e), at: e.created_at })),
+      events: latest.map((e) => ({
+        kind: glEventKind(e),
+        text: glEventText(e),
+        detail: (!e.push_data?.ref && e.target_title) || '',
+        repo: (e.project_id && names.get(e.project_id)) || '',
+        at: e.created_at
+      })),
       heatmap: ok(events, null) ? eventHeatmap(ok(events, null) ?? [], new Date()) : null
     }
   }

@@ -61,7 +61,7 @@ function github(url: URL, send: Send): void {
           type: 'PushEvent',
           created_at: '2026-03-01T00:00:00Z',
           repo: { name: 'octo/hello' },
-          payload: { size: 3 }
+          payload: { size: 3, commits: [{ message: 'old' }, { message: 'Fix it\n\nlong body' }] }
         },
         {
           type: 'WatchEvent',
@@ -198,11 +198,17 @@ function gitlab(url: URL, send: Send): void {
         new Date(Date.now() + offset * 86_400_000).toISOString()
       if (before === at(1).slice(0, 10))
         return send(200, [
-          { action_name: 'pushed to', created_at: at(0), push_data: { ref: 'main' } },
+          {
+            action_name: 'pushed to',
+            project_id: 10,
+            created_at: at(0),
+            push_data: { ref: 'main' }
+          },
           {
             action_name: 'opened',
             target_type: 'MergeRequest',
             target_title: 'Fix CI',
+            project_id: 11,
             created_at: at(0)
           }
         ])
@@ -525,9 +531,13 @@ test('GitHub: getProfile reads pins and the contribution calendar through GraphQ
       { date: '2026-03-02', count: 3 }
     ]
   })
+  assert.equal(p.events[0].detail, 'Fix it') // newest commit, first line
   assert.deepEqual(
-    p.events.map((e) => e.text),
-    ['Pushed 3 commits to octo/hello', 'Starred acme/kit']
+    p.events.map((e) => [e.kind, e.text, e.repo]),
+    [
+      ['push', 'Pushed 3 commits', 'octo/hello'],
+      ['star', 'Starred', 'acme/kit']
+    ]
   )
 })
 
@@ -553,9 +563,14 @@ test('GitLab: getProfile counts events into a heatmap, lists recent projects and
   assert.equal(p.heatmap?.total, 3) // two today, one 100 days ago from another window
   assert.equal(p.repoKind, 'recent')
   assert.deepEqual(p.orgs, [{ name: 'team', avatarUrl: '' }])
+  assert.equal(p.events[1].detail, 'Fix CI')
   assert.deepEqual(
-    p.events.map((e) => e.text),
-    ['Pushed to main', 'Opened mergerequest Fix CI', 'Commented on']
+    p.events.map((e) => [e.kind, e.text, e.repo]),
+    [
+      ['push', 'Pushed to main', 'team/full'], // from the recent projects
+      ['pr', 'Opened merge request', 'team/nostats'], // looked up by id
+      ['other', 'Commented on', '']
+    ]
   )
 })
 
