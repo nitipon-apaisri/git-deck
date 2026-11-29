@@ -657,7 +657,11 @@ export function createService(deps: ServiceDeps): {
       throw new Error('Secure storage is unavailable, so the token cannot be stored safely')
     }
     const account: Account = {
-      id: randomUUID(),
+      // Stable, so re-adding an account restores the projects and links that use its repo keys.
+      id: createHash('sha256')
+        .update(`${input.type}\n${input.baseUrl}\n${user.username.toLowerCase()}`)
+        .digest('hex')
+        .slice(0, 32),
       type: input.type,
       label: input.label,
       baseUrl: input.baseUrl,

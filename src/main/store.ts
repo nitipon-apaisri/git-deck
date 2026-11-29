@@ -2,7 +2,7 @@
 // can use a fake and main/index.ts passes `safeStorage`.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { pruneAccount, removeRepos } from '../shared/projects'
+import { removeRepos } from '../shared/projects'
 import { DEFAULT_APP_ICON, isAppIconId, type AppIconId } from '../shared/appIcon'
 import type { InboxItem } from '../shared/inbox'
 import type { Account, Cached, Project, Repo, RepoSummary } from '../shared/types'
@@ -179,10 +179,7 @@ export class Store {
     const prefix = `${accountId}:`
     this.config.accounts = this.config.accounts.filter((a) => a.id !== accountId)
     delete this.config.tokens[accountId]
-    this.config.links = Object.fromEntries(
-      Object.entries(this.config.links).filter(([k]) => !k.startsWith(prefix))
-    )
-    this.config.projects = pruneAccount(this.config.projects, accountId)
+    // Projects and folder links keep their keys: adding the same account again (same id) restores them.
     delete this.cache.repos[accountId]
     this.cache.summaries = Object.fromEntries(
       Object.entries(this.cache.summaries).filter(([k]) => !k.startsWith(prefix))

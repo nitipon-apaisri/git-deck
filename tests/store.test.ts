@@ -65,7 +65,7 @@ test('writes are atomic: no temp files are left behind', async () => {
   JSON.parse(await readFile(join(dir, 'config.json'), 'utf8'))
 })
 
-test('removeAccount clears token, cache, links and project membership but keeps projects', async () => {
+test('removeAccount clears token and cache but keeps links and project membership', async () => {
   const { store } = await newStore()
   await store.saveAccount(account('a'), 'ta')
   await store.saveAccount(account('b'), 'tb')
@@ -95,12 +95,12 @@ test('removeAccount clears token, cache, links and project membership but keeps 
 
   assert.equal(store.getToken('a'), null)
   assert.equal(store.getToken('b'), 'tb')
-  assert.deepEqual(store.getLinks(), { 'b:1': '/b1' })
+  assert.deepEqual(store.getLinks(), { 'a:1': '/a1', 'b:1': '/b1' })
   assert.equal(store.getCachedRepos('a'), null)
   assert.ok(store.getCachedRepos('b'))
   assert.equal(store.getCachedSummary('a:1'), null)
   assert.ok(store.getCachedSummary('b:1'))
-  assert.deepEqual(store.getProjects()[0].repoKeys, ['b:1'])
+  assert.deepEqual(store.getProjects()[0].repoKeys, ['a:1', 'b:1'])
 })
 
 test('cached repos are not dropped by a refresh that no longer lists them', async () => {
