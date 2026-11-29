@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { isAppIconId } from '../src/shared/appIcon'
 import { createProject } from '../src/shared/projects'
+import { accountIdFor } from '../src/main/accountId'
 import { Store, type TokenCrypto } from '../src/main/store'
 import type { Account } from '../src/shared/types'
 import { tempDir } from './helpers'
@@ -65,7 +66,7 @@ test('writes are atomic: no temp files are left behind', async () => {
   JSON.parse(await readFile(join(dir, 'config.json'), 'utf8'))
 })
 
-test('removeAccount clears token, cache, links and project membership but keeps projects', async () => {
+test('removeAccount clears token and cache but keeps links and project membership', async () => {
   const { store } = await newStore()
   await store.saveAccount(account('a'), 'ta')
   await store.saveAccount(account('b'), 'tb')
@@ -95,12 +96,12 @@ test('removeAccount clears token, cache, links and project membership but keeps 
 
   assert.equal(store.getToken('a'), null)
   assert.equal(store.getToken('b'), 'tb')
-  assert.deepEqual(store.getLinks(), { 'b:1': '/b1' })
+  assert.deepEqual(store.getLinks(), { 'a:1': '/a1', 'b:1': '/b1' })
   assert.equal(store.getCachedRepos('a'), null)
   assert.ok(store.getCachedRepos('b'))
   assert.equal(store.getCachedSummary('a:1'), null)
   assert.ok(store.getCachedSummary('b:1'))
-  assert.deepEqual(store.getProjects()[0].repoKeys, ['b:1'])
+  assert.deepEqual(store.getProjects()[0].repoKeys, ['a:1', 'b:1'])
 })
 
 test('cached repos are not dropped by a refresh that no longer lists them', async () => {
@@ -185,4 +186,38 @@ test('app icon defaults, survives a reload and falls back on an unknown id', asy
   assert.equal(again.getAppIcon(), 'sunset')
   assert.equal(isAppIconId('../etc/passwd'), false)
   assert.equal(isAppIconId('ember'), true)
+})
+
+test('migrateAccountIds moves a random id to the stable one and rewrites keys, once', async () => {
+  const { store, dir } = await newStore()
+  await store.saveAccount(account('old'), 'tok')
+  await store.saveAccount({ ...account('keep'), username: 'you' }, 'tok2')
+  await store.setLink('old:1', '/o1')
+  await store.setProjects([createProject([], { name: 'p', repoKeys: ['old:1', 'keep:2'] })])
+  await store.setCachedSummary('old:1', {} as never)
+  await store.setCachedRepos('old', [{ key: 'old:1', accountId: 'old' } as never])
+  const stable = accountIdFor(account('old'))
+
+  assert.equal(await store.migrateAccountIds(), 2)
+
+  assert.deepEqual(
+    store
+      .listAccounts()
+      .map((a) => a.id)
+      .sort(),
+    [stable, accountIdFor({ ...account('keep'), username: 'you' })].sort()
+  )
+  assert.equal(store.getToken(stable), 'tok')
+  assert.equal(store.getToken('old'), null)
+  assert.deepEqual(store.getLinks(), { [`${stable}:1`]: '/o1' })
+  assert.equal(store.getCachedSummary('old:1'), null)
+  assert.ok(store.getCachedSummary(`${stable}:1`))
+  assert.equal(store.getCachedRepos('old'), null)
+  assert.equal(store.getCachedRepos(stable)?.data[0].key, `${stable}:1`)
+  assert.ok(store.getProjects()[0].repoKeys.includes(`${stable}:1`))
+  assert.equal(await store.migrateAccountIds(), 0)
+
+  const again = new Store(dir, fakeCrypto())
+  await again.load()
+  assert.equal(again.getToken(stable), 'tok')
 })

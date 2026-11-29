@@ -169,11 +169,6 @@ export function App() {
       setProjectError(errorMessage(err))
     }
   }
-  async function removeAccountAndPrune(accountId: string): Promise<void> {
-    await removeAccount(accountId)
-    // Main dropped that account's repositories from every project.
-    await projectsApi.reload()
-  }
   const paneMarks: Record<string, 1 | 2> = {}
   if (layout.enabled) {
     const [first, second] = layout.panes
@@ -391,7 +386,7 @@ export function App() {
           accounts={state.accounts}
           secureStorage={state.secureStorage}
           onAccountAdded={accountAdded}
-          onAccountRemove={removeAccountAndPrune}
+          onAccountRemove={removeAccount}
         />
       ) : null}
     </div>

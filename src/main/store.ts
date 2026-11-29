@@ -2,7 +2,8 @@
 // can use a fake and main/index.ts passes `safeStorage`.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { pruneAccount, removeRepos } from '../shared/projects'
+import { accountIdFor } from './accountId'
+import { removeRepos } from '../shared/projects'
 import { DEFAULT_APP_ICON, isAppIconId, type AppIconId } from '../shared/appIcon'
 import type { InboxItem } from '../shared/inbox'
 import type { Account, Cached, Project, Repo, RepoSummary } from '../shared/types'
@@ -94,6 +95,52 @@ export class Store {
     if (!Array.isArray(this.inbox.items)) this.inbox = emptyInbox()
   }
 
+  /**
+   * One-time move of accounts with a random id to the stable id, rewriting every repo key that
+   * uses it, caches included (launch shows the cache only). Returns how many moved.
+   */
+  async migrateAccountIds(): Promise<number> {
+    const taken = new Set(this.config.accounts.map((a) => a.id))
+    const moves = new Map<string, string>()
+    for (const a of this.config.accounts) {
+      const next = accountIdFor(a)
+      if (next === a.id || taken.has(next)) continue
+      taken.add(next)
+      moves.set(a.id, next)
+    }
+    if (moves.size === 0) return 0
+    const rekey = (key: string): string => {
+      const i = key.indexOf(':')
+      const to = moves.get(key.slice(0, i))
+      return to ? `${to}${key.slice(i)}` : key
+    }
+    const c = this.config
+    c.accounts = c.accounts.map((a) => ({ ...a, id: moves.get(a.id) ?? a.id }))
+    c.tokens = Object.fromEntries(Object.entries(c.tokens).map(([k, v]) => [moves.get(k) ?? k, v]))
+    c.links = Object.fromEntries(Object.entries(c.links).map(([k, v]) => [rekey(k), v]))
+    c.projects = c.projects.map((p) => ({ ...p, repoKeys: p.repoKeys.map(rekey) }))
+    const repos: CacheFile['repos'] = {}
+    for (const [id, entry] of Object.entries(this.cache.repos)) {
+      const to = moves.get(id)
+      repos[to ?? id] = to
+        ? {
+            ...entry,
+            data: entry.data.map((r) => ({ ...r, accountId: to, key: rekey(r.key) }))
+          }
+        : entry
+    }
+    this.cache.repos = repos
+    this.cache.summaries = Object.fromEntries(
+      Object.entries(this.cache.summaries).map(([k, v]) => [rekey(k), v])
+    )
+    this.inbox.items = this.inbox.items.map((i) => ({ ...i, repoKey: rekey(i.repoKey) }))
+    const next = this.queue.then(() => writeAtomic(this.inboxPath, this.inbox))
+    this.queue = next.catch(() => {})
+    await next
+    await this.persist('both')
+    return moves.size
+  }
+
   // Notification inbox
 
   inboxList(): InboxItem[] {
@@ -179,10 +226,7 @@ export class Store {
     const prefix = `${accountId}:`
     this.config.accounts = this.config.accounts.filter((a) => a.id !== accountId)
     delete this.config.tokens[accountId]
-    this.config.links = Object.fromEntries(
-      Object.entries(this.config.links).filter(([k]) => !k.startsWith(prefix))
-    )
-    this.config.projects = pruneAccount(this.config.projects, accountId)
+    // Projects and folder links keep their keys: adding the same account again (same id) restores them.
     delete this.cache.repos[accountId]
     this.cache.summaries = Object.fromEntries(
       Object.entries(this.cache.summaries).filter(([k]) => !k.startsWith(prefix))

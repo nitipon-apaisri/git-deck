@@ -254,6 +254,7 @@ test('accounts.add verifies, stores the token only encrypted and syncs insecure 
   assert.equal(verifyResultFor('git.corp.example'), 0)
   await r.api.accounts.remove(added.id)
   assert.equal(verifyResultFor('git.corp.example'), -3)
+  assert.equal((await r.api.accounts.add(input())).id, added.id)
 })
 
 test('accounts.add rejects bad input and duplicates', async () => {
@@ -661,7 +662,7 @@ test('projects survive a restart, and removing an account prunes its repos from 
   await r.api.accounts.remove('acc1')
   const [after] = await r.api.projects.list()
   assert.equal(after.name, 'Keep')
-  assert.deepEqual(after.repoKeys, [])
+  assert.deepEqual(after.repoKeys, ['acc1:1'])
 })
 
 test('concurrent project creates all persist', async () => {

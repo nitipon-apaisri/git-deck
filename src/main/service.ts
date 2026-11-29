@@ -48,6 +48,7 @@ import * as realGit from './git'
 import { NO_OPERATION } from './git'
 import { MAX_REGION_TEXT } from '../shared/conflict'
 import { MAX_TAGS } from '../shared/overview'
+import { accountIdFor } from './accountId'
 import { gitAuthEnv } from './gitAuth'
 import { TerminalManager, type SpawnPty } from './terminal'
 import { watchRepo as realWatchRepo } from './watcher'
@@ -657,7 +658,8 @@ export function createService(deps: ServiceDeps): {
       throw new Error('Secure storage is unavailable, so the token cannot be stored safely')
     }
     const account: Account = {
-      id: randomUUID(),
+      // Stable, so re-adding an account restores the projects and links that use its repo keys.
+      id: accountIdFor({ type: input.type, baseUrl: input.baseUrl, username: user.username }),
       type: input.type,
       label: input.label,
       baseUrl: input.baseUrl,

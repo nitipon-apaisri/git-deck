@@ -8,6 +8,23 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: README sync for stable account ids and keeping projects on removal
+
+- **Question:** branch `fix/keep-projects-on-account-remove` (commits f3b796b, cfc247c, d13a8d0) stops removing an account's projects and folder links when it is removed. New accounts get a stable id (`src/main/accountId.ts`: hash of type, base URL and lowercase username). `Store.migrateAccountIds()` moves existing accounts to that id at startup. Which README parts change?
+- **Options considered:** a Features More detail bullet; Known limits lines; a change to the Projects section; a Progress change; a CHANGELOG entry (not a README task, so not added).
+- **Decision and why:**
+  - Features More detail: an "Accounts" bullet, above "Project form". It says removal keeps projects and folder links, and re-adding the same account restores them. The Features table is unchanged, since this is a fix and not a new feature.
+  - Known limits: two lines. A removed account's repositories show under Unavailable until re-added or removed from the project. A changed username on the host gives a new id, so nothing is restored. Both follow from the code (`accountIdFor`, `removeAccount` no longer prunes `projects` or `links`).
+  - Progress: unchanged at 46 of 46. Neither README nor PLAN.md has an unticked box, and this branch is not a phase.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29: 87 sessions, 62 subagent runs, 577M total). `docs/token-usage.json` was updated by the script.
+- **Needs a change, not made here:** the Projects section, after the four steps, still says "Removing an account removes its repositories from every project." That is no longer true on this branch. The section is outside the sections this sync may edit, so it was left as it is. It must be changed before the branch merges to `develop`.
+- **Not verified:**
+  - No test or app run was made for this sync. Only read-only git and `pnpm usage` were run. The new behaviour is covered by `tests/store.test.ts` and `tests/service.test.ts` as changed on the branch, but those tests were not run here.
+  - The startup migration on a real `config.json` (tokens, links, project keys, caches, inbox) was not run. The wording "moves existing accounts" is from the code only.
+  - The stable id on a real GitHub or GitLab account, and the Unavailable group in a running window, were not checked.
+  - `CHANGELOG.md` has no entry for this branch. Not added here.
+  - No commit was made. The caller commits, as the README sync section says.
+
 ## 2026-11-28: Origin check for app URLs and minimatch override
 
 - **Question:** branch `fix/app-url-origin-minimatch` (commit fbc5fd7) changes `isAppUrl` in `src/main/urls.ts` and pins minimatch. Does README change?
