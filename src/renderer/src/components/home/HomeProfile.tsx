@@ -242,21 +242,7 @@ function ProfileBody({
             </dl>
           </Card>
 
-          {profile.orgs.length > 0 ? (
-            <Card title="Organizations">
-              <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Organizations">
-                {profile.orgs.map((o) => (
-                  <li
-                    key={o.name}
-                    className="flex h-7 items-center gap-1.5 rounded-sm bg-secondary px-2.5"
-                  >
-                    <Avatar src={o.avatarUrl || undefined} name={o.name} size={24} />
-                    {o.name}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
+          {profile.orgs.length > 0 ? <OrgsCard orgs={profile.orgs} /> : null}
         </div>
       </div>
 
@@ -290,6 +276,32 @@ function Card({
       </div>
       {children}
     </section>
+  )
+}
+
+const TOP_ORGS = 10
+
+function OrgsCard({ orgs }: { orgs: ProfileInfo['orgs'] }) {
+  const [expanded, setExpanded] = useState(false)
+  const shown = expanded ? orgs : orgs.slice(0, TOP_ORGS)
+  return (
+    <Card title="Organizations">
+      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Organizations">
+        {shown.map((o) => (
+          <li key={o.name} className="flex h-7 items-center gap-1.5 rounded-sm bg-secondary px-2.5">
+            <Avatar src={o.avatarUrl || undefined} name={o.name} size={24} />
+            {o.name}
+          </li>
+        ))}
+      </ul>
+      {orgs.length > TOP_ORGS ? (
+        <div>
+          <Button variant="ghost" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Show fewer' : `Show all (${orgs.length - TOP_ORGS} more)`}
+          </Button>
+        </div>
+      ) : null}
+    </Card>
   )
 }
 
