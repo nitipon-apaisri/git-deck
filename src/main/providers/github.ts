@@ -32,7 +32,14 @@ interface GhEvent {
   type: string
   created_at: string
   repo?: { name: string }
-  payload?: { size?: number; action?: string; ref_type?: string }
+  payload?: {
+    size?: number
+    action?: string
+    ref_type?: string
+    pull_request?: { title?: string }
+    issue?: { title?: string }
+    commits?: { message?: string }[]
+  }
 }
 
 interface GhGraphql {
@@ -85,6 +92,13 @@ export function eventText(e: GhEvent): string {
     default:
       return e.type.replace(/Event$/, '')
   }
+}
+
+/** The title or message under an event line: a PR or issue title, or the newest pushed commit. */
+export function eventDetail(e: GhEvent): string {
+  const p = e.payload
+  const text = p?.pull_request?.title ?? p?.issue?.title ?? p?.commits?.at(-1)?.message ?? ''
+  return text.split('\n')[0]
 }
 
 const GH_KINDS: Record<string, EventKind> = {
@@ -293,6 +307,7 @@ export class GitHubProvider implements GitProvider {
       events: (ok(events, null) ?? []).slice(0, 10).map((e) => ({
         kind: GH_KINDS[e.type] ?? 'other',
         text: eventText(e),
+        detail: eventDetail(e),
         repo: e.repo?.name ?? '',
         at: e.created_at
       })),

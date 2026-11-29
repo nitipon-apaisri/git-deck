@@ -61,7 +61,7 @@ function github(url: URL, send: Send): void {
           type: 'PushEvent',
           created_at: '2026-03-01T00:00:00Z',
           repo: { name: 'octo/hello' },
-          payload: { size: 3 }
+          payload: { size: 3, commits: [{ message: 'old' }, { message: 'Fix it\n\nlong body' }] }
         },
         {
           type: 'WatchEvent',
@@ -531,6 +531,7 @@ test('GitHub: getProfile reads pins and the contribution calendar through GraphQ
       { date: '2026-03-02', count: 3 }
     ]
   })
+  assert.equal(p.events[0].detail, 'Fix it') // newest commit, first line
   assert.deepEqual(
     p.events.map((e) => [e.kind, e.text, e.repo]),
     [
@@ -562,11 +563,12 @@ test('GitLab: getProfile counts events into a heatmap, lists recent projects and
   assert.equal(p.heatmap?.total, 3) // two today, one 100 days ago from another window
   assert.equal(p.repoKind, 'recent')
   assert.deepEqual(p.orgs, [{ name: 'team', avatarUrl: '' }])
+  assert.equal(p.events[1].detail, 'Fix CI')
   assert.deepEqual(
     p.events.map((e) => [e.kind, e.text, e.repo]),
     [
       ['push', 'Pushed to main', 'team/full'], // from the recent projects
-      ['pr', 'Opened mergerequest Fix CI', 'team/nostats'], // looked up by id
+      ['pr', 'Opened merge request', 'team/nostats'], // looked up by id
       ['other', 'Commented on', '']
     ]
   )

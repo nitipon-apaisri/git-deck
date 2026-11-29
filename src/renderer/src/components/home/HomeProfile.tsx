@@ -238,12 +238,26 @@ function ProfileBody({
                 {profile.events.map((e, i) => (
                   <li
                     key={i}
-                    className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-(--hover)"
+                    className="flex items-start gap-3 rounded-md px-3 py-2 hover:bg-(--hover)"
                   >
-                    <Icon name={EVENT_ICONS[e.kind]} size="sm" />
-                    <span className="min-w-0 flex-1 truncate">
-                      {e.text}
-                      {e.repo ? <span className="ml-2 text-muted-foreground">{e.repo}</span> : null}
+                    <span className="mt-0.5">
+                      <Icon name={EVENT_ICONS[e.kind]} size="sm" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex min-w-0 items-baseline gap-2">
+                        <span className="flex-none">{e.text}</span>
+                        {e.repo ? (
+                          <span className="min-w-0 truncate text-muted-foreground">{e.repo}</span>
+                        ) : null}
+                      </span>
+                      {e.detail ? (
+                        <span
+                          className="truncate text-[12px] leading-4 text-muted-foreground"
+                          title={e.detail}
+                        >
+                          {e.detail}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="flex-none text-[12px] leading-4 text-muted-foreground">
                       {ago(e.at)}

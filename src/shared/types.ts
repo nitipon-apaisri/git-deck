@@ -57,7 +57,8 @@ export interface ProfileInfo {
     webUrl: string
   }[]
   /** `repo` is the full name, or empty when the host did not say. */
-  events: { kind: EventKind; text: string; repo: string; at: string }[]
+  /** `detail` is a title or message to show under `text`, or empty. */
+  events: { kind: EventKind; text: string; detail: string; repo: string; at: string }[]
   /** GitHub only (GraphQL). Null when the host has no calendar or the call failed. */
   heatmap: {
     total: number

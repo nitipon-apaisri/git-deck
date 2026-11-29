@@ -73,7 +73,8 @@ const WINDOW_DAYS = 31
 export function glEventText(e: GlEvent): string {
   const verb = e.action_name.replace(/\b\w/, (c) => c.toUpperCase())
   if (e.push_data?.ref) return `${verb} ${e.push_data.ref}`
-  const target = [e.target_type?.toLowerCase(), e.target_title].filter(Boolean).join(' ')
+  // "MergeRequest" reads as "merge request".
+  const target = e.target_type?.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
   return target ? `${verb} ${target}` : verb
 }
 
@@ -295,6 +296,7 @@ export class GitLabProvider implements GitProvider {
       events: latest.map((e) => ({
         kind: glEventKind(e),
         text: glEventText(e),
+        detail: (!e.push_data?.ref && e.target_title) || '',
         repo: (e.project_id && names.get(e.project_id)) || '',
         at: e.created_at
       })),
