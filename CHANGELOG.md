@@ -2,6 +2,38 @@
 
 What changed in each GitDeck release, newest first. The app shows this file in Settings > About. `docs/RELEASING.md` says how an entry is added: one `## X.Y.Z` heading per release, with the sections Fixes, Contents and Known limits.
 
+## 0.3.0
+
+### Fixes
+
+- Graph rows now follow date order, and a branch pill with no CI status no longer shows an empty dot.
+- Removing an account keeps its projects and folder links. Accounts move to stable ids at startup, so removing and re-adding one restores them.
+- The GitLab heatmap now covers the whole year, and followers and following are hidden when the host sends none.
+- Menus no longer squash their rows or section headings.
+
+### Contents
+
+- Home profile: contributions heatmap with month labels and tooltips (GitLab counted from events), organizations with Show all, repository tiles, and recent activity with icons, the repository and the PR, issue or commit title. The last profile is cached and shown while a new one loads.
+- Notification bell with a saved inbox: repository, event icon and unread dot on each row, Mark all read, and Clear all with an Undo notice. An all-events switch and a bell in the repository header.
+- Git worktrees from a dialog and nested sidebar rows.
+- Branches dialog with bulk delete, push and fast-forward. The branch picker checks out on click and groups recent and remote-only branches.
+- Graph: GitKraken-style ref pills with a clickable +n card, double-click a badge to check out, and hide branches and tags.
+- Edit a connected account (label, token, self-signed option) with Test connection, and an integrations list with host filter chips, a Self-hosted badge and an Add account dialog.
+- Diff dialog with a side-by-side mode and a flatter layout.
+- Four themes (System, Light, Dark, Warm) with a separate accent colour for each.
+- Rebase shows a step counter, and git writes show one activity indicator. Button icons show git activity, and errors go to toasts.
+- Tags, Remotes and Unlink moved into a header overflow menu.
+
+### Known limits
+
+- Not notarised (no Apple Developer ID): macOS still asks to confirm the first launch.
+- The x64 build is cross-built on an arm64 runner and has not been run on an Intel Mac.
+- Not checked in a running window: the notification bell, the Home profile, Edit account and Test connection, the host filter chips, the themes, the branch picker and the Worktrees dialog.
+- Undo for Clear all is kept in memory and is lost when GitDeck quits.
+- Line staging checkboxes appear in the Unified diff view only. Split view stages whole hunks.
+- The GitLab heatmap is an estimate counted from events, in 31-day windows capped at 1000 events each.
+- Not run against github.com or gitlab.com, or on Windows or Linux.
+
 ## 0.2.0
 
 ### Fixes
