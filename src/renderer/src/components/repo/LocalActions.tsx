@@ -247,7 +247,9 @@ export function LocalActions({
         for (const b of recent) list.push(row(b, `recent:${b.name}`))
       }
       list.push({ kind: 'heading', id: 'h-local', label: 'Local' })
-      for (const b of locals) if (!b.current) list.push(row(b, `l:${b.name}`))
+      for (const b of locals) {
+        if (!b.current && !recent.includes(b)) list.push(row(b, `l:${b.name}`))
+      }
       // Only remote branches with no local twin: the rest are already above.
       const only = new Set(branches ? remoteOnly(branches) : [])
       for (const group of branches ? remoteGroups(branches) : []) {
