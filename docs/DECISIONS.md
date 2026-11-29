@@ -8,6 +8,24 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: README sync for the Integrations list, host filter and Add account dialog
+
+- **Question:** on `feat/integrations-redesign` (commit 0b0db43) Settings, Integrations lists only connected accounts, with host filter chips, a Self-hosted badge and an Add account dialog. Which README parts change?
+- **Options considered:** a Features table change; a sentence in the Accounts bullet (chosen); a Connecting an account change; a Known limits line.
+- **Decision and why:**
+  - Accounts bullet (More detail): one set of sentences on the list, the chips, the Self-hosted badge, the Add account dialog and the empty state. Read from `IntegrationsSection.tsx` on the branch.
+  - Chips show only when `chips.length > 2`, which means both GitHub and GitLab have an account. This is how "hidden when only one provider is connected" was read.
+  - Self-hosted badge uses `isCustomHost`, which is true when the base URL is not a preset's fixed base URL. The README says "a host other than github.com or gitlab.com", which matches that rule.
+  - Known limits: the "not checked in a running window" line now names the chips, the badge and the Add account dialog.
+  - Features table, Install and Progress: unchanged. Features already says "any number of accounts". `PLAN.md` has no open box and this is not a phase, so Progress stays at 46 of 46.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 89 sessions, 66 subagent runs, 585M total). `docs/token-usage.json` was updated by the script.
+- **Noted, not changed:** the Connecting an account section still says "Open **Accounts**, pick a host, paste a token ... then **Add account**". The form is now in a dialog behind the Add account button under Settings, Integrations. That section is outside the sections this sync may edit, so it was left as it is. A later sync can update it.
+- **Not verified:**
+  - No test or app run was made. `pnpm test` and `pnpm typecheck` were not run for this sync.
+  - The chips, the badge, the dialog and the empty state were not seen in a running window.
+  - The branch no longer shows an "Added <label>." message after a successful add. The README does not mention it, so nothing changed there.
+  - No commit was made. The changes are left in the working tree for the caller.
+
 ## 2026-11-29: Test connection in Edit account (Settings, Integrations)
 
 - **Question:** commit 5f80414 on `feat/update-token` adds a Test connection button to the Edit account panel. Which README wording changes, and what does the button promise?
