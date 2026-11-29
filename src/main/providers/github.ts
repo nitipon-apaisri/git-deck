@@ -65,25 +65,24 @@ const PROFILE_QUERY = `query {
   }
 }`
 
-/** One short line for a public event. */
+/** One short line for a public event. The repository is a separate field. */
 export function eventText(e: GhEvent): string {
-  const repo = e.repo?.name ?? ''
   const n = e.payload?.size
   switch (e.type) {
     case 'PushEvent':
-      return `Pushed ${n && n > 1 ? `${n} commits` : 'a commit'} to ${repo}`
+      return `Pushed ${n && n > 1 ? `${n} commits` : 'a commit'}`
     case 'PullRequestEvent':
-      return `${cap(e.payload?.action)} a pull request in ${repo}`
+      return `${cap(e.payload?.action)} a pull request`
     case 'IssuesEvent':
-      return `${cap(e.payload?.action)} an issue in ${repo}`
+      return `${cap(e.payload?.action)} an issue`
     case 'WatchEvent':
-      return `Starred ${repo}`
+      return 'Starred'
     case 'CreateEvent':
-      return `Created a ${e.payload?.ref_type ?? 'ref'} in ${repo}`
+      return `Created a ${e.payload?.ref_type ?? 'ref'}`
     case 'ForkEvent':
-      return `Forked ${repo}`
+      return 'Forked'
     default:
-      return `${e.type.replace(/Event$/, '')} in ${repo}`
+      return e.type.replace(/Event$/, '')
   }
 }
 
@@ -280,7 +279,7 @@ export class GitHubProvider implements GitProvider {
             })),
       events: (ok(events, null) ?? [])
         .slice(0, 10)
-        .map((e) => ({ text: eventText(e), at: e.created_at })),
+        .map((e) => ({ text: eventText(e), repo: e.repo?.name ?? '', at: e.created_at })),
       heatmap: weeks
         ? {
             source: 'calendar' as const,

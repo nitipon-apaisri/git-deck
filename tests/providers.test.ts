@@ -198,11 +198,17 @@ function gitlab(url: URL, send: Send): void {
         new Date(Date.now() + offset * 86_400_000).toISOString()
       if (before === at(1).slice(0, 10))
         return send(200, [
-          { action_name: 'pushed to', created_at: at(0), push_data: { ref: 'main' } },
+          {
+            action_name: 'pushed to',
+            project_id: 10,
+            created_at: at(0),
+            push_data: { ref: 'main' }
+          },
           {
             action_name: 'opened',
             target_type: 'MergeRequest',
             target_title: 'Fix CI',
+            project_id: 11,
             created_at: at(0)
           }
         ])
@@ -526,8 +532,11 @@ test('GitHub: getProfile reads pins and the contribution calendar through GraphQ
     ]
   })
   assert.deepEqual(
-    p.events.map((e) => e.text),
-    ['Pushed 3 commits to octo/hello', 'Starred acme/kit']
+    p.events.map((e) => [e.text, e.repo]),
+    [
+      ['Pushed 3 commits', 'octo/hello'],
+      ['Starred', 'acme/kit']
+    ]
   )
 })
 
@@ -554,8 +563,12 @@ test('GitLab: getProfile counts events into a heatmap, lists recent projects and
   assert.equal(p.repoKind, 'recent')
   assert.deepEqual(p.orgs, [{ name: 'team', avatarUrl: '' }])
   assert.deepEqual(
-    p.events.map((e) => e.text),
-    ['Pushed to main', 'Opened mergerequest Fix CI', 'Commented on']
+    p.events.map((e) => [e.text, e.repo]),
+    [
+      ['Pushed to main', 'team/full'], // from the recent projects
+      ['Opened mergerequest Fix CI', 'team/nostats'], // looked up by id
+      ['Commented on', '']
+    ]
   )
 })
 
