@@ -8,6 +8,22 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: Test connection in Edit account (Settings, Integrations)
+
+- **Question:** commit 5f80414 on `feat/update-token` adds a Test connection button to the Edit account panel. Which README wording changes, and what does the button promise?
+- **Options considered:** a new Features or Connecting line; a sentence in the Accounts bullet (chosen); leave the Accounts wording as it is.
+- **Decision and why:**
+  - Accounts bullet: one sentence on Test connection. It checks the host with the typed token, or the saved token when the field is empty, and the self-signed setting. It shows "Connected as" and the username, refuses another user's token and saves nothing. Read from `testEdit` and `verifyEdit` in `src/main/service.ts`, and from `IntegrationsSection.tsx`.
+  - Known limits: the "not checked in a running window" line now names the Test connection button too.
+  - Connecting an account section, Features table and Progress: unchanged, as in the entry above.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 88 sessions, 65 subagent runs, 583M total). The block is pasted as printed, so its table is in the script's style, not Prettier's.
+- **Noted, not changed:** the Accounts bullet says "Save checks the host ... first". In `updateAccount` the host is checked only when a new token is typed or the self-signed setting changes. A label-only save does not call the host. The sentence is left as it was, because the rule is not changed here; a later edit can say "when the token or setting changes".
+- **Not verified:**
+  - No test or app run was made. `tests/service.test.ts` (74 added lines on the branch) was not run.
+  - The panel, the button and the "with the saved token" wording were not seen in a running window.
+  - The "Connected as" text is read from the code only.
+  - No commit was made. The changes are left in the working tree for the caller.
+
 ## 2026-11-29: README sync for Edit account (Settings, Integrations)
 
 - **Question:** commit 5c9e8d6 on `feat/update-token` turns "Update token" into "Edit account". Each connected account has a pencil button that opens an inline panel with Label, an optional New token with a Create token button, and the self-signed certificate option (self-hosted only). Save checks the host first. Which README wording changes?
