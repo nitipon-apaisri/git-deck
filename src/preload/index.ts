@@ -176,6 +176,8 @@ const api: Api = {
     list: () => call(IPC.inboxList),
     markRead: (id) => call(IPC.inboxMarkRead, id),
     markAllRead: () => call(IPC.inboxMarkAllRead),
+    clear: () => call(IPC.inboxClear),
+    undoClear: () => call(IPC.inboxUndoClear),
     onChanged: (cb) => {
       const listener = (): void => cb()
       ipcRenderer.on(IPC.inboxChanged, listener)

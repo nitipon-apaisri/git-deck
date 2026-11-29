@@ -1,7 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { InboxItem } from '@shared/inbox'
 import { timeAgo } from '../lib/format'
-import { Icon, Menu, type MenuEntry } from './ui'
+import { usePushToast } from '../state/toasts'
+import { Icon, Menu, type IconName, type MenuEntry } from './ui'
+
+/** The row icon per event; items saved before `kind` existed show the repo glyph. */
+const KIND_ICON: Record<NonNullable<InboxItem['kind']> | 'none', IconName> = {
+  created: 'plus',
+  merged: 'check',
+  closed: 'x',
+  review: 'eye',
+  checksFailed: 'alert',
+  stopped: 'lock',
+  none: 'repo'
+}
+
+/** "host · owner/repo" -> "owner/repo": the host is the same on most rows. */
+const repoOf = (title: string): string => title.split(' · ').slice(1).join(' · ') || title
 
 interface NotificationBellProps {
   /** Opens the repository's PR/MR tab, as clicking an OS notification does. */
@@ -22,7 +37,22 @@ export function NotificationBell({ onOpen }: NotificationBellProps) {
     return window.api.inbox.onChanged(refresh)
   }, [refresh])
 
+  const push = usePushToast()
   const unread = items.filter((i) => !i.read).length
+
+  function clearAll(): void {
+    window.api.inbox
+      .clear()
+      .then((n) =>
+        push({
+          repo: '',
+          action: `Cleared ${n} notification${n === 1 ? '' : 's'}`,
+          message: '',
+          undo: () => void window.api.inbox.undoClear().catch(() => {})
+        })
+      )
+      .catch(() => {})
+  }
 
   function open(): void {
     const rect = button.current?.getBoundingClientRect()
@@ -31,26 +61,70 @@ export function NotificationBell({ onOpen }: NotificationBellProps) {
   }
 
   const entries: MenuEntry[] = [
-    {
-      kind: 'item',
-      id: 'mark-all',
-      label: 'Mark all read',
-      disabled: unread === 0,
-      onSelect: () => void window.api.inbox.markAllRead().catch(() => {})
-    },
-    { kind: 'separator', id: 'sep' },
     ...(items.length === 0
-      ? [{ kind: 'heading', id: 'empty', label: 'No notifications yet' } satisfies MenuEntry]
-      : items.map((i): MenuEntry => ({
-          kind: 'item',
-          id: i.id,
-          label: `${i.read ? '' : '● '}${i.title}: ${i.body}`,
-          trailing: timeAgo(i.at, at?.now ?? i.at),
-          onSelect: () => {
-            void window.api.inbox.markRead(i.id).catch(() => {})
-            onOpen({ repoKey: i.repoKey, projectId: i.projectId })
-          }
-        })))
+      ? [
+          { kind: 'heading', id: 'title', label: 'Notifications' } satisfies MenuEntry,
+          {
+            kind: 'item',
+            id: 'empty',
+            label: "You're all caught up",
+            detail: 'Events from your projects show up here.',
+            leading: <Icon name="bell" size="sm" />,
+            disabled: true,
+            onSelect: () => {}
+          } satisfies MenuEntry
+        ]
+      : [
+          {
+            kind: 'row',
+            id: 'actions',
+            label: unread > 0 ? `Notifications · ${unread} unread` : 'Notifications',
+            items: [
+              {
+                kind: 'item',
+                id: 'mark-all',
+                label: 'Mark all read',
+                iconOnly: true,
+                leading: <Icon name="check" size="sm" />,
+                disabled: unread === 0,
+                onSelect: () => void window.api.inbox.markAllRead().catch(() => {})
+              },
+              {
+                kind: 'item',
+                id: 'clear',
+                label: 'Clear all',
+                leading: <Icon name="trash" size="sm" />,
+                danger: true,
+                iconOnly: true,
+                onSelect: clearAll
+              }
+            ]
+          } satisfies MenuEntry,
+          { kind: 'separator', id: 'sep' } satisfies MenuEntry,
+          ...items.map((i): MenuEntry => ({
+            kind: 'item',
+            id: i.id,
+            label: repoOf(i.title),
+            detail: i.body,
+            muted: i.read,
+            leading: (
+              <span className="relative flex-none">
+                <Icon name={KIND_ICON[i.kind ?? 'none']} size="sm" />
+                {i.read ? null : (
+                  <span
+                    aria-label="Unread"
+                    className="absolute -top-1 -left-1 size-1.5 rounded-full bg-(--accent)"
+                  />
+                )}
+              </span>
+            ),
+            trailing: timeAgo(i.at, at?.now ?? i.at),
+            onSelect: () => {
+              void window.api.inbox.markRead(i.id).catch(() => {})
+              onOpen({ repoKey: i.repoKey, projectId: i.projectId })
+            }
+          }))
+        ])
   ]
 
   return (

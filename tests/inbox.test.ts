@@ -5,6 +5,7 @@ import {
   appendItem,
   markAllItemsRead,
   markItemRead,
+  restoreItems,
   type InboxItem
 } from '../src/shared/inbox'
 import { Store } from '../src/main/store'
@@ -59,4 +60,12 @@ test('the inbox survives a reload, and a corrupt file starts empty', async () =>
   const c = new Store(bad, crypto)
   await c.load()
   assert.deepEqual(c.inboxList(), [])
+})
+
+test('restoreItems merges cleared items back, newest first', () => {
+  const merged = restoreItems([item(5)], [item(9), item(1)])
+  assert.deepEqual(
+    merged.map((i) => i.at),
+    [9, 5, 1]
+  )
 })

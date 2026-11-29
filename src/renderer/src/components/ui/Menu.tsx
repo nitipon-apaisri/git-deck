@@ -29,10 +29,24 @@ export type MenuEntry =
       /** Several toggles in a row: the menu stays open after this one. */
       keepOpen?: boolean
       danger?: boolean
+      /** A second line under the label, up to two lines. */
+      detail?: string
+      /** Quieter text, for something already seen. */
+      muted?: boolean
+      /** Shows only the `leading` glyph; the label stays for screen readers and the tooltip. */
+      iconOnly?: boolean
       disabled?: boolean
       onSelect: () => void
     }
   | { kind: 'separator'; id: string }
+  /** Items side by side on one line, such as a pair of actions. Not narrowed by the filter box. */
+  | {
+      kind: 'row'
+      id: string
+      /** Quiet text at the start of the line, like a heading, with the items after it. */
+      label?: string
+      items: readonly Extract<MenuEntry, { kind: 'item' }>[]
+    }
   | { kind: 'heading'; id: string; label: string }
   | {
       /** An item that opens a nested menu on hover, Right arrow or Enter. */
@@ -77,6 +91,10 @@ function filterEntries(entries: readonly MenuEntry[], query: string): readonly M
       heading = entry
       continue
     }
+    if (entry.kind === 'row') {
+      out.push(entry)
+      continue
+    }
     let kept: MenuEntry = entry
     if (!entry.label.toLowerCase().includes(needle)) {
       // A submenu whose own label misses stays if something inside matches, narrowed to that.
@@ -93,7 +111,7 @@ function filterEntries(entries: readonly MenuEntry[], query: string): readonly M
 }
 
 const itemClass =
-  'flex min-h-7.5 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) data-[highlighted]:bg-accent data-[disabled]:cursor-default data-[disabled]:text-muted-foreground data-[disabled]:data-[highlighted]:bg-transparent'
+  'flex min-h-7.5 shrink-0 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) data-[highlighted]:bg-accent data-[disabled]:cursor-default data-[disabled]:text-muted-foreground data-[disabled]:data-[highlighted]:bg-transparent'
 
 const subContentClass =
   'animate-in fade-in-0 z-50 flex max-h-(--radix-dropdown-menu-content-available-height) min-w-50 max-w-95 origin-(--radix-dropdown-menu-content-transform-origin) flex-col overflow-y-auto rounded-lg bg-popover p-1.5 text-[13px] text-popover-foreground shadow-(--shadow-menu) duration-(--motion-fast) ease-(--ease-out)'
@@ -204,6 +222,18 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
       )
     }
     if (entry.kind === 'submenu') return <SubEntry key={entry.id} entry={entry} close={close} />
+    if (entry.kind === 'row') {
+      return (
+        <div key={entry.id} className="flex shrink-0 gap-1 [&>*:not([data-icon-only])]:flex-1">
+          {entry.label ? (
+            <span className="min-w-0 flex-1 self-center truncate px-2.5 text-[12px] text-muted-foreground">
+              {entry.label}
+            </span>
+          ) : null}
+          {renderEntries(entry.items, close)}
+        </div>
+      )
+    }
     if (entry.kind === 'heading') {
       return (
         <DropdownMenu.Label
@@ -218,7 +248,16 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
     const itemContent = (
       <>
         {entry.leading}
-        <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+        {entry.detail ? (
+          <span className="flex min-w-0 flex-1 flex-col py-1.5">
+            <span className="truncate">{entry.label}</span>
+            <span className="line-clamp-2 text-[12px] text-muted-foreground">{entry.detail}</span>
+          </span>
+        ) : (
+          <span className={entry.iconOnly ? 'sr-only' : 'min-w-0 flex-1 truncate'}>
+            {entry.label}
+          </span>
+        )}
         {entry.trailing ? (
           <span className="flex-none text-[12px] text-muted-foreground">{entry.trailing}</span>
         ) : null}
@@ -228,7 +267,12 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
       if (entry.keepOpen) event.preventDefault()
       entry.onSelect()
     }
-    const className = cn(itemClass, entry.danger && 'text-destructive')
+    const className = cn(
+      itemClass,
+      entry.danger && 'text-destructive',
+      entry.muted && 'text-muted-foreground',
+      entry.iconOnly && 'px-2'
+    )
     if (entry.checked === undefined) {
       return (
         <DropdownMenu.Item
@@ -236,6 +280,7 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
           disabled={entry.disabled}
           title={entry.label}
           className={className}
+          data-icon-only={entry.iconOnly ? '' : undefined}
           onSelect={onSelect}
         >
           {itemContent}

@@ -317,6 +317,10 @@ export interface Api {
     list(): Promise<InboxItem[]>
     markRead(id: string): Promise<void>
     markAllRead(): Promise<void>
+    /** Deletes every notification from the inbox. */
+    clear(): Promise<number>
+    /** Brings back what the last `clear` removed. A no-op when there is nothing to bring back. */
+    undoClear(): Promise<void>
     /** The inbox changed (a notice arrived or was read): fetch the list again. */
     onChanged(cb: () => void): () => void
   }
@@ -449,6 +453,8 @@ export const IPC = {
   inboxList: 'inbox:list',
   inboxMarkRead: 'inbox:markRead',
   inboxMarkAllRead: 'inbox:markAllRead',
+  inboxClear: 'inbox:clear',
+  inboxUndoClear: 'inbox:undoClear',
   projectsList: 'projects:list',
   projectsCreate: 'projects:create',
   projectsUpdate: 'projects:update',

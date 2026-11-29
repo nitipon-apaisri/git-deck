@@ -8,6 +8,26 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: README sync for the notification bell (feat/clear-notifications)
+
+- **Question:** the bell now has a heading row with "Notifications · N unread", icon-only Mark all read and Clear all, and a 6-second Undo notice after Clear all. Rows show the repo, two lines of event text, an event icon (older items show a repo icon), an unread dot and muted read rows. The empty state says "You're all caught up". Which README parts change, and what is unchecked?
+- **Options considered:** a Features table change; a More detail change to the Notifications bullet (chosen); a Known limits line (chosen); a Progress change; a CHANGELOG entry.
+- **Decision and why:**
+  - Features table: unchanged. The Extras row already says "PR/MR notifications", and the bell shows those events.
+  - More detail: the bell sentences were added to the Notifications bullet, which already covers the events. They give the row content, the icons, the muted read rows, the icon buttons, Clear all with its Undo notice, and the empty text. Undo is described as in memory and lost on quit, as the caller said. The 100 cap comes from `INBOX_CAP` in `shared/inbox.ts`.
+  - Undo brings back only the last Clear all. This is read from `lastCleared` in `service.ts`, a single slot, and it is in the README because it is what a user sees.
+  - Known limits: one line for the bell not checked in a running window, and the Undo-on-quit limit.
+  - Install: unchanged. Progress: unchanged at 46 of 46. PLAN.md has no open box (Phase 35 "Notification bell" is already ticked) and this is a follow-up on the branch, not a phase.
+  - Token-use table: not touched, as the caller asked, and `pnpm usage` was not run. `docs/token-usage.json` is unchanged.
+  - CHANGELOG.md: not edited. Its top entry is 0.2.0 and has no entry for this branch.
+- **Not verified:**
+  - No test, typecheck, lint or app run was made for this sync. `tests/inbox.test.ts` and `tests/service.test.ts` were not run.
+  - The bell row layout, Clear all, the Undo notice and the empty state were not checked in a running window.
+  - Whether the inbox is stored on disk is not stated in the README. It was not read from `store.ts` for this sync.
+  - Whether the Undo notice can be used after it leaves the screen: the code keeps `lastCleared` until the next Clear all or Undo, but no UI path calls Undo later. Not run.
+  - Whether `kind` covers every event: `notifyPoller` sets it from the event, and older items have none. Not run against a live host.
+  - The commit for this sync was not written here. The changes are left unstaged for the caller.
+
 ## 2026-11-29: README sync for the cached Home profile (feat/profile-cache)
 
 - **Question:** the Home profile now shows the last saved profile while the fresh one loads, with a spinner after the name. A failed refresh keeps the saved profile and shows the Retry banner. Removing an account clears its saved profile. Which README parts change?

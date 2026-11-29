@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, type ReactNode } from 'reac
 import { createPortal } from 'react-dom'
 import { toastsReducer, type Toast } from '../lib/toasts'
 import { ToastContext, type PushToast } from '../state/toasts'
-import { CopyButton, Icon, IconButton } from './ui'
+import { Button, CopyButton, Icon, IconButton } from './ui'
 
 /** Holds the toasts for the whole window, so a failure in either Split View pane shows. */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -46,7 +46,35 @@ function ToastHost({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: num
   )
 }
 
+/** How long an Undo notice stays. */
+const UNDO_MS = 6000
+
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
+  const undo = toast.undo
+  useEffect(() => {
+    if (!undo) return
+    const timer = window.setTimeout(onDismiss, UNDO_MS)
+    return () => window.clearTimeout(timer)
+  }, [undo, onDismiss])
+  if (undo) {
+    return (
+      <div
+        role="status"
+        className="relative flex animate-banner-in items-center gap-2 rounded-lg bg-card px-3 py-2.5 text-foreground shadow-(--shadow-menu) motion-reduce:animate-none"
+      >
+        <span className="min-w-0 flex-1">{toast.action}</span>
+        <Button
+          onClick={() => {
+            undo()
+            onDismiss()
+          }}
+        >
+          Undo
+        </Button>
+        <IconButton label="Dismiss" icon="x" onClick={onDismiss} />
+      </div>
+    )
+  }
   return (
     <div
       role="alert"

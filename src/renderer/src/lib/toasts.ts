@@ -7,6 +7,8 @@ export interface Toast {
   action: string
   /** What git or the host said. */
   message: string
+  /** Makes this a plain notice with an Undo button that goes away by itself, not an error. */
+  undo?: () => void
 }
 
 export type ToastAction = { type: 'add'; toast: Toast } | { type: 'dismiss'; id: number }

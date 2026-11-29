@@ -59,7 +59,8 @@ import type { Store } from './store'
 import { checkForUpdate, fetchReleaseNotes } from './updateCheck'
 import { createPoller } from './notifyPoller'
 import { ALL_NOTIFY_EVENTS, noticeBody } from '../shared/notify'
-import { appendItem, markAllItemsRead, markItemRead } from '../shared/inbox'
+import { appendItem, markAllItemsRead, markItemRead, restoreItems } from '../shared/inbox'
+import type { InboxItem } from '../shared/inbox'
 import { allowHostTemporarily, setInsecureHosts } from './tls'
 import { isHttp } from './urls'
 
@@ -609,6 +610,9 @@ export function createService(deps: ServiceDeps): {
     }
   }
 
+  /** The inbox as it was before the last Clear all, kept in memory for Undo. */
+  let lastCleared: InboxItem[] | null = null
+
   // PR/MR notifications: polled in main, only for projects that turned events on.
   const poller = createPoller({
     // Off in Settings: nothing is watched, and turning it on starts from a fresh baseline.
@@ -633,7 +637,8 @@ export function createService(deps: ServiceDeps): {
             repoKey,
             projectId,
             at: Date.now(),
-            read: false
+            read: false,
+            kind
           })
         )
         .then(() => deps.emitInboxChanged?.())
@@ -1846,6 +1851,20 @@ export function createService(deps: ServiceDeps): {
       }),
       markAllRead: guard(async () => {
         await store.inboxUpdate(markAllItemsRead)
+        deps.emitInboxChanged?.()
+      }),
+      clear: guard(async () => {
+        const before = store.inboxList()
+        if (before.length > 0) lastCleared = before
+        await store.inboxUpdate(() => [])
+        deps.emitInboxChanged?.()
+        return before.length
+      }),
+      undoClear: guard(async () => {
+        const back = lastCleared
+        lastCleared = null
+        if (!back) return
+        await store.inboxUpdate((items) => restoreItems(items, back))
         deps.emitInboxChanged?.()
       }),
       onChanged: () => () => {}
