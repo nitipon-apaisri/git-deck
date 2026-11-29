@@ -12,12 +12,7 @@ import {
   toggleLine,
   type LineSelection
 } from '../../lib/lineSelection'
-import {
-  DIFF_LINE_LIMIT,
-  diffTotalsText,
-  limitHunks,
-  visibleLineCount
-} from '../../lib/changesView'
+import { DIFF_LINE_LIMIT, limitHunks, visibleLineCount } from '../../lib/changesView'
 import type { DiffState } from '../../state/changesData'
 import { Button, ErrorBanner, Icon, IconButton, Menu, Skeleton, type MenuEntry } from '../ui'
 
@@ -147,58 +142,79 @@ export function DiffView({
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={`Changes in ${path}`}>
-      <div className="border-border flex flex-none items-center gap-2 border-b px-4 py-2.5">
+      <div className="border-border flex flex-none items-center gap-3 border-b px-4 py-2.5">
         <h3 className="hash m-0 min-w-0 truncate text-[13px] font-semibold" title={path}>
           {path}
         </h3>
         {subtitle ? (
           <span className="flex-none font-mono text-[12px] text-muted-foreground">{subtitle}</span>
         ) : null}
-        <span className="flex-1" />
         {diff && !diff.binary && !diff.tooLarge ? (
-          <span className="flex-none font-mono text-[12px] text-muted-foreground">
-            {diffTotalsText(diff.additions, diff.deletions)}
+          <span className="flex flex-none gap-1.5 font-mono text-[12px]">
+            <span className="text-(--success-text)">+{diff.additions.toLocaleString('en-GB')}</span>
+            <span className="text-(--danger-text)">−{diff.deletions.toLocaleString('en-GB')}</span>
           </span>
         ) : null}
+        <span className="flex-1" />
         {diff && diff.hunks.length > 0 ? (
           <span
-            className="flex flex-none items-center gap-0.5"
+            className="flex flex-none gap-0.5 rounded-md bg-secondary p-0.5"
             role="group"
             aria-label="Diff layout"
           >
-            <Button variant="ghost" aria-pressed={!split} onClick={() => setSplit(false)}>
-              Unified
-            </Button>
-            <Button variant="ghost" aria-pressed={split} onClick={() => setSplit(true)}>
-              Split
-            </Button>
+            {(
+              [
+                [false, 'layers', 'Unified'],
+                [true, 'columns', 'Split']
+              ] as const
+            ).map(([on, icon, label]) => (
+              <Button
+                key={label}
+                icon={icon}
+                aria-pressed={split === on}
+                className={cn(
+                  'h-7 px-2.5',
+                  split === on ? 'bg-(--selection) text-foreground' : 'text-muted-foreground'
+                )}
+                onClick={() => setSplit(on)}
+              >
+                {label}
+              </Button>
+            ))}
           </span>
         ) : null}
         {nav && nav.total > 1 ? (
-          <span className="flex flex-none items-center gap-0.5">
+          <span className="flex flex-none items-center rounded-md border border-border">
             <IconButton
               label="Previous file"
               icon="arrow-up"
+              className="size-7"
               disabled={!nav.onPrev}
               onClick={nav.onPrev}
             />
-            <span className="font-mono text-[12px] text-muted-foreground">
+            <span className="px-1 font-mono text-[12px] text-muted-foreground">
               {nav.index + 1} / {nav.total}
             </span>
             <IconButton
               label="Next file"
               icon="arrow-down"
+              className="size-7"
               disabled={!nav.onNext}
               onClick={nav.onNext}
             />
           </span>
         ) : null}
         {onHistory ? (
-          <Button variant="ghost" onClick={onHistory}>
+          <Button variant="ghost" icon="history" onClick={onHistory}>
             History
           </Button>
         ) : null}
-        {onClose ? <IconButton label="Close diff" icon="x" onClick={onClose} /> : null}
+        {onClose ? (
+          <>
+            <span className="h-5 w-px flex-none bg-border" aria-hidden />
+            <IconButton label="Close diff" icon="x" onClick={onClose} />
+          </>
+        ) : null}
       </div>
 
       <div className="flex flex-none flex-col gap-2 empty:hidden [&:not(:empty)]:p-4">
