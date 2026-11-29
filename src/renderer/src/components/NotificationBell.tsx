@@ -49,6 +49,7 @@ export function NotificationBell({ onOpen }: NotificationBellProps) {
           label: 'Clear all',
           leading: <Icon name="trash" size="sm" />,
           danger: true,
+          iconOnly: true,
           disabled: items.length === 0,
           onSelect: () => void window.api.inbox.clear().catch(() => {})
         }
