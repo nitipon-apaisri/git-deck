@@ -8,6 +8,23 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: README sync for Update token (Settings, Integrations)
+
+- **Question:** branch `feat/update-token` (commit 625a75c) adds an "Update token" button per connected account. Main checks the new token, requires the same username, stores it under the same account id and restarts the PR/MR poller. What is the username rule, and which README parts change?
+- **Options considered:** a case-sensitive username match; a case-insensitive match (chosen); allow a token for another user and re-key the account; no README change, since it is a small settings action.
+- **Decision and why:**
+  - Username match is case-insensitive, the same as the account id, which hashes the lowercase username (see the 2026-11-29 entry on stable ids). A token for another username is refused with "Add it as a new account instead". The account id does not change, so projects and folder links stay.
+  - Features, More detail, Accounts bullet: one sentence on Update token and the same-username rule. The Features table is unchanged, since this is a small settings action and not a new area.
+  - Known limits: a line that the button was not checked in a running window, and that a changed username on the host is not fixed by Update token (it refuses another username). The existing username line stays.
+  - Install, Progress and the Connecting an account section: unchanged. PLAN.md has no unticked boxes (checked with grep for `[ ]`), this branch is not a phase, and the Connecting section is not in the sections this sync covers. It still says "paste a token" only, so it does not mention Update token. A later sync can add that line if wanted.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 88 sessions, 63 subagent runs, 579M total). `docs/token-usage.json` was updated by the script.
+- **Not verified:**
+  - No test or app run was made for this sync. The branch's `tests/service.test.ts` change (26 lines) was not read or run here. The same-username rule and the poller restart are read from `updateAccountToken` in `src/main/service.ts` only.
+  - The button in Settings, Integrations was not seen in a running window.
+  - Whether the case-insensitive match is what the user wants was not confirmed. It follows the id rule, and the code does it.
+  - The secure-storage check runs after the host check, so a refused token on an unavailable keychain is reported as a host error first. Not checked in the app.
+  - The commit trailer for this sync was not written here (see the report). The sync is left uncommitted for the caller.
+
 ## 2026-11-29: README sync for stable account ids and keeping projects on removal
 
 - **Question:** branch `fix/keep-projects-on-account-remove` (commits f3b796b, cfc247c, d13a8d0) stops removing an account's projects and folder links when it is removed. New accounts get a stable id (`src/main/accountId.ts`: hash of type, base URL and lowercase username). `Store.migrateAccountIds()` moves existing accounts to that id at startup. Which README parts change?
