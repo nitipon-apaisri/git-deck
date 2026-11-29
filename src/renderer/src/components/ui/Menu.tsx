@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -99,11 +101,24 @@ type SubmenuEntry = Extract<MenuEntry, { kind: 'submenu' }>
 /** How long the pointer rests on a row's `⋯` before its actions open. */
 const MORE_DELAY_MS = 300
 
+/** Which choosable row has its actions open: one at a time, so popovers never stack. */
+const OpenRow = createContext<{ id: string | null; set: (id: string | null) => void }>({
+  id: null,
+  set: () => {}
+})
+
 function SubEntry({ entry, close }: { entry: SubmenuEntry; close: () => void }) {
-  const [open, setOpen] = useState(false)
+  const row = useContext(OpenRow)
+  const [own, setOwn] = useState(false)
+  const choose = entry.onSelect
+  const open = choose ? row.id === entry.id : own
+  const setOpen = (next: boolean): void => {
+    if (!choose) return setOwn(next)
+    if (next) row.set(entry.id)
+    else if (row.id === entry.id) row.set(null)
+  }
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
-  const choose = entry.onSelect
   return (
     <DropdownMenu.Sub open={open} onOpenChange={setOpen}>
       <DropdownMenu.SubTrigger
@@ -112,7 +127,9 @@ function SubEntry({ entry, close }: { entry: SubmenuEntry; close: () => void }) 
         // Radix skips its own open-on-hover, open-on-click and open-on-Enter once the event is
         // prevented: a choosable row opens its actions from the `⋯` or the Right arrow only.
         onPointerMove={(event) => {
-          if (choose) event.preventDefault()
+          if (!choose) return
+          event.preventDefault()
+          if (row.id && row.id !== entry.id) row.set(null)
         }}
         onClick={(event) => {
           if (!choose) return
@@ -135,10 +152,10 @@ function SubEntry({ entry, close }: { entry: SubmenuEntry; close: () => void }) 
         {choose ? (
           <span
             aria-hidden="true"
-            className="-mr-1 flex-none rounded p-0.5 text-muted-foreground opacity-0 hover:text-foreground group-data-[highlighted]:opacity-100 group-data-[state=open]:opacity-100"
+            className="-mr-1 flex-none rounded p-0.5 text-muted-foreground hover:text-foreground"
             onPointerEnter={() => {
               window.clearTimeout(timer.current)
-              timer.current = window.setTimeout(() => setOpen(true), MORE_DELAY_MS)
+              timer.current = window.setTimeout(() => row.set(entry.id), MORE_DELAY_MS)
             }}
             onPointerLeave={() => window.clearTimeout(timer.current)}
           >
@@ -243,6 +260,7 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
  */
 export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose }: MenuProps) {
   const [query, setQuery] = useState('')
+  const [openRow, setOpenRow] = useState<string | null>(null)
   // The input stays instant; the list catches up when React is idle.
   const deferredQuery = useDeferredValue(query)
   const shown = useMemo(
@@ -340,7 +358,9 @@ export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose
               />
             </div>
           ) : null}
-          {renderEntries(shown, onClose)}
+          <OpenRow.Provider value={{ id: openRow, set: setOpenRow }}>
+            {renderEntries(shown, onClose)}
+          </OpenRow.Provider>
           {searchable && shown.length === 0 ? (
             <p className="px-2.5 py-1.5 text-[12px] text-muted-foreground">No match</p>
           ) : null}
