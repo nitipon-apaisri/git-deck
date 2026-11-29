@@ -233,6 +233,7 @@ export function LocalActions({
           </span>
         ),
         trailing: trackingText(b) || undefined,
+        current: b.current,
         onSelect: b.current ? () => {} : () => actions.checkout({ kind: 'branch', name: b.name }),
         entries: refEntries({ kind: 'branch', name: b.name, current: b.current })
       })

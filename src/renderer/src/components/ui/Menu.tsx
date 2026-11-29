@@ -45,6 +45,8 @@ export type MenuEntry =
       disabled?: boolean
       /** A click or Enter on the row runs this and closes the menu; the entries then open from a hover `⋯` or the Right arrow. */
       onSelect?: () => void
+      /** The row names the branch or item now in use, for screen readers. */
+      current?: boolean
       entries: readonly MenuEntry[]
     }
 
@@ -124,6 +126,8 @@ function SubEntry({ entry, close }: { entry: SubmenuEntry; close: () => void }) 
       <DropdownMenu.SubTrigger
         disabled={entry.disabled}
         className={cn(itemClass, 'group')}
+        aria-current={entry.current || undefined}
+        aria-keyshortcuts={choose ? 'ArrowRight' : undefined}
         // Radix skips its own open-on-hover, open-on-click and open-on-Enter once the event is
         // prevented: a choosable row opens its actions from the `⋯` or the Right arrow only.
         onPointerMove={(event) => {
@@ -152,12 +156,19 @@ function SubEntry({ entry, close }: { entry: SubmenuEntry; close: () => void }) 
         {choose ? (
           <span
             aria-hidden="true"
-            className="-mr-1 flex-none rounded p-0.5 text-muted-foreground hover:text-foreground"
+            className="-mr-1.5 flex-none rounded p-1.5 text-muted-foreground hover:text-foreground group-data-[highlighted]:text-foreground"
             onPointerEnter={() => {
               window.clearTimeout(timer.current)
               timer.current = window.setTimeout(() => row.set(entry.id), MORE_DELAY_MS)
             }}
             onPointerLeave={() => window.clearTimeout(timer.current)}
+            // A click on the `⋯` opens the actions at once; it must not check the row out.
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              window.clearTimeout(timer.current)
+              row.set(entry.id)
+            }}
           >
             <Icon name="more" size="sm" />
           </span>
