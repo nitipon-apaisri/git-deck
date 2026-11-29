@@ -35,7 +35,8 @@ const api: Api = {
     list: () => call(IPC.accountsList),
     test: (input) => call(IPC.accountsTest, input),
     add: (input) => call(IPC.accountsAdd, input),
-    remove: (id) => call(IPC.accountsRemove, id)
+    remove: (id) => call(IPC.accountsRemove, id),
+    updateToken: (id, token) => call(IPC.accountsUpdateToken, id, token)
   },
   repos: {
     cached: (accountId) => call(IPC.reposCached, accountId),

@@ -72,6 +72,8 @@ export function IntegrationsSection({
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
+  const [tokenEdit, setTokenEdit] = useState<{ id: string; value: string } | null>(null)
+  const [tokenStatus, setTokenStatus] = useState<Status>({ kind: 'idle' })
 
   const preset = presetOf(presetId)
   const baseUrl = preset.fixedBaseUrl ?? tryNormalize(preset.type, baseUrlInput)
@@ -147,6 +149,18 @@ export function IntegrationsSection({
     }
   }
 
+  async function saveToken(account: Account): Promise<void> {
+    if (!tokenEdit) return
+    setTokenStatus({ kind: 'busy', text: 'Checking the token' })
+    try {
+      await window.api.accounts.updateToken(account.id, tokenEdit.value)
+      setTokenEdit(null)
+      setTokenStatus({ kind: 'ok', text: <>Token updated for {account.label}.</> })
+    } catch (err) {
+      setTokenStatus({ kind: 'error', text: errorMessage(err) })
+    }
+  }
+
   const edit =
     <T,>(setter: (value: T) => void) =>
     (value: T): void => {
@@ -197,15 +211,46 @@ export function IntegrationsSection({
                       <Button onClick={() => void remove(account)}>Remove account</Button>
                     </span>
                   ) : (
-                    <IconButton
-                      label={`Remove ${account.label}`}
-                      icon="trash"
-                      onClick={() => {
-                        setRemoveError(null)
-                        setConfirmRemove(account.id)
-                      }}
-                    />
+                    <>
+                      <IconButton
+                        label={`Update token for ${account.label}`}
+                        icon="key"
+                        onClick={() => {
+                          setTokenStatus({ kind: 'idle' })
+                          setTokenEdit({ id: account.id, value: '' })
+                        }}
+                      />
+                      <IconButton
+                        label={`Remove ${account.label}`}
+                        icon="trash"
+                        onClick={() => {
+                          setRemoveError(null)
+                          setConfirmRemove(account.id)
+                        }}
+                      />
+                    </>
                   )}
+                  {tokenEdit?.id === account.id ? (
+                    <span className="flex basis-full items-center gap-2">
+                      <TextInput
+                        aria-label={`New token for ${account.label}`}
+                        type="password"
+                        value={tokenEdit.value}
+                        autoComplete="off"
+                        spellCheck={false}
+                        data-autofocus
+                        onChange={(e) => setTokenEdit({ id: account.id, value: e.target.value })}
+                      />
+                      <Button onClick={() => setTokenEdit(null)}>Cancel</Button>
+                      <Button
+                        variant="primary"
+                        disabled={tokenEdit.value.trim() === '' || tokenStatus.kind === 'busy'}
+                        onClick={() => void saveToken(account)}
+                      >
+                        Save token
+                      </Button>
+                    </span>
+                  ) : null}
                   {confirmRemove === account.id ? (
                     <span className="basis-full text-[12px] leading-4 text-muted-foreground">
                       Removes the token, cached repositories and local links of {account.label} from
@@ -220,6 +265,17 @@ export function IntegrationsSection({
             <p className="m-0 flex gap-2 text-[12px] text-destructive" role="alert">
               <Icon name="alert" size="sm" />
               {removeError}
+            </p>
+          ) : null}
+          {tokenStatus.kind === 'error' || tokenStatus.kind === 'ok' ? (
+            <p
+              className={cn(
+                'm-0 flex gap-2 text-[12px]',
+                tokenStatus.kind === 'error' ? 'text-destructive' : 'text-muted-foreground'
+              )}
+              role={tokenStatus.kind === 'error' ? 'alert' : 'status'}
+            >
+              {tokenStatus.text}
             </p>
           ) : null}
           <h3 className="m-0 text-[13px] leading-4.5 font-semibold">Add another account</h3>

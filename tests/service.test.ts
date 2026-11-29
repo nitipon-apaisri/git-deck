@@ -257,6 +257,32 @@ test('accounts.add verifies, stores the token only encrypted and syncs insecure 
   assert.equal((await r.api.accounts.add(input())).id, added.id)
 })
 
+test('accounts.updateToken swaps the token for the same user and keeps the account', async () => {
+  const r = await rig()
+  const before = r.store.listAccounts()[0]
+  await r.api.accounts.updateToken(before.id, ' new-secret-token ')
+  assert.equal(r.store.getToken(before.id), 'new-secret-token')
+  assert.deepEqual(r.store.listAccounts(), [before])
+})
+
+test('accounts.updateToken keeps the old token for another user, a refused token or bad input', async () => {
+  const r = await rig()
+  const { id } = r.store.listAccounts()[0]
+  const old = r.store.getToken(id)
+  r.provider.verify = async () => ({ username: 'someone-else' })
+  await assert.rejects(r.api.accounts.updateToken(id, 'tok-other'), /another user/)
+  r.provider.verify = async () => {
+    throw new Error('401 for tok-bad')
+  }
+  await assert.rejects(
+    r.api.accounts.updateToken(id, 'tok-bad'),
+    (e: Error) => !/tok-bad/.test(e.message)
+  )
+  await assert.rejects(r.api.accounts.updateToken(id, '  '), /token is required/)
+  await assert.rejects(r.api.accounts.updateToken('nope', 'x'), /Account not found/)
+  assert.equal(r.store.getToken(id), old)
+})
+
 test('accounts.add rejects bad input and duplicates', async () => {
   const r = await rig({ seed: false })
   await assert.rejects(r.api.accounts.add(input({ baseUrl: 'ftp://x' })), /http/)

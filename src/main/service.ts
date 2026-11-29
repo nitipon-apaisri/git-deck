@@ -673,6 +673,28 @@ export function createService(deps: ServiceDeps): {
     return account
   }
 
+  async function updateAccountToken(id: string, rawToken: string): Promise<void> {
+    const account = requireAccount(id)
+    const token = typeof rawToken === 'string' ? rawToken.trim() : ''
+    if (!token) throw new Error('A token is required')
+    const user = await verify({
+      type: account.type,
+      label: account.label,
+      baseUrl: account.baseUrl,
+      token,
+      allowInsecureTls: account.allowInsecureTls
+    })
+    if (user.username.toLowerCase() !== account.username.toLowerCase()) {
+      throw new Error('This token belongs to another user. Add it as a new account instead.')
+    }
+    if (!store.secureStorageAvailable()) {
+      throw new Error('Secure storage is unavailable, so the token cannot be stored safely')
+    }
+    await store.saveAccount(account, token)
+    // A repo the poller stopped on a refused token is checked again.
+    poller.restart()
+  }
+
   // Repos and summaries
 
   function fetchRepos(accountId: string): Promise<Cached<Repo[]>> {
@@ -970,7 +992,8 @@ export function createService(deps: ServiceDeps): {
         requireAccount(id)
         await store.removeAccount(id)
         syncInsecureHosts()
-      })
+      }),
+      updateToken: guard(updateAccountToken, (_id, token) => [token])
     },
     repos: {
       cached: guard(async (accountId) => {
