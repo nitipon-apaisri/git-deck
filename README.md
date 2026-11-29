@@ -38,6 +38,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Bisect.** Start from a graph row. A banner shows the commit under test with Good, Bad, Skip and Abort, then the result.
 - **Pull and merge requests, CI.** A tab with state, author, reviewers, labels and checks, plus a status dot beside the branch in the graph. "Create PR/MR" opens the host's compare page.
 - **Notifications.** Off by default. In Edit project, pick the events to watch: new, merged, closed, reviewer requested, checks failed. GitDeck checks the project's hosted repositories every 2 minutes while it is open (no webhooks, nothing leaves your machine but the usual API reads). Clicking a notification opens the PR/MR tab. Settings > Notifications turns them all off and sends a test notification.
+- **Accounts.** Removing an account keeps its projects and folder links. Adding the same account again (same host and username) brings them back. The id is a hash of the host and username, so a new id on the host is a different account.
 - **Project form.** New and Edit project have General and Repositories tabs; Repositories shows how many are selected. Edit project adds Notifications. The Repositories tab has a chip per account, with its host logo, to filter the list, and a search that also matches the account name or host.
 - **AI commit messages.** Off by default. A sparkles button fills the message field from the staged diff using the Claude Code, Codex or OpenCode CLI, or OpenAI, Gemini or any OpenAI-compatible server with a key kept in the OS keychain. It never commits.
 - **Terminal.** A shell per pane, opened with the Terminal button or Ctrl+\`, in the repository's folder.
@@ -132,7 +133,7 @@ A project is a named group of repositories from any host or account, with its ow
 3. Choose the project in the scope switcher. The sidebar then shows only its repositories, still grouped by host and namespace. Repositories that no loaded list has any more (access lost, account removed) wait in an **Unavailable** group with a remove button.
 4. **Project overview** shows totals, a sortable table and "Fetch all linked". Commits and open requests are sums over the repositories that reported a value. Contributors are merged across the top 25 of each repository and are approximate (`~`). A **Partial** badge means some counts are missing.
 
-Deleting a project never touches the repositories or your local clones. Removing an account removes its repositories from every project.
+Deleting a project never touches the repositories or your local clones. Removing an account keeps its repositories in your projects; they come back when you add the same account again.
 
 ## Architecture
 
@@ -179,6 +180,8 @@ docs           Design system, UI boards, DECISIONS.md.
 - Developed and checked on macOS, against mock GitHub Enterprise and GitLab servers, and used against a real self-hosted GitLab instance. Not run against github.com or gitlab.com, or on Windows or Linux.
 - A repository's summary can take a moment on a large repository: counts come from several API calls, and a host that rate-limits you may return partial counts. Partial totals are marked as such.
 - Only the first 25 contributors of each repository are read, so contributor totals are approximate.
+- A removed account's repositories stay in its projects and show under **Unavailable** until the account is added again or the repository is removed from the project.
+- If the username of an account changes on the host, adding it again creates a new id, so its projects and folder links are not restored.
 - The Light, Dark and Warm themes and the per-theme accent defaults were not checked in a running window.
 - Split View has two panes at most.
 - A squash merge that conflicts is undone and reported. Merge normally to resolve it; the in-app conflict editor does not cover squashes.
@@ -203,15 +206,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-28 (86 sessions and 61 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-29 (87 sessions and 62 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.38M |
-| Fresh input |    10.7K |
-| Cache write |   13.67M |
-| Cache read  |     557M |
-| **Total**   | **574M** |
+| Output      |    3.39M |
+| Fresh input |    10.8K |
+| Cache write |   13.82M |
+| Cache read  |     560M |
+| **Total**   | **577M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
