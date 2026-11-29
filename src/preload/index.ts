@@ -35,7 +35,9 @@ const api: Api = {
     list: () => call(IPC.accountsList),
     test: (input) => call(IPC.accountsTest, input),
     add: (input) => call(IPC.accountsAdd, input),
-    remove: (id) => call(IPC.accountsRemove, id)
+    remove: (id) => call(IPC.accountsRemove, id),
+    testEdit: (id, patch) => call(IPC.accountsTestEdit, id, patch),
+    update: (id, patch) => call(IPC.accountsUpdate, id, patch)
   },
   repos: {
     cached: (accountId) => call(IPC.reposCached, accountId),
@@ -44,6 +46,14 @@ const api: Api = {
   summary: {
     cached: (repoKey) => call(IPC.summaryCached, repoKey),
     fetch: (repoKey) => call(IPC.summaryFetch, repoKey)
+  },
+  repo: {
+    readme: (repoKey, refresh) => call(IPC.repoReadme, repoKey, refresh),
+    activity: (repoKey, refresh) => call(IPC.repoActivity, repoKey, refresh),
+    tags: (repoKey, refresh) => call(IPC.repoTags, repoKey, refresh)
+  },
+  profile: {
+    get: (accountId) => call(IPC.profileGet, accountId)
   },
   changes: {
     list: (repoKey) => call(IPC.changesList, repoKey),
@@ -56,7 +66,7 @@ const api: Api = {
     unlink: (repoKey) => call(IPC.localUnlink, repoKey),
     clone: (repoKey, protocol) => call(IPC.localClone, repoKey, protocol),
     info: (path) => call(IPC.localInfo, path),
-    graph: (path, skip, limit) => call(IPC.localGraph, path, skip, limit),
+    graph: (path, skip, limit, hidden) => call(IPC.localGraph, path, skip, limit, hidden),
     commit: (path, hash) => call(IPC.localCommit, path, hash),
     fetch: (path) => call(IPC.localFetch, path),
     reveal: (path) => call(IPC.localReveal, path),
@@ -76,16 +86,25 @@ const api: Api = {
     renameBranch: (path, from, to) => call(IPC.localRenameBranch, path, from, to),
     deleteBranch: (path, name) => call(IPC.localDeleteBranch, path, name),
     deleteRemoteBranch: (path, name) => call(IPC.localDeleteRemoteBranch, path, name),
+    deleteBranches: (path, items, force) => call(IPC.localDeleteBranches, path, items, force),
+    pushBranch: (path, name) => call(IPC.localPushBranch, path, name),
+    fastForwardBranch: (path, name) => call(IPC.localFastForwardBranch, path, name),
     pull: (path, mode) => call(IPC.localPull, path, mode),
     push: (path, force) => call(IPC.localPush, path, force),
     suggestCommitMessage: (path, config) => call(IPC.localSuggestCommitMessage, path, config),
+    worktrees: (path) => call(IPC.localWorktrees, path),
+    worktreeAdd: (path, branch, create) => call(IPC.localWorktreeAdd, path, branch, create),
+    worktreeOpen: (path, folder) => call(IPC.localWorktreeOpen, path, folder),
+    worktreeRemove: (path, folder, force) => call(IPC.localWorktreeRemove, path, folder, force),
+    worktreeLock: (path, folder, lock) => call(IPC.localWorktreeLock, path, folder, lock),
+    worktreePrune: (path) => call(IPC.localWorktreePrune, path),
     stashes: (path) => call(IPC.localStashes, path),
     stashPush: (path, message, untracked) => call(IPC.localStashPush, path, message, untracked),
     stashApply: (path, index, hash) => call(IPC.localStashApply, path, index, hash),
     stashPop: (path, index, hash) => call(IPC.localStashPop, path, index, hash),
     stashDrop: (path, index, hash) => call(IPC.localStashDrop, path, index, hash),
     cherryPick: (path, hash) => call(IPC.localCherryPick, path, hash),
-    merge: (path, branch, noFf) => call(IPC.localMerge, path, branch, noFf),
+    merge: (path, branch, mode) => call(IPC.localMerge, path, branch, mode),
     tags: (path) => call(IPC.localTags, path),
     createTag: (path, name, hash, message) => call(IPC.localCreateTag, path, name, hash, message),
     deleteTag: (path, name) => call(IPC.localDeleteTag, path, name),
@@ -144,10 +163,28 @@ const api: Api = {
   openExternal: (url) => call(IPC.openExternal, url),
   checkForUpdate: () => call(IPC.checkForUpdate),
   releaseNotes: () => call(IPC.releaseNotes),
+  appIcon: {
+    get: () => call(IPC.appIconGet),
+    set: (id) => call(IPC.appIconSet, id)
+  },
   notify: {
     enabled: () => call(IPC.notifyEnabled),
     setEnabled: (on) => call(IPC.notifySetEnabled, on),
     test: () => call(IPC.notifyTest)
+  },
+  inbox: {
+    list: () => call(IPC.inboxList),
+    markRead: (id) => call(IPC.inboxMarkRead, id),
+    markAllRead: () => call(IPC.inboxMarkAllRead),
+    clear: () => call(IPC.inboxClear),
+    undoClear: () => call(IPC.inboxUndoClear),
+    onChanged: (cb) => {
+      const listener = (): void => cb()
+      ipcRenderer.on(IPC.inboxChanged, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.inboxChanged, listener)
+      }
+    }
   },
   projects: {
     list: () => call(IPC.projectsList),

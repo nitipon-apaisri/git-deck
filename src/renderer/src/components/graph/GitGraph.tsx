@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { refFullName } from '@shared/hiddenRefs'
+import { useHiddenRefs } from '../../state/hiddenRefs'
 import type { KeyboardEvent } from 'react'
 import { useCommitDetail, useGraph } from '../../state/graphData'
 import { useNow } from '../../state/useNow'
@@ -18,15 +20,22 @@ import type {
   DiffRequest,
   GraphCommit,
   HunkRequest,
+  MergeMode,
   ResetMode
 } from '@shared/types'
 import { errorMessage } from '../../lib/errors'
 import { canStageHunks } from '../../lib/changesView'
 import { refActions, type RefAction } from '../../lib/branchView'
 import { refMenuEntries } from '../../lib/refMenu'
-import { graphWidth as lanesWidth, type BadgeView, type BranchCheck } from '../../lib/graphView'
+import {
+  badgeCheckoutTarget,
+  graphWidth as lanesWidth,
+  laneBranchPill,
+  type BadgeView,
+  type BranchCheck
+} from '../../lib/graphView'
 import { detailPlacement } from '../../lib/splitLayout'
-import { Button, Dialog, ErrorBanner, Icon, Menu, Spinner, type MenuEntry } from '../ui'
+import { Button, ErrorBanner, Icon, Menu, Modal, Spinner, type MenuEntry } from '../ui'
 import { useDiff, useStatus } from '../../state/changesData'
 import { DiffView } from '../repo/DiffView'
 import { ChangesPanel } from './ChangesPanel'
@@ -73,10 +82,12 @@ export interface GraphMenuOps {
   deleteBranch: (name: string) => void
   /** `origin/topic`: asks, then removes the branch on the remote. */
   deleteRemoteBranch: (name: string) => void
+  pushBranch: (name: string) => void
+  fastForwardBranch: (name: string) => void
   createBranch: (startPoint: string, startLabel: string) => void
   renameBranch: (name: string) => void
   cherryPick: (hash: string) => void
-  merge: (branch: string, noFf: boolean) => void
+  merge: (branch: string, mode: MergeMode) => void
   rebase: (onto: string) => void
   /** Opens the interactive rebase dialog on the commits after `base`. */
   rebaseInteractive: (base: string) => void
@@ -125,7 +136,8 @@ export function GitGraph({
   const { status } = statusState
   // Uncommitted changes sit on top of HEAD as a "// WIP" row. No commits yet: no row.
   const wipHead = status && status.entries.length > 0 ? status.head : null
-  const graph = useGraph(path, reloadToken, wipHead, status?.head ?? null)
+  const hidden = useHiddenRefs(path)
+  const graph = useGraph(path, reloadToken, wipHead, status?.head ?? null, hidden.active)
   const { rows, loading, done, error, loadMore, reload } = graph
 
   const viewport = useRef<HTMLDivElement>(null)
@@ -152,6 +164,21 @@ export function GitGraph({
       ? diffFile
       : null
   const diff = useDiff(path, openDiff, reloadToken + watchToken)
+  // Prev/next walks the commit's file list, in the order the details panel shows it.
+  const commitFiles = openDiff?.source === 'commit' ? (detail.detail?.files ?? []) : []
+  const fileIndex = commitFiles.findIndex((f) => f.path === openDiff?.path)
+  const goToFile = (i: number) =>
+    openDiff?.hash &&
+    setDiffFile({ source: 'commit', hash: openDiff.hash, path: commitFiles[i].path })
+  const commitNav =
+    fileIndex >= 0
+      ? {
+          index: fileIndex,
+          total: commitFiles.length,
+          onPrev: fileIndex > 0 ? () => goToFile(fileIndex - 1) : undefined,
+          onNext: fileIndex < commitFiles.length - 1 ? () => goToFile(fileIndex + 1) : undefined
+        }
+      : undefined
   const [hunkBusy, setHunkBusy] = useState(false)
   const [hunkError, setHunkError] = useState<string | null>(null)
 
@@ -243,6 +270,10 @@ export function GitGraph({
   const graphColWidth = graphCol ?? lanesWidth(lanes)
 
   const select = useCallback((hash: string) => setSelectedHash(hash), [])
+  const ghostFor = useCallback(
+    (index: number) => laneBranchPill(rows, index, defaultBranch),
+    [rows, defaultBranch]
+  )
 
   const [menu, setMenu] = useState<{
     x: number
@@ -250,6 +281,10 @@ export function GitGraph({
     commit: GraphCommit
     ref: BadgeView | null
   } | null>(null)
+  const activateBadge = (badge: BadgeView) => {
+    const target = badgeCheckoutTarget(badge)
+    if (target && menuOps && !menuOps.busy) menuOps.checkout(target)
+  }
   const openMenu = (commit: GraphCommit, at: { x: number; y: number }, ref: BadgeView | null) =>
     setMenu({ ...at, commit, ref })
 
@@ -270,8 +305,12 @@ export function GitGraph({
         return menuOps.deleteBranch(action.name)
       case 'delete-remote-branch':
         return menuOps.deleteRemoteBranch(action.name)
+      case 'push-branch':
+        return menuOps.pushBranch(action.name)
+      case 'fast-forward-branch':
+        return menuOps.fastForwardBranch(action.name)
       case 'merge':
-        return menuOps.merge(action.branch, action.noFf)
+        return menuOps.merge(action.branch, action.mode)
       case 'cherry-pick':
         return menuOps.cherryPick(action.hash)
       case 'rebase':
@@ -304,13 +343,28 @@ export function GitGraph({
         bisectBad: menuOps.bisectBad
       }
     )
-    return refMenuEntries(
+    const entries: MenuEntry[] = refMenuEntries(
       items,
       menuOps?.currentBranch ?? null,
       !!menuOps?.busy,
       (action) => runAction(action, commit),
       ref?.name
     )
+    // The checked-out branch and HEAD stay: hiding them would hide where you are.
+    const full = ref && !ref.current ? refFullName(ref.refKind, ref.name) : null
+    if (full) {
+      entries.push(
+        { kind: 'separator', id: 'hide-sep' },
+        {
+          kind: 'item',
+          id: 'hide-ref',
+          label: 'Hide',
+          leading: <Icon name="eye-off" size="sm" />,
+          onSelect: () => hidden.setRef(full, true)
+        }
+      )
+    }
+    return entries
   }
 
   function onScroll(): void {
@@ -342,7 +396,7 @@ export function GitGraph({
 
   if (path === null) {
     return (
-      <div className={EMPTY}>
+      <div className={cn(EMPTY, 'flex-1')}>
         <Icon name="git-branch" />
         <p>Not cloned on this computer. Use Clone or Link existing folder above.</p>
       </div>
@@ -432,6 +486,8 @@ export function GitGraph({
                   wipCount={status?.entries.length}
                   onSelect={select}
                   onMenu={menuOps ? openMenu : undefined}
+                  onActivate={menuOps ? activateBadge : undefined}
+                  ghostFor={ghostFor}
                 />
               ))}
             </div>
@@ -484,20 +540,31 @@ export function GitGraph({
           />
         ) : null}
         {openDiff ? (
-          <Dialog
-            title={
+          <Modal
+            label={
               openDiff.source === 'commit'
                 ? `Changes in commit ${openDiff.hash?.slice(0, 7)}`
                 : `${openDiff.source === 'staged' ? 'Staged' : 'Unstaged'} changes`
             }
-            width={960}
+            className="h-[calc(100vh-96px)] w-[calc(100vw-48px)]"
             onClose={() => setDiffFile(null)}
           >
             {hunkError ? (
-              <ErrorBanner onDismiss={() => setHunkError(null)}>{hunkError}</ErrorBanner>
+              <div className="p-4">
+                <ErrorBanner onDismiss={() => setHunkError(null)}>{hunkError}</ErrorBanner>
+              </div>
             ) : null}
             <DiffView
               path={openDiff.path}
+              onClose={() => setDiffFile(null)}
+              subtitle={
+                openDiff.source === 'commit'
+                  ? openDiff.hash?.slice(0, 7)
+                  : openDiff.source === 'staged'
+                    ? 'Staged'
+                    : 'Unstaged'
+              }
+              nav={commitNav}
               state={diff}
               onHistory={
                 onOpenHistory
@@ -543,7 +610,7 @@ export function GitGraph({
                   : undefined
               }
             />
-          </Dialog>
+          </Modal>
         ) : null}
       </div>
     </div>

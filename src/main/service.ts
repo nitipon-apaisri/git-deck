@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { basename, join } from 'node:path'
+import { isAppIconId, type AppIconId } from '../shared/appIcon'
 import type { Api, CloneProtocol, GitProgress, GitProgressOp } from '../shared/api'
 import {
   addRepos,
@@ -16,6 +17,7 @@ import {
 } from '../shared/projects'
 import type {
   Account,
+  BranchDeleteResult,
   AccountInput,
   Cached,
   CheckoutTarget,
@@ -27,7 +29,11 @@ import type {
   DiffRequest,
   PullMode,
   Repo,
+  RepoActivity,
+  RepoReadme,
   RepoSummary,
+  RepoTags,
+  VerifiedUser,
   CreateChangeRequestInput
 } from '../shared/types'
 import {
@@ -42,6 +48,8 @@ import { TEST_PROMPT, buildPrompt, suggest as realSuggest, type SuggestOptions }
 import * as realGit from './git'
 import { NO_OPERATION } from './git'
 import { MAX_REGION_TEXT } from '../shared/conflict'
+import { MAX_TAGS } from '../shared/overview'
+import { accountIdFor } from './accountId'
 import { gitAuthEnv } from './gitAuth'
 import { TerminalManager, type SpawnPty } from './terminal'
 import { watchRepo as realWatchRepo } from './watcher'
@@ -50,7 +58,9 @@ import type { GitProvider } from './providers/types'
 import type { Store } from './store'
 import { checkForUpdate, fetchReleaseNotes } from './updateCheck'
 import { createPoller } from './notifyPoller'
-import { noticeBody } from '../shared/notify'
+import { ALL_NOTIFY_EVENTS, noticeBody } from '../shared/notify'
+import { appendItem, markAllItemsRead, markItemRead, restoreItems } from '../shared/inbox'
+import type { InboxItem } from '../shared/inbox'
 import { allowHostTemporarily, setInsecureHosts } from './tls'
 import { isHttp } from './urls'
 
@@ -65,6 +75,8 @@ export interface Ui {
   confirm(options: { message: string; detail: string; confirmLabel: string }): Promise<boolean>
   reveal(path: string): void
   openExternal(url: string): Promise<void>
+  /** Shows the icon in the Dock and on every window. */
+  applyAppIcon?(id: AppIconId): void
   /** The installed app version, for the update check. */
   version?: string
 }
@@ -94,10 +106,20 @@ export type GitOps = Pick<
   | 'renameBranch'
   | 'deleteBranch'
   | 'deleteRemoteBranch'
+  | 'getBranchTarget'
+  | 'getDefaultBranch'
+  | 'pushBranch'
+  | 'fastForwardBranch'
   | 'getRemoteBranchTarget'
   | 'getRemoteTarget'
   | 'pull'
   | 'push'
+  | 'listWorktrees'
+  | 'addWorktree'
+  | 'removeWorktree'
+  | 'lockWorktree'
+  | 'pruneWorktrees'
+  | 'worktreeDirty'
   | 'listStashes'
   | 'stashPush'
   | 'stashApply'
@@ -109,6 +131,8 @@ export type GitOps = Pick<
   | 'continueOperation'
   | 'abortOperation'
   | 'listTags'
+  | 'readReadme'
+  | 'commitDays'
   | 'createTag'
   | 'deleteTag'
   | 'getTagRemote'
@@ -142,6 +166,7 @@ export interface ServiceDeps {
   ui: Ui
   emitProgress(progress: GitProgress): void
   emitRepoChanged(path: string): void
+  emitInboxChanged?(): void
   emitTerminalData?(id: string, data: string): void
   emitTerminalExit?(id: string, exitCode: number): void
   /** Shows a PR/MR notification. Without it, nothing is polled. Text only: no URL, no token. */
@@ -163,6 +188,7 @@ export interface ServiceDeps {
 }
 
 const MAX_GRAPH_PAGE = 2000
+const MAX_HIDDEN_REFS = 5000
 const MAX_TOKEN_LENGTH = 512
 const MAX_FILES_PER_CALL = 5000
 const MAX_PATH_LENGTH = 4096
@@ -584,6 +610,9 @@ export function createService(deps: ServiceDeps): {
     }
   }
 
+  /** The inbox as it was before the last Clear all, kept in memory for Undo. */
+  let lastCleared: InboxItem[] | null = null
+
   // PR/MR notifications: polled in main, only for projects that turned events on.
   const poller = createPoller({
     // Off in Settings: nothing is watched, and turning it on starts from a fresh baseline.
@@ -598,7 +627,23 @@ export function createService(deps: ServiceDeps): {
         kind === 'stopped' || !cr
           ? 'Stopped checking for PR/MR events: the host refused the token.'
           : noticeBody(kind, cr)
-      void deps.emitNotify?.({ repoKey, projectId, title: `${host} · ${repo.fullName}`, body })
+      const title = `${host} · ${repo.fullName}`
+      void store
+        .inboxUpdate((items) =>
+          appendItem(items, {
+            id: randomUUID(),
+            title,
+            body,
+            repoKey,
+            projectId,
+            at: Date.now(),
+            read: false,
+            kind
+          })
+        )
+        .then(() => deps.emitInboxChanged?.())
+        .catch(() => {})
+      void deps.emitNotify?.({ repoKey, projectId, title, body })
     }
   })
   if (deps.emitNotify) poller.start()
@@ -619,7 +664,8 @@ export function createService(deps: ServiceDeps): {
       throw new Error('Secure storage is unavailable, so the token cannot be stored safely')
     }
     const account: Account = {
-      id: randomUUID(),
+      // Stable, so re-adding an account restores the projects and links that use its repo keys.
+      id: accountIdFor({ type: input.type, baseUrl: input.baseUrl, username: user.username }),
       type: input.type,
       label: input.label,
       baseUrl: input.baseUrl,
@@ -631,6 +677,71 @@ export function createService(deps: ServiceDeps): {
     await store.saveAccount(account, input.token)
     syncInsecureHosts()
     return account
+  }
+
+  /** Reads an edit request: what changes, and the token to try (the new one, or the saved one). */
+  function readEdit(account: Account, raw: unknown) {
+    if (typeof raw !== 'object' || raw === null) throw new Error('Invalid account details')
+    const patch = raw as Record<string, unknown>
+    const label =
+      (typeof patch['label'] === 'string' ? patch['label'].trim() : account.label) || account.host
+    if (label.length > MAX_LABEL_LENGTH) {
+      throw new Error(`Account name must be at most ${MAX_LABEL_LENGTH} characters`)
+    }
+    const newToken = typeof patch['token'] === 'string' ? patch['token'].trim() : ''
+    if (/\s/.test(newToken)) throw new Error('Access token must not contain spaces or line breaks')
+    if (newToken.length > MAX_TOKEN_LENGTH) throw new Error('Access token is too long')
+    const allowInsecureTls =
+      typeof patch['allowInsecureTls'] === 'boolean'
+        ? patch['allowInsecureTls']
+        : account.allowInsecureTls
+    return { label, newToken, allowInsecureTls, token: newToken || requireToken(account) }
+  }
+
+  /** The host must accept the token and it must belong to this account's user. */
+  async function verifyEdit(
+    account: Account,
+    edit: ReturnType<typeof readEdit>
+  ): Promise<VerifiedUser> {
+    const user = await verify({
+      type: account.type,
+      label: edit.label,
+      baseUrl: account.baseUrl,
+      token: edit.token,
+      allowInsecureTls: edit.allowInsecureTls
+    })
+    if (user.username.toLowerCase() !== account.username.toLowerCase()) {
+      throw new Error('This token belongs to another user. Add it as a new account instead.')
+    }
+    return user
+  }
+
+  async function updateAccount(id: string, raw: unknown): Promise<Account> {
+    const account = requireAccount(id)
+    const edit = readEdit(account, raw)
+    if (!store.secureStorageAvailable()) {
+      throw new Error('Secure storage is unavailable, so the token cannot be stored safely')
+    }
+    // Check the host with the new token and setting before anything is saved.
+    if (edit.newToken || edit.allowInsecureTls !== account.allowInsecureTls) {
+      await verifyEdit(account, edit)
+    }
+    const updated: Account = {
+      ...account,
+      label: edit.label,
+      allowInsecureTls: edit.allowInsecureTls
+    }
+    await store.saveAccount(updated, edit.token)
+    syncInsecureHosts()
+    // A repo the poller stopped on a refused token is checked again.
+    poller.restart()
+    return updated
+  }
+
+  /** Tries an edit against the host without saving it. */
+  async function testEdit(id: string, raw: unknown): Promise<VerifiedUser> {
+    const account = requireAccount(id)
+    return verifyEdit(account, readEdit(account, raw))
   }
 
   // Repos and summaries
@@ -685,6 +796,38 @@ export function createService(deps: ServiceDeps): {
     })
   }
 
+  // Overview cards, kept in memory only: a README can be 512 KB, too much for the JSON store.
+  const overviewCache = new Map<string, unknown>()
+
+  /**
+   * The linked clone when its folder is still a repository, else the host. Cached per repo
+   * and link, so linking a clone reads it at once; `refresh` skips the cache.
+   */
+  function overview<T>(
+    kind: string,
+    repoKey: unknown,
+    refresh: unknown,
+    empty: T,
+    fromClone: (path: string) => Promise<T>,
+    fromHost: (p: GitProvider, r: Repo) => Promise<T>,
+    keep: (value: T) => boolean = () => true
+  ): Promise<T> {
+    parseRepoKey(repoKey)
+    const path = store.getLinks()[repoKey as string]
+    const key = `${kind}:${repoKey as string}:${path ?? ''}`
+    if (refresh !== true && overviewCache.has(key)) {
+      return Promise.resolve(overviewCache.get(key) as T)
+    }
+    return once(key, async () => {
+      const linked = path ? (await git.repoRoot(path)) !== null : false
+      const value = linked
+        ? await fromClone(path as string)
+        : await withProvider(repoKey as string, empty, fromHost)
+      if (keep(value)) overviewCache.set(key, value)
+      return value
+    })
+  }
+
   /** Host-side data for one repo. A local-only repo has no host, so it gets `empty`. */
   async function withProvider<T>(
     repoKey: string,
@@ -719,9 +862,7 @@ export function createService(deps: ServiceDeps): {
     return root
   }
 
-  async function openLocal(): Promise<Repo | null> {
-    const picked = await ui.pickFolder('Select a Git repository to open')
-    if (!picked) return null
+  async function registerLocal(picked: string, parentKey?: string): Promise<Repo> {
     const root = await git.repoRoot(picked)
     if (!root) throw new Error('That folder is not a Git repository')
     const id = createHash('sha1').update(root).digest('hex').slice(0, 12)
@@ -745,10 +886,24 @@ export function createService(deps: ServiceDeps): {
       openIssues: 0,
       updatedAt: info.lastCommitAt ? new Date(info.lastCommitAt * 1000).toISOString() : '',
       archived: false,
-      fork: false
+      fork: false,
+      ...(parentKey ? { parentKey } : {})
     }
     await store.addLocalRepo(repo, root)
     return repo
+  }
+
+  async function openLocal(): Promise<Repo | null> {
+    const picked = await ui.pickFolder('Select a Git repository to open')
+    return picked ? registerLocal(picked) : null
+  }
+
+  /** The folder must be one of this repository's own worktrees, as git lists them. */
+  async function worktreeOf(path: string, folder: unknown): Promise<string> {
+    if (typeof folder !== 'string' || !folder) throw new Error('Invalid worktree')
+    const found = (await git.listWorktrees(path)).find((w) => w.path === folder)
+    if (!found || found.isMain) throw new Error('That is not a linked worktree of this repository')
+    return found.path
   }
 
   async function cloneInto(repoKey: string, protocol: CloneProtocol): Promise<string | null> {
@@ -886,7 +1041,9 @@ export function createService(deps: ServiceDeps): {
         requireAccount(id)
         await store.removeAccount(id)
         syncInsecureHosts()
-      })
+      }),
+      testEdit: guard(testEdit, (_id, patch) => [(patch as { token?: unknown } | null)?.token]),
+      update: guard(updateAccount, (_id, patch) => [(patch as { token?: unknown } | null)?.token])
     },
     repos: {
       cached: guard(async (accountId) => {
@@ -901,6 +1058,60 @@ export function createService(deps: ServiceDeps): {
         return store.getCachedSummary(repoKey)
       }),
       fetch: guard(async (repoKey) => fetchSummary(repoKey))
+    },
+    repo: {
+      readme: guard((repoKey, refresh) =>
+        overview<RepoReadme | null>(
+          'readme',
+          repoKey,
+          refresh,
+          null,
+          async (path) => {
+            const found = git.readReadme(path)
+            return found ? { ...found, source: 'local' } : null
+          },
+          async (p, r) => {
+            const found = await p.readme(r)
+            return found ? { ...found, source: 'host' } : null
+          }
+        )
+      ),
+      activity: guard((repoKey, refresh) =>
+        overview<RepoActivity>(
+          'activity',
+          repoKey,
+          refresh,
+          { days: [], source: 'local', truncated: false, computing: false },
+          async (path) => ({
+            days: await git.commitDays(path),
+            source: 'local',
+            truncated: false,
+            computing: false
+          }),
+          async (p, r) => ({ ...(await p.activity(r)), source: 'host' }),
+          // Never keep "still computing": the next open asks GitHub again.
+          (value) => !value.computing
+        )
+      ),
+      tags: guard((repoKey, refresh) =>
+        overview<RepoTags>(
+          'tags',
+          repoKey,
+          refresh,
+          { names: [], source: 'local' },
+          async (path) => ({
+            names: (await git.listTags(path)).slice(0, MAX_TAGS).map((t) => t.name),
+            source: 'local'
+          }),
+          async (p, r) => ({ names: await p.latestTags(r), source: 'host' })
+        )
+      )
+    },
+    profile: {
+      get: guard(async (accountId) => {
+        const account = requireAccount(accountId)
+        return makeProvider(account, requireToken(account)).getProfile()
+      })
     },
     changes: {
       list: guard((repoKey) => withProvider(repoKey, [], (p, r) => p.listChangeRequests(r))),
@@ -951,13 +1162,23 @@ export function createService(deps: ServiceDeps): {
         linkedRepoKey(path)
         return git.getLocalInfo(path)
       }),
-      graph: guard(async (path, skip, limit) => {
+      graph: guard(async (path, skip, limit, hidden = []) => {
         linkedRepoKey(path)
         if (!Number.isInteger(skip) || skip < 0) throw new Error('Invalid graph offset')
         if (!Number.isInteger(limit) || limit < 1 || limit > MAX_GRAPH_PAGE) {
           throw new Error(`Graph page size must be between 1 and ${MAX_GRAPH_PAGE}`)
         }
-        return git.getGraph(path, skip, limit)
+        // Each name becomes one `--exclude=` argument, so it needs no escaping, only a sane shape.
+        if (
+          !Array.isArray(hidden) ||
+          hidden.length > MAX_HIDDEN_REFS ||
+          hidden.some(
+            (h) => typeof h !== 'string' || !/^refs\/(heads|remotes|tags)\/[^\s*?[\\]+$/.test(h)
+          )
+        ) {
+          throw new Error('Invalid hidden refs')
+        }
+        return git.getGraph(path, skip, limit, hidden)
       }),
       commit: guard(async (path, hash) => {
         linkedRepoKey(path)
@@ -1087,6 +1308,80 @@ export function createService(deps: ServiceDeps): {
         )
         return true
       }),
+      deleteBranches: guard(async (path, items, force) => {
+        linkedRepoKey(path)
+        if (!Array.isArray(items) || items.length === 0 || items.length > 500) {
+          throw new Error('Choose between 1 and 500 branches')
+        }
+        if (typeof force !== 'boolean') throw new Error('Force must be true or false')
+        const picked = items.map((i: { name?: unknown; remote?: unknown }) => {
+          if (typeof i !== 'object' || i === null || typeof i.remote !== 'boolean') {
+            throw new Error('Invalid branch list')
+          }
+          return { name: checkBranchName(i.name), remote: i.remote }
+        })
+        const remoteCount = picked.filter((i) => i.remote).length
+        if (remoteCount > 0) {
+          const ok = await ui.confirm({
+            message: `Delete ${remoteCount} ${remoteCount === 1 ? 'branch' : 'branches'} on the remote?`,
+            detail:
+              'Anyone who already fetched them keeps their copy. Local branches with the same names are not touched.',
+            confirmLabel: 'Delete on remote'
+          })
+          if (!ok) return null
+        }
+        const results: BranchDeleteResult[] = []
+        for (const item of picked) {
+          try {
+            const info = await git.listBranches(path)
+            const bare = item.remote ? item.name.slice(item.name.indexOf('/') + 1) : item.name
+            if (!item.remote && item.name === info.current) {
+              throw new Error('This is the checked-out branch. Switch to another one first.')
+            }
+            if (bare === info.defaultBranch) throw new Error('This is the default branch.')
+            if (item.remote) {
+              await withRemote(
+                path,
+                'push',
+                (env, onLine) => git.deleteRemoteBranch(path, item.name, env, onLine),
+                (cwd) => git.getRemoteBranchTarget(cwd, item.name)
+              )
+            } else {
+              await serial(path, () => git.deleteBranch(path, item.name, force))
+            }
+            results.push({ ...item, ok: true })
+          } catch (err) {
+            results.push({
+              ...item,
+              ok: false,
+              error: err instanceof Error ? err.message : String(err)
+            })
+          }
+        }
+        return results
+      }),
+      pushBranch: guard(async (path, name) => {
+        linkedRepoKey(path)
+        const branch = checkBranchName(name)
+        await withRemote(
+          path,
+          'push',
+          (env, onLine) => git.pushBranch(path, branch, env, onLine),
+          (cwd) => git.getBranchTarget(cwd, branch)
+        )
+      }),
+      fastForwardBranch: guard(async (path, name) => {
+        linkedRepoKey(path)
+        const branch = checkBranchName(name)
+        await serial(path, () =>
+          withRemote(
+            path,
+            'pull',
+            (env, onLine) => git.fastForwardBranch(path, branch, env, onLine),
+            (cwd) => git.getBranchTarget(cwd, branch)
+          )
+        )
+      }),
       pull: guard(async (path, mode) => {
         linkedRepoKey(path)
         if (mode !== 'ff-only' && mode !== 'merge') throw new Error('Unknown pull mode')
@@ -1118,6 +1413,58 @@ export function createService(deps: ServiceDeps): {
         const { stat, diff } = await git.getStagedDiff(path)
         if (!diff.trim()) throw new Error('Stage some changes first')
         return askAi(config, buildPrompt(stat, diff))
+      }),
+      worktrees: guard(async (path) => {
+        const key = linkedRepoKey(path)
+        const open = new Map(
+          store.getLocalRepos().map((r) => [store.getLinks()[r.key], r.key] as const)
+        )
+        return (await git.listWorktrees(path)).map((w) => ({
+          ...w,
+          repoKey: w.isMain ? key : (open.get(w.path) ?? null)
+        }))
+      }),
+      worktreeAdd: guard(async (path, branch, create) => {
+        const parentKey = linkedRepoKey(path)
+        if (typeof branch !== 'string' || !branch.trim()) throw new Error('Choose a branch')
+        if (typeof create !== 'boolean') throw new Error('Create must be true or false')
+        const folder = await ui.pickFolder('Select an empty folder for the worktree')
+        if (!folder) return null
+        await serial(path, () => git.addWorktree(path, folder, branch.trim(), create))
+        return registerLocal(folder, parentKey)
+      }),
+      worktreeOpen: guard(async (path, folder) => {
+        const parentKey = linkedRepoKey(path)
+        return registerLocal(await worktreeOf(path, folder), parentKey)
+      }),
+      worktreeRemove: guard(async (path, folder, force) => {
+        linkedRepoKey(path)
+        if (typeof force !== 'boolean') throw new Error('Force must be true or false')
+        const target = await worktreeOf(path, folder)
+        const dirty = await git.worktreeDirty(target)
+        if (dirty && !force) throw new Error('This worktree has changes. Use force to remove it.')
+        const ok = await ui.confirm({
+          message: dirty
+            ? 'Remove this worktree and its uncommitted changes?'
+            : 'Remove this worktree?',
+          detail: `The folder ${target} is deleted. The branch stays.`,
+          confirmLabel: 'Remove'
+        })
+        if (!ok) return false
+        await serial(path, () => git.removeWorktree(path, target, force))
+        const entry = store.getLocalRepos().find((r) => store.getLinks()[r.key] === target)
+        if (entry) await store.removeLocalRepo(entry.key)
+        return true
+      }),
+      worktreeLock: guard(async (path, folder, lock) => {
+        linkedRepoKey(path)
+        if (typeof lock !== 'boolean') throw new Error('Lock must be true or false')
+        const target = await worktreeOf(path, folder)
+        return serial(path, () => git.lockWorktree(path, target, lock))
+      }),
+      worktreePrune: guard(async (path) => {
+        linkedRepoKey(path)
+        return serial(path, () => git.pruneWorktrees(path))
       }),
       stashes: guard(async (path) => {
         linkedRepoKey(path)
@@ -1160,11 +1507,13 @@ export function createService(deps: ServiceDeps): {
         if (typeof hash !== 'string') throw new Error('Invalid commit hash')
         return serial(path, () => git.cherryPick(path, hash))
       }),
-      merge: guard(async (path, branch, noFf) => {
+      merge: guard(async (path, branch, mode) => {
         linkedRepoKey(path)
         const name = checkBranchName(branch)
-        if (typeof noFf !== 'boolean') throw new Error('No fast-forward must be true or false')
-        return serial(path, () => git.merge(path, name, { noFf }))
+        if (mode !== 'ff' && mode !== 'no-ff' && mode !== 'squash') {
+          throw new Error('Merge mode must be ff, no-ff or squash')
+        }
+        return serial(path, () => git.merge(path, name, mode))
       }),
       operation: guard(async (path) => {
         linkedRepoKey(path)
@@ -1461,6 +1810,14 @@ export function createService(deps: ServiceDeps): {
       }
       await ui.openExternal(url)
     }),
+    appIcon: {
+      get: guard(async () => store.getAppIcon()),
+      set: guard(async (id) => {
+        if (!isAppIconId(id)) throw new Error('Unknown app icon')
+        await store.setAppIcon(id)
+        ui.applyAppIcon?.(id)
+      })
+    },
     notify: {
       enabled: guard(async () => store.notificationsEnabled()),
       setEnabled: guard(async (on) => {
@@ -1485,6 +1842,33 @@ export function createService(deps: ServiceDeps): {
           : error
       })
     },
+    inbox: {
+      list: guard(async () => store.inboxList()),
+      markRead: guard(async (id: string) => {
+        if (typeof id !== 'string') throw new Error('Invalid notification')
+        await store.inboxUpdate((items) => markItemRead(items, id))
+        deps.emitInboxChanged?.()
+      }),
+      markAllRead: guard(async () => {
+        await store.inboxUpdate(markAllItemsRead)
+        deps.emitInboxChanged?.()
+      }),
+      clear: guard(async () => {
+        const before = store.inboxList()
+        if (before.length > 0) lastCleared = before
+        await store.inboxUpdate(() => [])
+        deps.emitInboxChanged?.()
+        return before.length
+      }),
+      undoClear: guard(async () => {
+        const back = lastCleared
+        lastCleared = null
+        if (!back) return
+        await store.inboxUpdate((items) => restoreItems(items, back))
+        deps.emitInboxChanged?.()
+      }),
+      onChanged: () => () => {}
+    },
     projects: {
       list: guard(async () => store.getProjects()),
       create: guard(async (input) => {
@@ -1499,7 +1883,11 @@ export function createService(deps: ServiceDeps): {
           repoKeys: raw['repoKeys'] === undefined ? undefined : checkKeys(raw['repoKeys'], true)
         }
         return mutateProjects((projects) => {
-          const project = createProject(projects, projectInput)
+          const created = createProject(projects, projectInput)
+          // A new project follows the app-wide switch; Settings stays the master off.
+          const project = store.notificationsEnabled()
+            ? { ...created, notify: [...ALL_NOTIFY_EVENTS] }
+            : created
           return { next: [...projects, project], result: project }
         })
       }),

@@ -16,6 +16,7 @@ Desktop Git client (Electron + React + TypeScript) for GitHub, GitLab.com and se
 
 ## Workflow
 
+- Plan first: write the step-by-step plan for the phase and wait for the user's OK before editing code.
 - Do the phase you are asked to do, run its **Verify** steps, tick its boxes in `PLAN.md`, then stop.
 - Keep dependencies minimal. The packaged app has no runtime dependencies beyond what Vite bundles: `package.json` `dependencies` stays `react`, `react-dom` and `node-pty` (the one native module, for the integrated terminal, see `docs/DECISIONS.md`, Phase 19). UI libraries (shadcn's Radix, Tailwind, `class-variance-authority`, `clsx`, `tailwind-merge`, `@xterm/xterm`), fonts and build tools are devDependencies. No other native modules.
 - If something is ambiguous, pick the default from `PLAN.md` and record it in `docs/DECISIONS.md`.
@@ -37,7 +38,8 @@ Desktop Git client (Electron + React + TypeScript) for GitHub, GitLab.com and se
 - Never commit directly to `main`, `stage` or `develop`. Create a new branch from `develop` for every feature or phase before making changes. A hotfix for released code branches from `main` (`/hotfix`). `stage` only receives `develop` merges (`/stage`); `main` only receives `stage` or hotfix merges (`/release`). See `docs/RELEASING.md`.
 - Names: `phase/<n>-<slug>` for a PLAN.md phase (for example `phase/1-scaffold`), `feat/<slug>` for a feature, `fix/<slug>` for a bug fix, `chore/<slug>` for tooling or docs.
 - Finish a branch by running its Verify steps, ticking the PLAN.md boxes and the `README.md` progress checklist, then stop. Merging to `develop` is the user's call. Never push.
-- Merge with `git merge --no-ff <branch>`, never fast-forward, so every phase or feature shows as one merge commit and `git log --first-parent` reads as one line per branch. Message: `🔀 (merge): <what the branch did>`, for example `🔀 (merge): phase 6, repo pane, overview and info`. Features merge into `develop`. Run a merge only when the user asks.
+- Merge with `git merge --no-ff <branch>`, never fast-forward, so every phase or feature shows as one merge commit and `git log --first-parent` reads as one line per branch. Message: `🔀 (merge): <what the branch did>`, for example `🔀 (merge): phase 6, repo pane, overview and info`. Features merge into `develop`. Run a merge only when the user asks. Keep branches short-lived: start each from the latest `develop` and, when the user asks to merge, merge it before starting the next, so branches do not run in parallel and the graph shows one short loop per branch.
+- Keep `README.md` current. Before a branch merges to `develop`, and before `/stage` and `/release`, the README must match the code: Features, Install, Known limits, the Progress checklist and the token-use table (`pnpm usage`, which also updates `docs/token-usage.json`). Run the `doc-writer` subagent ("README sync"), commit its change on the branch as `📝 (docs): sync README`, then merge.
 
 ## Commits (gitmoji)
 
@@ -74,6 +76,7 @@ Format: `{emoji} ({type}): {imperative, concise message}`. One logical change an
 
 - Style with shadcn/ui components and Tailwind classes. Colours come only from the tokens in `tokens.css` (`var(--island)`, `var(--text)` and so on, or the shadcn names mapped onto them in `shadcn.css`). No hex values in components. Theme is `data-theme` on `<html>`.
 - Theme is `data-theme` on `<html>`, set before first paint.
+- A button's colour matches its action: destructive actions (delete, discard, force) use `<Button variant="danger">` or a `danger` menu entry, never `primary`.
 - Reuse the components in `src/renderer/src/components/ui/`. Status uses a word or icon as well as colour. Icon-only buttons have `aria-label`.
 
 ## Security

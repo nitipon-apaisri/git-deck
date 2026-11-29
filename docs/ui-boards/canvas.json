@@ -121,6 +121,50 @@
       "h": 900,
       "title": "Conflict editor (light)",
       "expand": "fill"
+    },
+    "HomeProfile.dc.html": {
+      "x": 0,
+      "y": 7800,
+      "w": 1440,
+      "h": 900,
+      "title": "Home profile",
+      "is_interactive": true
+    },
+    "HomeProfileLight.dc.html": {
+      "x": 1520,
+      "y": 7800,
+      "w": 1440,
+      "h": 900,
+      "title": "Home profile (light)",
+      "is_interactive": true
+    },
+    "RepoOverview.dc.html": {
+      "x": 0,
+      "y": 9320,
+      "w": 1120,
+      "h": 1080,
+      "title": "Repo overview, wide pane"
+    },
+    "RepoOverviewNarrow.dc.html": {
+      "x": 1200,
+      "y": 9320,
+      "w": 520,
+      "h": 1720,
+      "title": "Repo overview, narrow pane (Split View, under 760px)"
+    },
+    "Logo.dc.html": {
+      "x": 0,
+      "y": 11660,
+      "w": 1280,
+      "h": 860,
+      "title": "App icon"
+    },
+    "LogoCombinations.dc.html": {
+      "x": 1360,
+      "y": 11660,
+      "w": 1280,
+      "h": 960,
+      "title": "App icon: palette combinations"
     }
   },
   "order": [
@@ -137,7 +181,13 @@
     "Changes.dc.html",
     "Conflict.dc.html",
     "ChangesLight.dc.html",
-    "ConflictLight.dc.html"
+    "ConflictLight.dc.html",
+    "HomeProfile.dc.html",
+    "HomeProfileLight.dc.html",
+    "RepoOverview.dc.html",
+    "RepoOverviewNarrow.dc.html",
+    "Logo.dc.html",
+    "LogoCombinations.dc.html"
   ],
   "notes": {
     "t1": {
@@ -181,6 +231,27 @@
       "text": "Light: changes, diff and conflict editor",
       "kind": "title1",
       "maxW": 2960
+    },
+    "t7": {
+      "x": 0,
+      "y": 7560,
+      "text": "Home profile: dark and light",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "t8": {
+      "x": 0,
+      "y": 9080,
+      "text": "Repo overview dashboard: wide and narrow (dark)",
+      "kind": "title1",
+      "maxW": 1720
+    },
+    "t9": {
+      "x": 0,
+      "y": 11420,
+      "text": "App icon: Sun, and palette combinations",
+      "kind": "title1",
+      "maxW": 2640
     }
   },
   "designSystems": []
