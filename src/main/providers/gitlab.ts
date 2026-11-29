@@ -4,6 +4,7 @@ import type {
   CheckState,
   ChecksInfo,
   Contributor,
+  EventKind,
   CreateChangeRequestInput,
   LanguageShare,
   ProfileInfo,
@@ -74,6 +75,27 @@ export function glEventText(e: GlEvent): string {
   if (e.push_data?.ref) return `${verb} ${e.push_data.ref}`
   const target = [e.target_type?.toLowerCase(), e.target_title].filter(Boolean).join(' ')
   return target ? `${verb} ${target}` : verb
+}
+
+/** The icon kind of a user event. */
+export function glEventKind(e: GlEvent): EventKind {
+  const action = e.action_name.toLowerCase()
+  if (e.push_data?.ref) {
+    if (action.startsWith('deleted')) return 'delete'
+    return action.startsWith('pushed new') ? 'create' : 'push'
+  }
+  switch (e.target_type) {
+    case 'MergeRequest':
+      return action.startsWith('accepted') ? 'merge' : 'pr'
+    case 'Issue':
+      return 'issue'
+    case 'Note':
+    case 'DiffNote':
+    case 'DiscussionNote':
+      return 'comment'
+    default:
+      return 'other'
+  }
 }
 
 interface GlProject {
@@ -271,6 +293,7 @@ export class GitLabProvider implements GitProvider {
         webUrl: p.web_url
       })),
       events: latest.map((e) => ({
+        kind: glEventKind(e),
         text: glEventText(e),
         repo: (e.project_id && names.get(e.project_id)) || '',
         at: e.created_at

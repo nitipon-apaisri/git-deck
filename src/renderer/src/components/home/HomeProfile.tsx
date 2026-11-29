@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from 'react'
-import type { Account, ProfileInfo, Repo } from '@shared/types'
+import type { Account, EventKind, ProfileInfo, Repo } from '@shared/types'
 import { timeAgo } from '../../lib/format'
 import { hostTileOf } from '../../lib/presets'
 import { readStored, writeStored } from '../../state/storage'
@@ -9,8 +9,30 @@ import { useNow } from '../../state/useNow'
 import { isNarrow } from '../../lib/splitLayout'
 import { ActivityStatList, CARD, CARD_HEADING, MUTED } from '../repo/CommitsCard'
 import { activityStats } from '../../lib/repoView'
-import { Avatar, Button, ErrorBanner, Heatmap, HostTile, Icon, Skeleton } from '../ui'
+import {
+  Avatar,
+  Button,
+  ErrorBanner,
+  Heatmap,
+  HostTile,
+  Icon,
+  Skeleton,
+  type IconName
+} from '../ui'
 import { cn } from '@/lib/cn'
+
+const EVENT_ICONS: Record<EventKind, IconName> = {
+  push: 'arrow-up',
+  create: 'plus',
+  delete: 'trash',
+  pr: 'swap',
+  merge: 'check',
+  issue: 'alert',
+  comment: 'edit',
+  star: 'star',
+  fork: 'git-branch',
+  other: 'activity'
+}
 
 const ACCOUNT_KEY = 'gitdeck.homeAccount'
 
@@ -218,6 +240,7 @@ function ProfileBody({
                     key={i}
                     className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-(--hover)"
                   >
+                    <Icon name={EVENT_ICONS[e.kind]} size="sm" />
                     <span className="min-w-0 flex-1 truncate">
                       {e.text}
                       {e.repo ? <span className="ml-2 text-muted-foreground">{e.repo}</span> : null}

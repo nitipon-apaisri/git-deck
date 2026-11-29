@@ -5,6 +5,7 @@ import type {
   CreateChangeRequestInput,
   ChecksInfo,
   Contributor,
+  EventKind,
   LanguageShare,
   ProfileInfo,
   Repo,
@@ -84,6 +85,18 @@ export function eventText(e: GhEvent): string {
     default:
       return e.type.replace(/Event$/, '')
   }
+}
+
+const GH_KINDS: Record<string, EventKind> = {
+  PushEvent: 'push',
+  PullRequestEvent: 'pr',
+  IssuesEvent: 'issue',
+  IssueCommentEvent: 'comment',
+  PullRequestReviewCommentEvent: 'comment',
+  WatchEvent: 'star',
+  CreateEvent: 'create',
+  DeleteEvent: 'delete',
+  ForkEvent: 'fork'
 }
 
 function cap(s: string | undefined): string {
@@ -277,9 +290,12 @@ export class GitHubProvider implements GitProvider {
               updatedAt: r.pushed_at ?? r.updated_at,
               webUrl: r.html_url
             })),
-      events: (ok(events, null) ?? [])
-        .slice(0, 10)
-        .map((e) => ({ text: eventText(e), repo: e.repo?.name ?? '', at: e.created_at })),
+      events: (ok(events, null) ?? []).slice(0, 10).map((e) => ({
+        kind: GH_KINDS[e.type] ?? 'other',
+        text: eventText(e),
+        repo: e.repo?.name ?? '',
+        at: e.created_at
+      })),
       heatmap: weeks
         ? {
             source: 'calendar' as const,

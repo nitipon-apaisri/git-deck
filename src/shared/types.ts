@@ -33,6 +33,10 @@ export interface VerifiedUser {
   avatarUrl?: string
 }
 
+/** What an activity event was, for its icon. */
+export type EventKind =
+  'push' | 'create' | 'delete' | 'pr' | 'merge' | 'issue' | 'comment' | 'star' | 'fork' | 'other'
+
 /** One account's profile for the Home screen. A piece the host would not give is null or empty. */
 export interface ProfileInfo {
   username: string
@@ -53,7 +57,7 @@ export interface ProfileInfo {
     webUrl: string
   }[]
   /** `repo` is the full name, or empty when the host did not say. */
-  events: { text: string; repo: string; at: string }[]
+  events: { kind: EventKind; text: string; repo: string; at: string }[]
   /** GitHub only (GraphQL). Null when the host has no calendar or the call failed. */
   heatmap: {
     total: number

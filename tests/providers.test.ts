@@ -532,10 +532,10 @@ test('GitHub: getProfile reads pins and the contribution calendar through GraphQ
     ]
   })
   assert.deepEqual(
-    p.events.map((e) => [e.text, e.repo]),
+    p.events.map((e) => [e.kind, e.text, e.repo]),
     [
-      ['Pushed 3 commits', 'octo/hello'],
-      ['Starred', 'acme/kit']
+      ['push', 'Pushed 3 commits', 'octo/hello'],
+      ['star', 'Starred', 'acme/kit']
     ]
   )
 })
@@ -563,11 +563,11 @@ test('GitLab: getProfile counts events into a heatmap, lists recent projects and
   assert.equal(p.repoKind, 'recent')
   assert.deepEqual(p.orgs, [{ name: 'team', avatarUrl: '' }])
   assert.deepEqual(
-    p.events.map((e) => [e.text, e.repo]),
+    p.events.map((e) => [e.kind, e.text, e.repo]),
     [
-      ['Pushed to main', 'team/full'], // from the recent projects
-      ['Opened mergerequest Fix CI', 'team/nostats'], // looked up by id
-      ['Commented on', '']
+      ['push', 'Pushed to main', 'team/full'], // from the recent projects
+      ['pr', 'Opened mergerequest Fix CI', 'team/nostats'], // looked up by id
+      ['other', 'Commented on', '']
     ]
   )
 })
