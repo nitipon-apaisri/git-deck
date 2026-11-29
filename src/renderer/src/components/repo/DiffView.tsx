@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { cn } from '@/lib/cn'
 import { hunkFingerprint } from '@shared/diff'
 import type { DiffLine } from '@shared/types'
+import { pairLines } from '../../lib/splitDiff'
+import { readStored, writeStored } from '../../state/storage'
 import {
   buttonLabel,
   canSelectLines,
@@ -10,12 +12,7 @@ import {
   toggleLine,
   type LineSelection
 } from '../../lib/lineSelection'
-import {
-  DIFF_LINE_LIMIT,
-  diffTotalsText,
-  limitHunks,
-  visibleLineCount
-} from '../../lib/changesView'
+import { DIFF_LINE_LIMIT, limitHunks, visibleLineCount } from '../../lib/changesView'
 import type { DiffState } from '../../state/changesData'
 import { Button, ErrorBanner, Icon, IconButton, Menu, Skeleton, type MenuEntry } from '../ui'
 
@@ -26,6 +23,10 @@ interface DiffViewProps {
   onClose?: () => void
   /** Opens the file's history tab. */
   onHistory?: () => void
+  /** Small muted text after the path, such as the short hash of the commit. */
+  subtitle?: string
+  /** Steps through the files of the commit: `index` is zero-based. */
+  nav?: { index: number; total: number; onPrev?: () => void; onNext?: () => void }
   /** Offered for a tracked file's staged or unstaged diff: one button per hunk. */
   hunkAction?: {
     label: string
@@ -38,6 +39,8 @@ interface DiffViewProps {
     onDiscard?: (index: number, fingerprint: string, lines: number[]) => void
   }
 }
+
+const SPLIT_KEY = 'gitdeck.diffSplit'
 
 // Each line starts with + or −, so a change is never shown by colour alone.
 const LINE: Record<DiffLine['type'], { mark: string; row: string; text: string }> = {
@@ -52,8 +55,21 @@ const LINE: Record<DiffLine['type'], { mark: string; row: string; text: string }
 }
 
 /** One file's changes as a unified diff, with old and new line numbers. */
-export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffViewProps) {
+export function DiffView({
+  path,
+  state,
+  onClose,
+  onHistory,
+  subtitle,
+  nav,
+  hunkAction
+}: DiffViewProps) {
   const { diff } = state
+  const [split, setSplitRaw] = useState(() => readStored(SPLIT_KEY) === '1')
+  const setSplit = (on: boolean) => {
+    setSplitRaw(on)
+    writeStored(SPLIT_KEY, on ? '1' : '0')
+  }
   const [expanded, setExpanded] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ h: number; x: number; y: number } | null>(null)
   const total = diff ? diff.hunks.reduce((n, h) => n + h.lines.length, 0) : 0
@@ -125,53 +141,121 @@ export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffVi
   }
 
   return (
-    <section
-      className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg bg-secondary p-3"
-      aria-label={`Changes in ${path}`}
-    >
-      <div className="flex items-center gap-2">
-        <h3 className="hash m-0 min-w-0 flex-1 truncate text-[13px] font-semibold" title={path}>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={`Changes in ${path}`}>
+      <div className="border-border flex flex-none items-center gap-3 border-b px-4 py-2.5">
+        <h3 className="hash m-0 min-w-0 truncate text-[13px] font-semibold" title={path}>
           {path}
         </h3>
+        {subtitle ? (
+          <span className="flex-none font-mono text-[12px] text-muted-foreground">{subtitle}</span>
+        ) : null}
         {diff && !diff.binary && !diff.tooLarge ? (
-          <span className="flex-none font-mono text-[12px] text-muted-foreground">
-            {diffTotalsText(diff.additions, diff.deletions)}
+          <span className="flex flex-none gap-1.5 font-mono text-[12px]">
+            <span className="text-(--success-text)">+{diff.additions.toLocaleString('en-GB')}</span>
+            <span className="text-(--danger-text)">−{diff.deletions.toLocaleString('en-GB')}</span>
+          </span>
+        ) : null}
+        <span className="flex-1" />
+        {diff && diff.hunks.length > 0 ? (
+          <span
+            className="flex flex-none gap-0.5 rounded-md bg-secondary p-0.5"
+            role="group"
+            aria-label="Diff layout"
+          >
+            {(
+              [
+                [false, 'layers', 'Unified'],
+                [true, 'columns', 'Split']
+              ] as const
+            ).map(([on, icon, label]) => (
+              <Button
+                key={label}
+                icon={icon}
+                aria-pressed={split === on}
+                className={cn(
+                  'h-7 px-2.5',
+                  split === on
+                    ? 'bg-(--selection) text-foreground ring-1 ring-(--accent) ring-inset'
+                    : 'text-muted-foreground'
+                )}
+                onClick={() => setSplit(on)}
+              >
+                {label}
+              </Button>
+            ))}
+          </span>
+        ) : null}
+        {split && hunkAction?.lineDirection ? (
+          <span className="flex-none text-[12px] text-muted-foreground">
+            Line selection: Unified only
+          </span>
+        ) : null}
+        {nav && nav.total > 1 ? (
+          <span className="flex flex-none items-center rounded-md border border-border">
+            <IconButton
+              label="Previous file"
+              icon="arrow-up"
+              className="size-7"
+              disabled={!nav.onPrev}
+              onClick={nav.onPrev}
+            />
+            <span
+              role="status"
+              aria-label={`File ${nav.index + 1} of ${nav.total}`}
+              className="px-1 font-mono text-[12px] text-muted-foreground"
+            >
+              {nav.index + 1} / {nav.total}
+            </span>
+            <IconButton
+              label="Next file"
+              icon="arrow-down"
+              className="size-7"
+              disabled={!nav.onNext}
+              onClick={nav.onNext}
+            />
           </span>
         ) : null}
         {onHistory ? (
-          <Button variant="ghost" onClick={onHistory}>
+          <Button variant="ghost" icon="history" onClick={onHistory}>
             History
           </Button>
         ) : null}
-        {onClose ? <IconButton label="Close diff" icon="x" onClick={onClose} /> : null}
+        {onClose ? (
+          <>
+            <span className="h-5 w-px flex-none bg-border" aria-hidden />
+            <IconButton label="Close diff" icon="x" onClick={onClose} />
+          </>
+        ) : null}
       </div>
 
-      {state.loading && !diff ? (
-        <div className="flex flex-col gap-2">
-          <Skeleton label="Loading the diff" width="60%" />
-          <Skeleton width="85%" />
-          <Skeleton width="72%" />
-        </div>
-      ) : null}
-      {state.error ? (
-        <ErrorBanner onRetry={state.reload} retrying={state.loading}>
-          Could not read this diff: {state.error}
-        </ErrorBanner>
-      ) : null}
+      <div className="flex flex-none flex-col gap-2 empty:hidden [&:not(:empty)]:p-4">
+        {state.loading && !diff ? (
+          <div className="flex flex-col gap-2">
+            <Skeleton label="Loading the diff" width="60%" />
+            <Skeleton width="85%" />
+            <Skeleton width="72%" />
+          </div>
+        ) : null}
+        {state.error ? (
+          <ErrorBanner onRetry={state.reload} retrying={state.loading}>
+            Could not read this diff: {state.error}
+          </ErrorBanner>
+        ) : null}
 
-      {diff?.binary ? <p className="m-0 text-muted-foreground">Binary file changed.</p> : null}
-      {diff?.tooLarge ? (
-        <p className="m-0 text-muted-foreground">
-          This change is too large to show here. Open the folder to read it in an editor.
-        </p>
-      ) : null}
-      {diff && !diff.binary && !diff.tooLarge && diff.hunks.length === 0 && !state.error ? (
-        <p className="m-0 text-muted-foreground">No line changes to show.</p>
-      ) : null}
+        {diff?.binary ? <p className="m-0 text-muted-foreground">Binary file changed.</p> : null}
+        {diff?.tooLarge ? (
+          <p className="m-0 text-muted-foreground">
+            This change is too large to show here. Open the folder to read it in an editor.
+          </p>
+        ) : null}
+        {diff && !diff.binary && !diff.tooLarge && diff.hunks.length === 0 && !state.error ? (
+          <p className="m-0 text-muted-foreground">No line changes to show.</p>
+        ) : null}
+      </div>
 
       {diff && diff.hunks.length > 0 ? (
         <div
-          className="min-h-0 overflow-auto rounded-md border border-border bg-background font-mono text-[12px] leading-4.5"
+          className="min-h-0 flex-1 overflow-auto bg-background font-mono text-[12px] leading-4.5"
           role="region"
           aria-label="Diff lines"
           tabIndex={0}
@@ -216,53 +300,62 @@ export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffVi
                       ) : null}
                     </div>
                   </div>
-                  {lines.map((line, i) => {
+                  {split ? (
+                    <div className="grid grid-cols-2">
+                      {pairLines(lines).map((row, i) => (
+                        <SplitCells key={i} row={row} />
+                      ))}
+                    </div>
+                  ) : null}
+                  {(split ? [] : lines).map((line, i) => {
                     const look = LINE[line.type]
                     const changed = line.type === 'add' || line.type === 'del'
                     return (
                       <div key={i} className={cn('flex whitespace-pre', look.row)}>
-                        {hunkAction?.lineDirection &&
-                        diff &&
-                        canSelectLines(diff, diff.hunks[h]) ? (
-                          <span className="flex w-6 flex-none items-center justify-center">
-                            {changed ? (
-                              <input
-                                type="checkbox"
-                                className="m-0 cursor-pointer accent-(--accent)"
-                                checked={mine.includes(i)}
-                                disabled={hunkAction.busy}
-                                aria-label={
-                                  line.type === 'add'
-                                    ? `Select added line ${line.newNo}`
-                                    : `Select removed line ${line.oldNo}`
-                                }
-                                onClick={(e) => {
-                                  const hunkData = diff.hunks[h]
-                                  setPicked((p) => {
-                                    const base = p.hunk === h ? p.lines : []
-                                    const next =
-                                      e.shiftKey && p.hunk === h && p.anchor >= 0
-                                        ? selectRange(base, hunkData, p.anchor, i)
-                                        : toggleLine(base, hunkData, i)
-                                    return { hunk: h, lines: next, anchor: i }
-                                  })
-                                }}
-                                onChange={() => undefined}
-                              />
-                            ) : null}
+                        <span className="sticky left-0 flex flex-none bg-background">
+                          {hunkAction?.lineDirection &&
+                          diff &&
+                          canSelectLines(diff, diff.hunks[h]) ? (
+                            <span className="flex w-6 flex-none items-center justify-center">
+                              {changed ? (
+                                <input
+                                  type="checkbox"
+                                  className="m-0 cursor-pointer accent-(--accent)"
+                                  checked={mine.includes(i)}
+                                  disabled={hunkAction.busy}
+                                  aria-label={
+                                    line.type === 'add'
+                                      ? `Select added line ${line.newNo}`
+                                      : `Select removed line ${line.oldNo}`
+                                  }
+                                  onClick={(e) => {
+                                    const hunkData = diff.hunks[h]
+                                    setPicked((p) => {
+                                      const base = p.hunk === h ? p.lines : []
+                                      const next =
+                                        e.shiftKey && p.hunk === h && p.anchor >= 0
+                                          ? selectRange(base, hunkData, p.anchor, i)
+                                          : toggleLine(base, hunkData, i)
+                                      return { hunk: h, lines: next, anchor: i }
+                                    })
+                                  }}
+                                  onChange={() => undefined}
+                                />
+                              ) : null}
+                            </span>
+                          ) : null}
+                          <span
+                            className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
+                            aria-hidden
+                          >
+                            {line.oldNo ?? ''}
                           </span>
-                        ) : null}
-                        <span
-                          className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
-                          aria-hidden
-                        >
-                          {line.oldNo ?? ''}
-                        </span>
-                        <span
-                          className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
-                          aria-hidden
-                        >
-                          {line.newNo ?? ''}
+                          <span
+                            className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
+                            aria-hidden
+                          >
+                            {line.newNo ?? ''}
+                          </span>
                         </span>
                         <span className={cn('w-4 flex-none text-center select-none', look.text)}>
                           {look.mark}
@@ -278,7 +371,7 @@ export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffVi
         </div>
       ) : null}
       {total > DIFF_LINE_LIMIT && !showAll ? (
-        <Button variant="ghost" onClick={() => setExpanded(path)}>
+        <Button variant="ghost" className="m-4 self-start" onClick={() => setExpanded(path)}>
           Show all {total.toLocaleString('en-GB')} lines
         </Button>
       ) : null}
@@ -291,5 +384,44 @@ export function DiffView({ path, state, onClose, onHistory, hunkAction }: DiffVi
         />
       ) : null}
     </section>
+  )
+}
+
+/** One row of the side-by-side view: removed (or context) on the left, added (or context) right. */
+function SplitCells({ row }: { row: { left: DiffLine | null; right: DiffLine | null } }) {
+  const cell = (line: DiffLine | null, no: number | null | undefined, side: string) => {
+    if (!line) {
+      return (
+        <div
+          className={cn('bg-secondary', side === 'right' && 'border-l border-border')}
+          aria-hidden
+        />
+      )
+    }
+    const look = LINE[line.type]
+    return (
+      <div
+        className={cn(
+          'flex min-w-0 whitespace-pre',
+          look.row,
+          side === 'right' && 'border-l border-border'
+        )}
+      >
+        <span
+          className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
+          aria-hidden
+        >
+          {no ?? ''}
+        </span>
+        <span className={cn('w-4 flex-none text-center select-none', look.text)}>{look.mark}</span>
+        <span className={cn('pr-3', look.text)}>{line.text}</span>
+      </div>
+    )
+  }
+  return (
+    <>
+      {cell(row.left, row.left?.oldNo, 'left')}
+      {cell(row.right, row.right?.newNo, 'right')}
+    </>
   )
 }

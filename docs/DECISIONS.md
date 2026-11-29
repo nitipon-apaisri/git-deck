@@ -8,6 +8,32 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-29: The diff dialog is a large `Modal`, not a `Dialog`
+
+- **Question:** design-qa found the near-full-window diff dialog absent from `docs/design-system`. Should it be documented there?
+- **Options considered:** add a `width="full"` option to `Dialog`; use `Modal` directly with its own header (chosen).
+- **Decision and why:** the diff has one header row of its own (path, totals, layout, stepper, History, close), so the `Dialog` title bar would add a layer. It is `h-[calc(100vh-96px)] w-[calc(100vw-48px)]`: the extra 48px at the top clears the macOS window buttons. `Dialog` keeps its 960 width for `ConflictEditor` and `RebaseDialog`. In Split, a muted "Line selection: Unified only" hint shows when staging applies. The layout buttons mark the active one with a ring as well as a fill. The pinned gutter in Unified has a plain background, so changed rows lose their tint under the line numbers; accepted.
+
+## 2026-11-29: README sync for the diff dialog (branch feat/diff-modal-flatten)
+
+- **Question:** the diff opened from a commit or the Changes panel is now a near-full-window dialog with one header, a Unified or Split layout, and a file stepper. Does line staging work in Split view, and what must the README say?
+- **Options considered:** line checkboxes in both layouts; line checkboxes in Unified only, with hunk Stage and Unstage in both (chosen); hide the hunk actions in Split too.
+- **Decision and why:**
+  - Line checkboxes are Unified only. In `DiffView.tsx` the checkbox column is rendered only in the Unified list (`split ? [] : lines`). Split rows pair a removed line with an added line, and the branch does not record a selection model for that. Split shows a muted "Line selection: Unified only" hint when staging applies.
+  - Hunk Stage and Unstage stay in both layouts, as the branch has them.
+  - The layout choice is kept in localStorage under `gitdeck.diffSplit`. The dialog is a `Modal` sized `h-[calc(100vh-96px)] w-[calc(100vw-48px)]` (read from `GitGraph.tsx`).
+  - Features: one "Diff view" bullet in More detail, after Merge. The Features table is unchanged; the Change row still holds.
+  - Known limits: two lines. Line checkboxes are Unified only. The dialog's layout and Split view were checked by the user in a running window (screenshot). design-qa reviewed the code twice; it did not run the app.
+  - Install and Progress: unchanged. Progress stays at 46 of 46; PLAN.md has no open box and this change is not a phase.
+  - CHANGELOG.md was not edited. Its top entry is 0.2.0, and the branch has no release entry. A later release step can add one.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-11-29, 90 sessions, 68 subagent runs, 591M total). `pnpm usage` was run twice more for this sync, so `docs/token-usage.json` holds the figures of the last run.
+- **Not verified:**
+  - No test or app run was made. `tests/split-diff.test.ts` was not run, and `pnpm typecheck` and `pnpm test` were not run for this sync.
+  - The window check is the user's report (screenshot). It was not repeated here.
+  - The prev/next stepper and the subtitle were read as wired from `GitGraph.tsx` (the `nav` and `subtitle` props). Their behaviour was not run.
+  - The choice of Unified-only line staging was the user's, agreed before the build.
+  - The sync was committed on the branch by the caller.
+
 ## 2026-11-29: README sync for the Integrations list, host filter and Add account dialog
 
 - **Question:** on `feat/integrations-redesign` (commit 0b0db43) Settings, Integrations lists only connected accounts, with host filter chips, a Self-hosted badge and an Add account dialog. Which README parts change?

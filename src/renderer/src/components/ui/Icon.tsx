@@ -115,6 +115,12 @@ const SHAPES = {
       <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
     </>
   ),
+  history: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
   columns: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="2" />
