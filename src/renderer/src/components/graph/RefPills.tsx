@@ -76,7 +76,7 @@ export function RefPills({ pills, host, ci, onMenu, onActivate, ghost, tone }: R
   const [first, ...rest] = pills
   if (!first && ghost) {
     return (
-      <span className="@container flex w-(--col-refs) flex-none items-center overflow-hidden">
+      <span className="@container mr-[-0.5rem] flex w-[calc(var(--col-refs)+0.5rem)] flex-none items-center overflow-hidden">
         <span
           className={cn(
             PILL,
@@ -92,7 +92,7 @@ export function RefPills({ pills, host, ci, onMenu, onActivate, ghost, tone }: R
     )
   }
   return (
-    <span className="@container flex w-(--col-refs) flex-none items-center gap-1 overflow-hidden pr-0">
+    <span className="@container mr-[-0.5rem] flex w-[calc(var(--col-refs)+0.5rem)] flex-none items-center gap-1 overflow-hidden pr-0">
       {first ? (
         <span
           className={cn(

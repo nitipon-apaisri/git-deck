@@ -55,7 +55,10 @@ const BANDS = [
 // The tint sits behind the graph column only, drawn on a ::before inset 2px top and bottom so rows read
 // as separate bands while the lane SVG keeps the full row height and stays aligned with the pills.
 const BAND =
-  "relative isolate flex-none self-stretch overflow-hidden before:absolute before:inset-x-0 before:inset-y-0.5 before:-z-10 before:rounded-l-md before:border-r-2 before:border-(--band) before:bg-[color-mix(in_srgb,var(--band)_14%,transparent)] before:transition-[background-color] before:duration-(--motion-fast) before:ease-(--ease-out) before:content-[''] group-hover:before:bg-[color-mix(in_srgb,var(--band)_20%,transparent)] group-data-[selected=true]:before:bg-[color-mix(in_srgb,var(--band)_30%,transparent)]"
+  "relative isolate flex-none self-stretch overflow-hidden before:absolute before:inset-x-0 before:inset-y-0.5 before:-z-10 before:border-r-2 before:border-(--band) before:bg-[color-mix(in_srgb,var(--band)_14%,transparent)] before:transition-[background-color] before:duration-(--motion-fast) before:ease-(--ease-out) before:content-[''] group-hover:before:bg-[color-mix(in_srgb,var(--band)_20%,transparent)] group-data-[selected=true]:before:bg-[color-mix(in_srgb,var(--band)_30%,transparent)]"
+// Hover and selection tint start after the refs column, so the branch pills sit on the plain background.
+const ROW =
+  "absolute inset-x-0 group isolate flex cursor-default items-center gap-2 pr-3 pl-2 whitespace-nowrap before:absolute before:inset-y-0.5 before:right-0 before:left-[calc(var(--col-refs)+1rem)] before:-z-10 before:rounded-r-md before:transition-[background-color] before:duration-(--motion-fast) before:ease-(--ease-out) before:content-[''] hover:before:bg-accent data-[selected=true]:before:bg-(--selection)"
 const LINE = '[fill:none] [stroke-width:2]'
 
 interface GraphRowViewProps {
@@ -104,7 +107,7 @@ function Lanes({
   const x = laneX(row.lane)
   const mid = ROW_HEIGHT / 2
   // A merge or a commit without an author stays a dot; the rest show their author's avatar.
-  const avatar = who && !wip && !head && row.commit.parents.length < 2
+  const avatar = who && !wip && row.commit.parents.length < 2
   return (
     <div className={`relative ${BANDS[laneTone(row.color)]}`}>
       <svg
@@ -144,14 +147,14 @@ function Lanes({
             cy={mid}
             r={NODE_RADIUS}
           />
-        ) : head ? (
+        ) : avatar ? null : head ? (
           <circle
             className="[fill:var(--island)] [stroke-width:2] [stroke:var(--lane-1)]"
             cx={x}
             cy={mid}
             r={NODE_RADIUS}
           />
-        ) : avatar ? null : (
+        ) : (
           <circle className={NODES[laneTone(row.color)]} cx={x} cy={mid} r={NODE_RADIUS} />
         )}
       </svg>
@@ -193,7 +196,7 @@ function GraphRowViewBase({
     return (
       <div
         id={id}
-        className="absolute inset-x-0 group flex cursor-default items-center gap-2 rounded-md pr-3 pl-2 whitespace-nowrap transition-[background-color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent data-[selected=true]:bg-(--selection)"
+        className={ROW}
         role="option"
         aria-selected={selected}
         aria-posinset={index + 1}
@@ -227,7 +230,7 @@ function GraphRowViewBase({
   return (
     <div
       id={id}
-      className="absolute inset-x-0 group flex cursor-default items-center gap-2 rounded-md pr-3 pl-2 whitespace-nowrap transition-[background-color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent data-[selected=true]:bg-(--selection)"
+      className={ROW}
       role="option"
       aria-selected={selected}
       aria-posinset={index + 1}
