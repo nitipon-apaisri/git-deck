@@ -39,9 +39,8 @@ const PILL_TONES = [
   '[--pill:var(--lane-5)]',
   '[--pill:var(--lane-6)]'
 ] as const
-const LANE_PILL =
-  'bg-[color-mix(in_srgb,var(--pill)_35%,var(--island))] text-(--text) border-(--pill)'
-const LANE_SOLID = 'bg-(--pill) text-(--ref-head-fg) border-(--pill)'
+const LANE_PILL = 'bg-[color-mix(in_srgb,var(--pill)_35%,var(--island))] text-(--text)'
+const LANE_SOLID = 'bg-(--pill) text-(--on-primary) border-(--pill)'
 /** Tags and a detached HEAD keep their own colours; every branch follows its lane. */
 const laneColoured = (p: RefPill) => !p.tag && p.kind !== 'head'
 const PILL =
