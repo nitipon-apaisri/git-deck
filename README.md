@@ -32,6 +32,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Home.** Shown when no repository is selected, and at startup when no tabs are restored. Clicking Home returns without closing tabs. One account at a time, picked in the switcher. The page has a header (avatar, name, handle, bio). The last profile saved on this machine shows first, with a small spinner after the name while the fresh one loads. A failed refresh keeps the saved profile and a banner offers Retry. Removing an account clears its saved profile. A Contributions card holds the heatmap, with active days, busiest day and current streak beside it, and a note on where the numbers come from. Then two columns: Recent or Pinned repositories and Recent activity on the left, and About (counts, followers, following) and Organizations on the right (320px). Organizations shows 10, then **Show all**. Each repository tile has a repo icon and its last update time. Each activity row has an action icon, the repository and, when there is one, a muted second line with the title: a pull request, merge request or issue title, or the newest pushed commit message. Heatmap cells are 11 to 18 px and grow to fill a wide card. One column when the pane is narrow. The GitHub heatmap is the contribution calendar (GraphQL). On GitLab, the heatmap is counted from the account's events, with month labels and a hover tooltip on each day. GitLab activity names a repository from the recent project list, and looks up the other projects of the latest 10 events by id.
 - **Repository overview.** A dashboard: header with visibility, default branch and topics; a 12-month commit heatmap with commits, active days, busiest day and current streak; the rendered README; an About panel with licence, dates, size and latest tags; languages; and the top 5 contributors. Counts come from the linked clone when there is one, else from the host. Saved data shows first and refreshes in the background. If a refresh fails, the saved data stays and a banner offers Retry.
 - **Local clones.** Fetch, open the folder, and read local branch, ahead/behind and working tree state. A local repository has an Overview too: its README, the 12-month commit heatmap and the latest tags, all read from the clone. It has no languages or contributors, and licence, created and size show "—".
+- **Commit graph.** Each row is tinted in its lane's colour behind the graph column. Ref pills take their lane's colour and connect to the commit's node. The node shows the author's avatar: the host's photo when the host sends one for that email (the connected account's photo for the repository's `user.email`), else a pattern made from the email, the same each time. Authors are matched by exact email only. The author column is gone, the graph column is wider by default, and lanes are wider with rounded edges.
 - **History operations.** Tags (create, annotate, push, delete here or on the remote), cherry-pick (a merge commit is picked against its first parent), revert, reset (soft, mixed or hard, with a confirm for hard), remotes (add, rename, remove), rebase onto a branch or commit, and interactive rebase from a graph row (reorder, reword, squash, fixup, drop). Revert and rebase reuse the conflict banner, and a rebase can skip the commit it stopped on. URLs never carry a token.
 - **Merge.** From a branch's menu: fast-forward, a merge commit (`--no-ff`), or squash. A squash makes one commit with no message dialog. A squash that conflicts is undone and reported, not resolved in the app.
 - **Branch picker.** A click or Enter on a branch checks it out. The picker groups the current branch, Recent (up to 5, from the reflog), Local, and Remote (origin) with only the remote branches that have no local copy. Each row has a `⋯` that opens its actions (merge, delete, copy) after a short hover, on click, or with the Right arrow.
@@ -201,6 +202,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - The GitLab heatmap is an estimate counted from events. It reads the last 12 months in 31-day windows, each capped at 1000 events, so a window busier than that is undercounted.
 - The Overview README is rendered as Markdown. Raw HTML in a README (badges, centred logos) is not shown, and relative images show a placeholder.
 - Overview commit counts from the host (no linked clone) read at most 1,000 commits on GitLab, and the card says so.
+- On GitHub, contributors come with no email. Other authors' photos show only for GitHub noreply addresses, and everyone else gets the generated pattern.
 - Local commit counts use the checked-out branch (HEAD). GitHub's stats use the default branch, so the two can differ.
 - GitHub may still be computing commit stats on first open. The card shows a loading state and a Try again button.
 
@@ -216,15 +218,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-30 (96 sessions and 82 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-30 (97 sessions and 83 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.69M |
-| Fresh input |    12.0K |
-| Cache write |   15.73M |
-| Cache read  |     600M |
-| **Total**   | **619M** |
+| Output      |    3.76M |
+| Fresh input |    12.4K |
+| Cache write |   16.03M |
+| Cache read  |     613M |
+| **Total**   | **633M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
