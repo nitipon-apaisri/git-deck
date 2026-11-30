@@ -161,9 +161,9 @@ test('refActions offers cherry-pick on a plain commit only when it is safe to st
   assert.ok(ids(refActions(null, 'abc1234', ctx)).includes('cherry-pick'))
   const item = refActions(null, 'abc1234', ctx).find((i) => i.id === 'cherry-pick')
   assert.deepEqual(item?.action, { type: 'cherry-pick', hash: 'abc1234' })
-  assert.match(item?.label ?? '', /onto main/)
-  // A merge commit needs a mainline, HEAD must be a branch, and one operation at a time.
-  assert.ok(!ids(refActions(null, 'abc1234', { ...ctx, isMerge: true })).includes('cherry-pick'))
+  assert.equal(item?.label, 'Cherry pick commit')
+  // A merge commit is offered too (mainline 1); HEAD must be a branch, and one operation at a time.
+  assert.ok(ids(refActions(null, 'abc1234', { ...ctx, isMerge: true })).includes('cherry-pick'))
   assert.ok(
     !ids(refActions(null, 'abc1234', { ...ctx, currentBranch: null })).includes('cherry-pick')
   )
