@@ -118,7 +118,7 @@ test('a clean cherry-pick applies the commit', async () => {
   assert.equal(await getOperation(dir), null)
 })
 
-test('cherry-pick rejects bad input, a merge commit and a commit already applied', async () => {
+test('cherry-pick rejects bad input and a commit already applied', async () => {
   const dir = emptyRepo()
   commit(dir, 'a.txt', 'first')
   await assert.rejects(cherryPick(dir, '--abort'), /Invalid commit hash/)
@@ -129,11 +129,26 @@ test('cherry-pick rejects bad input, a merge commit and a commit already applied
   git(dir, 'checkout', '-q', 'main')
   commit(dir, 'c.txt', 'main work')
   git(dir, 'merge', '-q', '--no-ff', '-m', 'merge feature', 'feature')
-  const mergeHash = git(dir, 'rev-parse', 'HEAD')
-  await assert.rejects(cherryPick(dir, mergeHash), /merge commit/)
   // feature's change is already on main, so picking it again is empty.
   await assert.rejects(cherryPick(dir, pick), /already in the branch/)
   assert.equal(await getOperation(dir), null, 'the empty pick was aborted')
+})
+
+test('cherry-picking a merge commit applies what it brought in, against its first parent', async () => {
+  const dir = emptyRepo()
+  commit(dir, 'a.txt', 'first')
+  git(dir, 'checkout', '-q', '-b', 'other')
+  git(dir, 'checkout', '-q', 'main')
+  git(dir, 'checkout', '-q', '-b', 'feature')
+  commit(dir, 'b.txt', 'feature work')
+  git(dir, 'checkout', '-q', 'main')
+  commit(dir, 'c.txt', 'main work')
+  git(dir, 'merge', '-q', '--no-ff', '-m', 'merge feature', 'feature')
+  const mergeHash = git(dir, 'rev-parse', 'HEAD')
+  git(dir, 'checkout', '-q', 'other')
+  assert.deepEqual(await cherryPick(dir, mergeHash), { conflicted: false })
+  assert.ok(existsSync(join(dir, 'b.txt')), 'the merged-in change arrived')
+  assert.ok(!existsSync(join(dir, 'c.txt')), 'the first parent side did not')
 })
 
 test('a conflicting cherry-pick stops, then abort restores the branch', async () => {

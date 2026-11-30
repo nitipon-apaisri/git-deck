@@ -32,7 +32,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Home.** Shown when no repository is selected, and at startup when no tabs are restored. Clicking Home returns without closing tabs. One account at a time, picked in the switcher. The page has a header (avatar, name, handle, bio). The last profile saved on this machine shows first, with a small spinner after the name while the fresh one loads. A failed refresh keeps the saved profile and a banner offers Retry. Removing an account clears its saved profile. A Contributions card holds the heatmap, with active days, busiest day and current streak beside it, and a note on where the numbers come from. Then two columns: Recent or Pinned repositories and Recent activity on the left, and About (counts, followers, following) and Organizations on the right (320px). Organizations shows 10, then **Show all**. Each repository tile has a repo icon and its last update time. Each activity row has an action icon, the repository and, when there is one, a muted second line with the title: a pull request, merge request or issue title, or the newest pushed commit message. Heatmap cells are 11 to 18 px and grow to fill a wide card. One column when the pane is narrow. The GitHub heatmap is the contribution calendar (GraphQL). On GitLab, the heatmap is counted from the account's events, with month labels and a hover tooltip on each day. GitLab activity names a repository from the recent project list, and looks up the other projects of the latest 10 events by id.
 - **Repository overview.** A dashboard: header with visibility, default branch and topics; a 12-month commit heatmap with commits, active days, busiest day and current streak; the rendered README; an About panel with licence, dates, size and latest tags; languages; and the top 5 contributors. Counts come from the linked clone when there is one, else from the host. Saved data shows first and refreshes in the background. If a refresh fails, the saved data stays and a banner offers Retry.
 - **Local clones.** Fetch, open the folder, and read local branch, ahead/behind and working tree state. A local repository has an Overview too: its README, the 12-month commit heatmap and the latest tags, all read from the clone. It has no languages or contributors, and licence, created and size show "—".
-- **History operations.** Tags (create, annotate, push, delete here or on the remote), revert, reset (soft, mixed or hard, with a confirm for hard), remotes (add, rename, remove), rebase onto a branch or commit, and interactive rebase from a graph row (reorder, reword, squash, fixup, drop). Revert and rebase reuse the conflict banner, and a rebase can skip the commit it stopped on. URLs never carry a token.
+- **History operations.** Tags (create, annotate, push, delete here or on the remote), cherry-pick (a merge commit is picked against its first parent), revert, reset (soft, mixed or hard, with a confirm for hard), remotes (add, rename, remove), rebase onto a branch or commit, and interactive rebase from a graph row (reorder, reword, squash, fixup, drop). Revert and rebase reuse the conflict banner, and a rebase can skip the commit it stopped on. URLs never carry a token.
 - **Merge.** From a branch's menu: fast-forward, a merge commit (`--no-ff`), or squash. A squash makes one commit with no message dialog. A squash that conflicts is undone and reported, not resolved in the app.
 - **Branch picker.** A click or Enter on a branch checks it out. The picker groups the current branch, Recent (up to 5, from the reflog), Local, and Remote (origin) with only the remote branches that have no local copy. Each row has a `⋯` that opens its actions (merge, delete, copy) after a short hover, on click, or with the Right arrow.
 - **Diff view.** Opens from a file in a commit or in the Changes panel, in a near-full-window dialog. One header shows the path, the short hash (for a commit), the added and removed line totals, a Unified or Split layout toggle (the choice is remembered), Previous and Next file for a commit, History and close. Unified has a line-number gutter that stays in place when the diff scrolls sideways. Split shows removed lines on the left and added lines on the right. Line checkboxes are in Unified only; hunk Stage and Unstage work in both.
@@ -194,6 +194,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - The branch picker (checkout on click, Recent, the hover `⋯`) was not checked in a running window. There is no stash-and-switch prompt for a dirty tree (see `docs/DECISIONS.md`).
 - Split View has two panes at most.
 - A squash merge that conflicts is undone and reported. Merge normally to resolve it; the in-app conflict editor does not cover squashes.
+- Cherry-picking a merge commit uses its first parent (`git cherry-pick -m 1`). There is no parent choice, and reverting a merge is still refused.
 - The app icon changes the Dock and window icon only while GitDeck runs. The Finder and `.app` icon is always the default, Sun (`build/icon.icns`). Windows and Linux are not packaged, so the icon is not checked there.
 - The graph shows the history that `git log` reports for the linked folder. Detached HEAD and graphs with more than about ten lanes at once were not checked.
 - Worktrees were tested against temporary repositories. The Worktrees dialog and the nested sidebar rows were not run in a window. Moving a worktree is not supported.
@@ -215,15 +216,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-29 (91 sessions and 73 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-30 (96 sessions and 82 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.55M |
-| Fresh input |    11.4K |
-| Cache write |   14.73M |
-| Cache read  |     579M |
-| **Total**   | **597M** |
+| Output      |    3.69M |
+| Fresh input |    12.0K |
+| Cache write |   15.73M |
+| Cache read  |     600M |
+| **Total**   | **619M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 

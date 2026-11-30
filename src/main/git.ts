@@ -1285,13 +1285,10 @@ export async function cherryPick(cwd: string, hash: string): Promise<OperationRe
   }
   await assertNoOperation(cwd)
   const parents = (await tryRun(cwd, ['rev-list', '--parents', '-n', '1', hash])) ?? ''
-  if (parents.split(' ').length > 2) {
-    throw new Error(
-      'This is a merge commit. Cherry-picking a merge needs a mainline, which is not supported.'
-    )
-  }
+  // shortcut: a merge is picked against its first parent (-m 1, the branch it was merged into); add a parent choice if -m 2 is ever needed.
+  const mainline = parents.trim().split(' ').length > 2 ? ['-m', '1'] : []
   try {
-    await run(cwd, ['cherry-pick', hash])
+    await run(cwd, ['cherry-pick', ...mainline, hash])
     return { conflicted: false }
   } catch (err) {
     const state = await getOperation(cwd)

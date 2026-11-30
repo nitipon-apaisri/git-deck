@@ -8,6 +8,22 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-11-30: README sync for cherry-picking merge commits (feat/cherry-pick-merge)
+
+- **Question:** the graph menu now offers "Cherry pick commit" on a merge commit, which runs `git cherry-pick -m 1` (first parent). Reverting a merge is still refused. Which README parts change? Where does the commit go, and does the token-use table get refreshed?
+- **Options considered:** a Features table change (the Change row already names cherry-pick); a More detail change to History operations (chosen); a Known limits line (chosen); a Progress change; a CHANGELOG entry (CHANGELOG is for releases, not touched); a `pnpm usage` refresh (chosen, because the rules require it before a merge to `develop`).
+- **Decision and why:**
+  - Features table: unchanged.
+  - More detail: one clause in History operations saying a merge commit is cherry-picked against its first parent.
+  - Known limits: one line on `-m 1`, no parent choice, and reverting a merge still refused.
+  - Install, Progress: unchanged. No PLAN.md box changed on this branch, and the phase count stays at 46 of 46.
+  - Token-use table: `pnpm usage` run, output pasted unchanged. It also updated `docs/token-usage.json` (this machine's entry).
+  - Commit: the brief said to commit, but this agent's brief says not to commit and the README sync section says the caller commits. The change was left uncommitted for the caller. The requested co-author line named Sonnet 5.5, while the attribution reminder in this session named Haiku 5.5. Not resolved here.
+- **Not verified:**
+  - No test, typecheck, lint or format check was run. `pnpm format:check` may flag the token table, because its columns were not re-aligned by Prettier.
+  - The cherry-pick of a merge commit was not run in a window. The claim rests on the diff and its test in `tests/git-merge.test.ts`, which was not run here.
+  - The commit was not written by this agent.
+
 ## 2026-11-29: README sync for the notification bell (feat/clear-notifications)
 
 - **Question:** the bell now has a heading row with "Notifications · N unread", icon-only Mark all read and Clear all, and a 6-second Undo notice after Clear all. Rows show the repo, two lines of event text, an event icon (older items show a repo icon), an unread dot and muted read rows. The empty state says "You're all caught up". Which README parts change, and what is unchecked?
@@ -638,7 +654,7 @@ Newest first. Template:
   - Every stash call carries the entry's index and its commit hash. Git renumbers the list on each push or drop, so a stale index would hit the wrong stash. A mismatch fails with "The stash list changed". Drop is confirmed in main.
   - A stash message goes in as the value of `-m`, so a message such as `--include-untracked` stays text.
   - Cherry-pick and merge return `{ conflicted: true }` when they stop on conflicts and throw for everything else. A run that stops with nothing to resolve (a cherry-pick that became empty) is aborted and reported as "already in the branch". A failed start with no state left (local edits in the way) is a plain error.
-  - Cherry-picking a merge commit is refused and not offered in the menu: it needs `-m <mainline>` and a choice the UI does not have.
+  - Cherry-picking a merge commit runs `git cherry-pick -m 1` (first parent, the branch it was merged into) and is offered like any commit, as "Cherry pick commit". No parent choice yet: `-m 2` needs one. Reverting a merge is still refused.
   - Only one merge or cherry-pick at a time. The state is read from `MERGE_HEAD` and `CHERRY_PICK_HEAD` through `rev-parse --git-path`, so a state left from a past session, another tool, or a conflicting "Pull and merge" shows the same banner on open.
   - Continue stages the files that were conflicted, then runs `commit --no-edit` (merge) or `cherry-pick --continue` with `GIT_EDITOR=true`. It refuses while a conflicted file still holds a `<<<<<<<` or `>>>>>>>` line, so unfixed markers are not committed. Deleted files count as resolved. Abort is confirmed in main and undoes the conflict fixes too.
   - The banner sits in the pane header, not in the graph, so it shows on every tab. Merge entries on a branch or remote badge say which branch they merge into, with a second entry that always makes a merge commit (`--no-ff`). Neither is offered with a detached HEAD.

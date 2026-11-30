@@ -133,7 +133,7 @@ export interface RefActionItem {
 export interface RefActionContext {
   /** The checked-out branch. `null` while HEAD is detached: merging is not offered. */
   currentBranch: string | null
-  /** The commit has two or more parents. Cherry-picking one needs a mainline: not offered. */
+  /** The commit has two or more parents: it cannot be reverted, and a cherry-pick uses its first parent. */
   isMerge: boolean
   /** A merge, cherry-pick, revert or rebase is waiting: starting another is not offered. */
   operationActive: boolean
@@ -279,10 +279,10 @@ export function refActions(
       group: 'commit'
     })
   }
-  if (canStart && context.currentBranch && !context.isMerge) {
+  if (canStart && context.currentBranch) {
     items.push({
       id: 'cherry-pick',
-      label: `Cherry-pick onto ${context.currentBranch}`,
+      label: 'Cherry pick commit',
       action: { type: 'cherry-pick', hash },
       group: 'commit'
     })
