@@ -65,25 +65,25 @@ const rows = (n: number, from = 0): GraphRow[] =>
 
 // geometry
 
-test('lane geometry follows the design: 16px lanes, 28px rows', () => {
+test('lane geometry follows the design: 22px lanes, 28px rows', () => {
   assert.equal(laneX(0), 14)
-  assert.equal(laneX(2) - laneX(1), 16)
+  assert.equal(laneX(2) - laneX(1), 22)
   assert.equal(graphWidth(1), 28)
-  assert.equal(graphWidth(3), 60)
+  assert.equal(graphWidth(3), 72)
   assert.equal(graphWidth(0), 28)
 })
 
 test('through edges are vertical lines and straight top/bottom edges are too', () => {
-  assert.equal(edgePath({ part: 'through', from: 1, to: 1, color: 0 }), 'M30 0V28')
+  assert.equal(edgePath({ part: 'through', from: 1, to: 1, color: 0 }), 'M36 0V28')
   assert.equal(edgePath({ part: 'top', from: 0, to: 0, color: 0 }), 'M14 0V14')
   assert.equal(edgePath({ part: 'bottom', from: 0, to: 0, color: 0 }), 'M14 14V28')
 })
 
-test('merging edges are cubic curves with control points at the half-row midpoint', () => {
-  // top: from lane 1 (x=30) at y=0 into the node at lane 0 (x=14, y=14), midpoint y=7
-  assert.equal(edgePath({ part: 'top', from: 1, to: 0, color: 0 }), 'M30 0C30 7 14 7 14 14')
-  // bottom: from the node at lane 0 down to lane 2 (x=46), midpoint y=21
-  assert.equal(edgePath({ part: 'bottom', from: 0, to: 2, color: 0 }), 'M14 14C14 21 46 21 46 28')
+test('merging edges run vertical, turn with a rounded corner and meet the node horizontally', () => {
+  // top: down lane 1 (x=36) to just above the node's row middle, then left into lane 0 (x=14, y=14)
+  assert.equal(edgePath({ part: 'top', from: 1, to: 0, color: 0 }), 'M36 0V8Q36 14 30 14H14')
+  // bottom: from the node at lane 0 right to lane 2 (x=58), then down
+  assert.equal(edgePath({ part: 'bottom', from: 0, to: 2, color: 0 }), 'M14 14H52Q58 14 58 20V28')
 })
 
 test('laneTone repeats 1..6', () => {

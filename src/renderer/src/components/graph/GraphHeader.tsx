@@ -78,12 +78,7 @@ export function GraphHeader({
         <Handle label="graph" min={MIN_GRAPH} width={graphWidth} onChange={onGraphWidth} />
       </span>
       <span className="min-w-0 flex-[1_0_12ch] truncate">Commit message</span>
-      {compact ? null : (
-        <>
-          <span className="w-32 flex-none truncate">Author</span>
-          <span className="w-19 flex-none truncate">Date</span>
-        </>
-      )}
+      {compact ? null : <span className="w-19 flex-none truncate">Date</span>}
       <span className="w-14 flex-none truncate">SHA</span>
     </div>
   )

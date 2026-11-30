@@ -371,6 +371,8 @@ export function RepoPane({
             hidden={tab !== 'graph' || showFile}
           >
             <GitGraph
+              contributors={summary?.contributors}
+              accountAvatar={account?.avatarUrl}
               path={linkedPath ?? null}
               defaultBranch={repo.defaultBranch}
               host={account?.type ?? null}
