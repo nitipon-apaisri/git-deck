@@ -18,6 +18,8 @@ interface RefPillsProps {
   onActivate?: (badge: BadgeView) => void
   /** The branch a ref-less commit sits on, drawn faded while the pointer is over the row. */
   ghost?: RefPill | null
+  /** laneTone() of the row: colours the pills and the line to the node. */
+  tone: number
 }
 
 // The checked-out branch keeps its own colour, filled solid: the kind's text colour becomes the
@@ -27,6 +29,20 @@ const SOLID: Partial<Record<RefPill['kind'], string>> = {
   feature: 'bg-(--ref-feature-fg) text-(--ref-head-fg)',
   project: 'bg-(--ref-project-fg) text-(--ref-head-fg)'
 }
+// Lane-coloured pills: the fill, edge and connector take --pill from the row's lane (0 is neutral).
+const PILL_TONES = [
+  '[--pill:var(--text)]',
+  '[--pill:var(--lane-1)]',
+  '[--pill:var(--lane-2)]',
+  '[--pill:var(--lane-3)]',
+  '[--pill:var(--lane-4)]',
+  '[--pill:var(--lane-5)]',
+  '[--pill:var(--lane-6)]'
+] as const
+const LANE_PILL = 'bg-[color-mix(in_srgb,var(--pill)_35%,var(--island))] text-(--text)'
+const LANE_SOLID = 'bg-(--pill) text-(--on-primary) border-(--pill)'
+/** Tags and a detached HEAD keep their own colours; every branch follows its lane. */
+const laneColoured = (p: RefPill) => !p.tag && p.kind !== 'head'
 const PILL =
   'inline-flex h-5 min-w-0 items-center gap-1 rounded-(--radius-xs) border border-transparent px-1.5 text-[11.5px] leading-4 whitespace-nowrap'
 // Below this column width a pill keeps only its icons.
@@ -55,13 +71,17 @@ function Marks({ pill, host }: { pill: RefPill; host: AccountType | null }) {
 }
 
 /** The first pill (name cut with "…") and a "+n" for the rest. The column is a container. */
-export function RefPills({ pills, host, ci, onMenu, onActivate, ghost }: RefPillsProps) {
+export function RefPills({ pills, host, ci, onMenu, onActivate, ghost, tone }: RefPillsProps) {
   const [first, ...rest] = pills
   if (!first && ghost) {
     return (
-      <span className="@container flex w-(--col-refs) flex-none items-center overflow-hidden">
+      <span className="@container mr-[-0.5rem] flex w-[calc(var(--col-refs)+0.5rem)] flex-none items-center overflow-hidden">
         <span
-          className={cn(PILL, REF_KINDS[ghost.kind], 'pointer-events-none font-medium opacity-50')}
+          className={cn(
+            PILL,
+            laneColoured(ghost) ? [PILL_TONES[tone], LANE_PILL] : REF_KINDS[ghost.kind],
+            'pointer-events-none font-medium opacity-50'
+          )}
           aria-hidden="true"
         >
           <span className={NAME}>{ghost.name}</span>
@@ -71,12 +91,16 @@ export function RefPills({ pills, host, ci, onMenu, onActivate, ghost }: RefPill
     )
   }
   return (
-    <span className="@container flex w-(--col-refs) flex-none items-center gap-1 overflow-hidden">
+    <span className="@container mr-[-0.5rem] flex w-[calc(var(--col-refs)+0.5rem)] flex-none items-center gap-1 overflow-hidden pr-0">
       {first ? (
         <span
           className={cn(
             PILL,
-            first.current ? (SOLID[first.kind] ?? REF_KINDS[first.kind]) : REF_KINDS[first.kind],
+            laneColoured(first)
+              ? [PILL_TONES[tone], first.current ? LANE_SOLID : LANE_PILL]
+              : first.current
+                ? (SOLID[first.kind] ?? REF_KINDS[first.kind])
+                : REF_KINDS[first.kind],
             first.current ? 'font-bold' : 'font-medium'
           )}
           title={first.title}
@@ -101,6 +125,12 @@ export function RefPills({ pills, host, ci, onMenu, onActivate, ghost }: RefPill
       ) : null}
       {rest.length > 0 ? (
         <MoreRefs rest={rest} host={host} onActivate={onActivate} onMenu={onMenu} />
+      ) : null}
+      {first ? (
+        <span
+          className={cn('h-0.5 min-w-1 flex-1 bg-(--pill)', PILL_TONES[tone])}
+          aria-hidden="true"
+        />
       ) : null}
     </span>
   )

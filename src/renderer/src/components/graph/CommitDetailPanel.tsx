@@ -12,12 +12,15 @@ import {
   fileTotals,
   fileTotalsText
 } from '../../lib/graphView'
+import { avatarFor } from '../../lib/commitAvatar'
 import { Avatar, Button, CopyButton, ErrorBanner, IconButton, RefBadge, Skeleton } from '../ui'
 
 interface CommitDetailPanelProps {
   commit: GraphCommit
   state: CommitDetailState
   defaultBranch: string
+  /** Host avatars by lower-cased author email. */
+  avatars?: ReadonlyMap<string, string>
   onClose: () => void
   /** Opens a changed file's diff. */
   onOpenFile?: (path: string) => void
@@ -30,6 +33,7 @@ export function CommitDetailPanel({
   commit,
   state,
   defaultBranch,
+  avatars,
   onClose,
   onOpenFile
 }: CommitDetailPanelProps) {
@@ -65,7 +69,12 @@ export function CommitDetailPanel({
           <div className={FIELD}>
             <dt>Author</dt>
             <dd className="flex items-center gap-1.5">
-              <Avatar name={author} size={24} />
+              <Avatar
+                name={author}
+                seed={commit.email || author}
+                src={avatars ? avatarFor(commit.email, avatars) : undefined}
+                size={24}
+              />
               <span>
                 {author}
                 {commit.email ? (

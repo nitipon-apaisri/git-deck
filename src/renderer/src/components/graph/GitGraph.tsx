@@ -16,6 +16,7 @@ import {
 import { cn } from '@/lib/cn'
 import type {
   AccountType,
+  Contributor,
   CheckoutTarget,
   DiffRequest,
   GraphCommit,
@@ -34,6 +35,7 @@ import {
   type BadgeView,
   type BranchCheck
 } from '../../lib/graphView'
+import { avatarMap } from '../../lib/commitAvatar'
 import { detailPlacement } from '../../lib/splitLayout'
 import { Button, ErrorBanner, Icon, Menu, Modal, Spinner, type MenuEntry } from '../ui'
 import { useDiff, useStatus } from '../../state/changesData'
@@ -44,6 +46,10 @@ import { GraphHeader } from './GraphHeader'
 import { GraphRowView } from './GraphRowView'
 
 interface GitGraphProps {
+  /** The repo's host contributors, for author avatars. Absent: every author gets a generated one. */
+  contributors?: Contributor[]
+  /** The connected account: its photo goes on commits made with the repo's `user.email`. */
+  accountAvatar?: string
   /** The linked folder, `null` when the repository is not cloned or linked. */
   path: string | null
   defaultBranch: string
@@ -106,6 +112,9 @@ export interface GraphMenuOps {
   operationActive: boolean
 }
 
+/** Graph column width before the user drags it: wide enough to show the lane tints. */
+const DEFAULT_GRAPH = 240
+
 /**
  * The commit graph of one repository. Its layout, pages, scroll position and selected
  * commit all live here, so two panes show two independent graphs.
@@ -114,6 +123,8 @@ const EMPTY =
   'col-span-full flex min-h-40 flex-col items-center justify-center gap-2 text-center text-muted-foreground [&_p]:m-0 [&_p]:max-w-[48ch] [&_p]:[overflow-wrap:anywhere]'
 
 export function GitGraph({
+  contributors,
+  accountAvatar,
   path,
   defaultBranch,
   host = null,
@@ -267,8 +278,13 @@ export function GitGraph({
   // Column widths for this pane; the graph column follows its lane count until dragged.
   const [refsCol, setRefsCol] = useState(180)
   const [graphCol, setGraphCol] = useState<number | null>(null)
-  const graphColWidth = graphCol ?? lanesWidth(lanes)
+  const graphColWidth = graphCol ?? Math.max(lanesWidth(lanes), DEFAULT_GRAPH)
 
+  const selfEmail = status?.email
+  const avatars = useMemo(
+    () => avatarMap(contributors, { email: selfEmail, avatarUrl: accountAvatar }),
+    [contributors, selfEmail, accountAvatar]
+  )
   const select = useCallback((hash: string) => setSelectedHash(hash), [])
   const ghostFor = useCallback(
     (index: number) => laneBranchPill(rows, index, defaultBranch),
@@ -488,6 +504,7 @@ export function GitGraph({
                   onMenu={menuOps ? openMenu : undefined}
                   onActivate={menuOps ? activateBadge : undefined}
                   ghostFor={ghostFor}
+                  avatars={avatars}
                 />
               ))}
             </div>
@@ -510,6 +527,7 @@ export function GitGraph({
             commit={selectedCommit}
             state={detail}
             defaultBranch={defaultBranch}
+            avatars={avatars}
             onClose={() => setSelectedHash(null)}
             onOpenFile={(file) =>
               setDiffFile({ source: 'commit', hash: selectedCommit.hash, path: file })

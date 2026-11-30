@@ -932,7 +932,8 @@ export async function getStatus(cwd: string): Promise<RepoStatus> {
     '--branch',
     '--untracked-files=all'
   ])
-  return parseStatus(out)
+  const email = await tryRun(cwd, ['config', '--get', 'user.email'])
+  return { ...parseStatus(out), ...(email ? { email } : {}) }
 }
 
 /** Every path must be one `git status` lists (or the old path of a rename). */
