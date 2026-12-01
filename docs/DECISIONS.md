@@ -8,6 +8,24 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-01: README sync for the A | B conflict view (feat/conflict-side-colours)
+
+- **Question:** commits 0160e51 and 699241d make a file with conflict regions open in a full-window A | B merge view, with syntax colours, per-conflict checkboxes, an Output pane and a bar. Which README parts change? Does the "Not planned" item "a full-file three-way editor" now count as shipped? Does `pnpm format:check` pass?
+- **Options considered:** a Features table change; a More detail bullet; a Known limits line; a Progress change; running `pnpm exec prettier --write README.md` and `pnpm format:check` as the caller asked.
+- **Decision and why:**
+  - Features table, Resolve row: "Merge conflicts resolved in the app, region by region." became "Side-by-side conflict view, resolved region by region." Both are 54 characters, so the column width is unchanged and the row needs no re-alignment.
+  - More detail: a new **Conflicts** bullet after **Merge**. It names A (ours), B (theirs), syntax colours, the scroll, the per-conflict and per-pane checkboxes, the Output origin letters, the bar and the footer, and the small dialog kept for whole-file conflicts. Read from `MergeView.tsx`, `mergeView.ts` and `ConflictEditor.tsx` on the branch and from the caller's brief.
+  - Known limits: two lines. The first covers per-conflict picking, Output not freely editable, no AI resolve and no external merge tool. The second covers line numbers not staying put in the merge view and no syntax colours in the Diff view. These are the caller's left-out list.
+  - "Not planned: a full-file three-way editor" is left as it is. The view shows the whole file for A and B, with Output below. Output is not freely editable, so it is not clearly a three-way editor. This is a judgement call and the user should decide. Not changed.
+  - Install and Progress: unchanged. This branch is not a PLAN.md phase. The Progress count (46 of 46) was not re-read from PLAN.md in this run.
+  - Token-use block: `pnpm usage` run, output pasted as printed (1 machine, 2026-12-01, 99 sessions, 84 subagent runs, 649M total). `docs/token-usage.json` was updated by the script. Its table is in the script's style, not Prettier's.
+  - Prettier and `pnpm format:check` were not run. The agent rules allow only read-only git and `pnpm usage` in Bash, and the caller's extra commands are outside that. The caller must run `pnpm exec prettier --write README.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - Prettier and `pnpm format:check` were not run, so `format:check` is unknown. The pasted token table is unlikely to match Prettier's column style.
+  - The merge view was checked by the user in a running app ("it works"), as the caller said. It was not re-checked here, and this sync did not read the code in detail.
+  - The syntax colour language count (22) and the 256 KB plain-text limit are from the caller's brief and were not re-read from `highlight.ts` here. They are not in the README text.
+  - No commit was made. The changes are left in the working tree for the caller.
+
 ## 2026-11-30: README sync for cherry-picking merge commits (feat/cherry-pick-merge)
 
 - **Question:** the graph menu now offers "Cherry pick commit" on a merge commit, which runs `git cherry-pick -m 1` (first parent). Reverting a merge is still refused. Which README parts change? Where does the commit go, and does the token-use table get refreshed?
