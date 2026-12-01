@@ -35,6 +35,20 @@ body {
     font: inherit;
     color: inherit;
   }
+  /* Anything clickable shows a pointer; utilities (cursor-default on disabled) still win. */
+  button:not(:disabled),
+  [role='button'],
+  [role='menuitem'],
+  [role='tab'],
+  [role='checkbox'],
+  [role='switch'],
+  [role='option'],
+  summary,
+  select,
+  label[for],
+  a[href] {
+    cursor: pointer;
+  }
 }
 
 @layer base {
