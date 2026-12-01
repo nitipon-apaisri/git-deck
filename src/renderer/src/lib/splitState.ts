@@ -51,6 +51,8 @@ export type SplitAction =
   | { type: 'pruneRepos'; validKeys: ReadonlySet<string> }
   | { type: 'toggle' }
   | { type: 'clear' }
+  /** Replaces the whole state, for a scope whose view was saved. */
+  | { type: 'restore'; state: SplitState }
 
 export const otherPane = (pane: PaneId): PaneId => (pane === 0 ? 1 : 0)
 
@@ -124,6 +126,8 @@ export function splitReducer(state: SplitState, action: SplitAction): SplitState
       }
       return next
     }
+    case 'restore':
+      return action.state
     case 'clear':
       // Another project: both panes go, the layout the user chose (orientation, ratio) stays.
       return { ...defaultSplit(), orientation: state.orientation, ratio: state.ratio }

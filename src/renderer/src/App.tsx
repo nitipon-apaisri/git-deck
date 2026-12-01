@@ -13,6 +13,7 @@ import { hasInsetTitleBar } from './lib/platform'
 import type { PaneCommands } from './lib/paletteItems'
 import { THEME_SETTINGS } from './lib/theme'
 import type { SettingsSection } from './lib/settingsSections'
+import { loadView, saveView } from './lib/scopeView'
 import { ALL_SCOPE, SCOPE_KEY, parseScope, projectView, resolveScope } from './lib/projectScope'
 import type { ShortcutAction } from './lib/splitLayout'
 import { stillValid, type PaneId } from './lib/splitState'
@@ -30,6 +31,7 @@ import { useWorkspace } from './state/workspace'
 type DialogName = 'settings' | 'projects' | null
 
 const SIDEBAR_KEY = 'gitdeck.sidebar'
+const VIEWS_KEY = 'gitdeck.scopeViews.v1'
 
 export function App() {
   const {
@@ -106,12 +108,23 @@ export function App() {
 
   function chooseScope(id: string | null): void {
     const next = id ?? ALL_SCOPE
-    // A different project starts clean: no repository carried over in either pane.
-    if (next !== scopeId) split.clear()
+    // Leaving a scope saves what was on screen. Coming back restores it. A scope never
+    // seen before starts clean: no repository carried over in either pane.
+    let restored = null
+    if (next !== scopeId) {
+      writeStored(
+        VIEWS_KEY,
+        saveView(readStored(VIEWS_KEY), scopeId, { split: layout, overviewOn, homeOn })
+      )
+      const target = id === null ? null : resolveScope(next, projects)
+      restored = loadView(readStored(VIEWS_KEY), next, target ? target.repoKeys : null)
+      if (restored) split.restore(restored.split)
+      else split.clear()
+    }
     setScopeId(next)
     writeStored(SCOPE_KEY, next)
-    setOverviewOn(id !== null)
-    setHomeOn(false)
+    setOverviewOn(restored ? restored.overviewOn : id !== null)
+    setHomeOn(restored ? restored.homeOn : false)
   }
   // A deleted project resolves to "all" above. Drop the stale id so it is not kept.
   useEffect(() => {

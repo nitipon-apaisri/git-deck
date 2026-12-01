@@ -8,6 +8,14 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-01: README sync for scope views (feat/restore-scope-view)
+
+- **Question:** switching scope now saves what was open (repositories and tabs of both panes, Split View, overview or Home) and restores it on return, kept in localStorage (`gitdeck.scopeViews.v1`, `src/renderer/src/lib/scopeView.ts`, `chooseScope` in `App.tsx`). Which README parts change? Does it need a Progress tick?
+- **Decision:** a More detail bullet under Features (**Scopes**), and one Known limits line saying the restore was not checked in a running window. The Features table row was left as it was: the new words would widen the table column, because the Organise row is shorter than the longest row. No Progress change: the feature is not a PLAN.md phase, so no checkbox is ticked and the count stays at 46 of 46. No "Not planned" item shipped. The Built with Claude Code block now holds the `pnpm usage` output, unchanged (654M total, 102 sessions and 85 subagent runs).
+- **Gap:** the `pnpm usage` table is not padded like the rest of the README tables, so `pnpm format:check` may flag README.md. Not run (not an allowed command in this sync).
+- **Commit:** not made by this sync. The caller commits as `📝 (docs): sync README`. The caller's trailer was Sonnet; the repo attribution reminder names Haiku. Left to the caller.
+- **Not verified:** the restore in a running window. `scopeView.ts` and `App.tsx` were read only; `tests/scope-view.test.ts` was not run by this sync.
+
 ## 2026-12-01: README sync for the A | B conflict view (feat/conflict-side-colours)
 
 - **Question:** commits 0160e51 and 699241d make a file with conflict regions open in a full-window A | B merge view, with syntax colours, per-conflict checkboxes, an Output pane and a bar. Which README parts change? Does the "Not planned" item "a full-file three-way editor" now count as shipped? Does `pnpm format:check` pass?
