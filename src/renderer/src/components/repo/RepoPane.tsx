@@ -297,7 +297,7 @@ export function RepoPane({
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         {tab === 'graph' && !showFile ? (
-          <div className="pointer-events-none absolute inset-x-2 top-3 z-10 flex justify-center">
+          <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
             <div className="pointer-events-auto max-w-full rounded-2xl border border-border bg-(--island) p-1 shadow-lg">
               <LocalActions
                 repo={repo}
@@ -328,7 +328,7 @@ export function RepoPane({
             </div>
           </div>
         ) : null}
-        <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
+        <div className="pointer-events-none absolute inset-x-2 top-3 z-10 flex justify-center">
           <Tabs
             floating
             tabs={[
@@ -375,9 +375,9 @@ export function RepoPane({
           ref={panel}
           className={cn(
             'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2 pb-16',
-            // The graph scrolls inside itself, so the panel does not. The tab bar straddles the top
-            // edge of a half-height footer, overlapping the last rows a little.
-            tab === 'graph' && !showFile ? 'overflow-hidden pt-16 pb-8' : 'px-4'
+            // The graph scrolls inside itself, so the panel does not. The tab bar and the actions
+            // straddle the edges of half-height header and footer strips, overlapping the last rows a little.
+            tab === 'graph' && !showFile ? 'overflow-hidden pt-8 pb-8' : 'px-4 pt-16 pb-6'
           )}
           onScroll={(e) => {
             if (e.currentTarget.clientHeight > 0) panelTop.current = e.currentTarget.scrollTop
