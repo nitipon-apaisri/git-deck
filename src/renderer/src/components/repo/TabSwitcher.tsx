@@ -44,8 +44,9 @@ export function TabSwitcher({ tabs, value, onChange, idPrefix, extra = [] }: Tab
         aria-expanded={at !== null}
         className="flex h-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent px-3.5 text-foreground transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent"
         onClick={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect()
-          setAt({ x: rect.left, y: rect.bottom + 4 })
+          // Opens above the whole pill (the button's parent), so it never covers the pill.
+          const pill = (e.currentTarget.parentElement ?? e.currentTarget).getBoundingClientRect()
+          setAt({ x: e.currentTarget.getBoundingClientRect().left, y: pill.top - 8 })
         }}
       >
         <Icon name={current.icon} />
