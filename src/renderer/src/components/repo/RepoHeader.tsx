@@ -22,6 +22,9 @@ export function RepoHeader({
   hideDescription = false,
   onClose
 }: RepoHeaderProps) {
+  const description = !!repo.description && !local && !hideDescription
+  // Nothing to show: no empty row, no stray gap above the actions.
+  if (!repo.archived && !repo.fork && !onClose && !description) return null
   return (
     <header className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-y-2">
