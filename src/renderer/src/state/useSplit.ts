@@ -40,6 +40,7 @@ export interface Split {
   toggle: () => void
   /** Empties both panes and turns Split View off. */
   clear: () => void
+  restore: (state: SplitState) => void
 }
 
 /**
@@ -69,6 +70,7 @@ export function useSplit(): Split {
     setRatio: useCallback((ratio) => dispatch({ type: 'setRatio', ratio }), []),
     pruneRepos: useCallback((validKeys) => dispatch({ type: 'pruneRepos', validKeys }), []),
     toggle: useCallback(() => dispatch({ type: 'toggle' }), []),
-    clear: useCallback(() => dispatch({ type: 'clear' }), [])
+    clear: useCallback(() => dispatch({ type: 'clear' }), []),
+    restore: useCallback((next) => dispatch({ type: 'restore', state: next }), [])
   }
 }
