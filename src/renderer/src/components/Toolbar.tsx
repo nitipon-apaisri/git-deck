@@ -51,15 +51,8 @@ export function Toolbar({
       className="flex h-(--toolbar-height) flex-none items-center gap-2 px-3 data-[inset=true]:pl-(--titlebar-inset) [-webkit-app-region:drag] [&_button]:[-webkit-app-region:no-drag] [&_label]:[-webkit-app-region:no-drag]"
       data-inset={insetTitleBar ? 'true' : undefined}
     >
-      <IconButton
-        label="Home"
-        icon="home"
-        active={homeActive}
-        aria-pressed={homeActive}
-        onClick={onHome}
-      />
       {showScope ? (
-        <div className="w-60 min-w-0 mr-8">
+        <div className="w-60 min-w-0 mx-4">
           <ScopeSwitcher
             projects={projects}
             scope={scope}
@@ -94,6 +87,13 @@ export function Toolbar({
         />
         <NotificationBell onOpen={onOpenNotification} />
         <IconButton label="Preferences" icon="sliders" onClick={onOpenPreferences} />
+        <IconButton
+          label="Profile"
+          icon="user"
+          active={homeActive}
+          aria-pressed={homeActive}
+          onClick={onHome}
+        />
       </div>
     </header>
   )
