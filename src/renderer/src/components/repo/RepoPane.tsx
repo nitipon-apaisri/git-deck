@@ -247,7 +247,7 @@ export function RepoPane({
       onPointerDownCapture={onActivate}
       onFocusCapture={onActivate}
     >
-      <div className="flex flex-col gap-3 p-2">
+      <div className="flex flex-col gap-3 p-2 empty:hidden">
         <RepoHeader
           repo={repo}
           account={account}
