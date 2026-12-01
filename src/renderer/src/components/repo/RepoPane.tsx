@@ -310,6 +310,7 @@ export function RepoPane({
                 if (id !== 'file') onTabChange(id as TabName)
               }}
               idPrefix={idPrefix}
+              inline={tab !== 'graph' || showFile}
               extra={
                 !isLocal && !linkedPath
                   ? [
