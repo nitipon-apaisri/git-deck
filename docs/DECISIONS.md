@@ -1086,3 +1086,9 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Cost:** the renderer bundle grew by about 224 KB unminified.
 - **Left out:** picking single lines inside a hunk, typing anywhere in Output, AI auto-resolve, opening an external merge tool, syntax colours in the Diff view, a sticky line-number gutter when scrolling sideways, and a drag handle between the panes.
 - **Checked:** the layout in Dark, Light and Warm, in a Vite page that rendered `MergeView` with sample data, using headless Chrome screenshots. Not checked: clicks, scroll sync and the keyboard in the running Electron app.
+
+## 2026-12-01, README sync: Profile toolbar button
+
+- **Question:** the sidebar Home entry moved to the toolbar as a Profile icon button (person icon, no label, right after Preferences). Should the README name the button and the old entry?
+- **Decision:** the Home bullet in More detail now names the toolbar Profile button and drops "Clicking Home". The Features table row is unchanged, since it describes the screen, not where the button is. The Known limits Home line now says the toolbar button was not checked in a running window. The Progress checklist is unchanged (Phase 43 was already ticked, and no PLAN.md box is open). The Built with Claude Code block was replaced with the `pnpm usage` output.
+- **Not verified:** the button and its placement were read from the diff only (`Toolbar.tsx`, `Sidebar.tsx`, `App.tsx`, `Icon.tsx`), not in a running window. `pnpm format:check` was not run by this sync, because the doc-writer command list allows only read-only git and `pnpm usage`. The caller must run it. The table in the usage block was copied as printed, so Prettier may want to re-align it. The caller asked for a `Co-Authored-By: Claude Sonnet 5.5` line, which does not match the model named in this run's environment (Haiku 5.5). The commit is left to the caller.

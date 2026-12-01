@@ -77,8 +77,6 @@ interface SidebarProps {
   onRefresh: (accountId: string) => void
   onRefreshAll: () => void
   projects: SidebarProjects
-  /** The fixed Home entry above the list. */
-  home: { active: boolean; onOpen: () => void }
 }
 
 export function Sidebar({
@@ -97,8 +95,7 @@ export function Sidebar({
   onRemoveLocal,
   onRefresh,
   onRefreshAll,
-  projects: proj,
-  home
+  projects: proj
 }: SidebarProps) {
   const [query, setQuery] = useState('')
   const [menu, setMenu] = useState<{ repo: Repo; x: number; y: number } | null>(null)
@@ -198,15 +195,6 @@ export function Sidebar({
       ) : (
         <>
           <div className="flex flex-col gap-2 px-2.5 pt-2.5 pb-2">
-            <button
-              type="button"
-              className="flex h-7.5 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2.5 text-left text-foreground transition-[background-color,color] duration-(--motion-fast) ease-out hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:font-medium"
-              aria-pressed={home.active}
-              onClick={home.onOpen}
-            >
-              <Icon name="home" size="sm" />
-              Home
-            </button>
             <RepoFilter value={query} onChange={setQuery} scoped={scope !== null} />
             {proj.loadError ? (
               <ErrorBanner onRetry={proj.onRetryLoad}>
