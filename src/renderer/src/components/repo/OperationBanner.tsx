@@ -13,7 +13,7 @@ import { Badge, Button, Icon } from '../ui'
 
 /** A stopped operation waits for the user: an accent stripe, not a flat strip. */
 const CARD =
-  'flex animate-banner-in flex-col gap-3 rounded-md border-l-[3px] border-(--warning-text) bg-(--warning-bg) px-3.5 py-3 text-(--text) motion-reduce:animate-none'
+  'flex animate-banner-in flex-col gap-3 rounded-md bg-(--warning-bg) px-3.5 py-3 text-(--text) motion-reduce:animate-none'
 
 interface OperationBannerProps {
   state: OperationState
