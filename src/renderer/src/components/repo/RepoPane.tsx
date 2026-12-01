@@ -256,34 +256,6 @@ export function RepoPane({
           hideDescription={tab === 'overview' && !showFile}
           onClose={split ? onClose : undefined}
         />
-        {tab === 'graph' && !showFile ? (
-          <LocalActions
-            repo={repo}
-            linkedPath={linkedPath}
-            actions={actions}
-            branches={branches}
-            compact={narrow}
-            onNewBranch={() =>
-              setNameRequest({
-                kind: 'create',
-                startPoint: null,
-                startLabel: 'the current commit'
-              })
-            }
-            onRenameBranch={(from) => setNameRequest({ kind: 'rename', from })}
-            operationActive={operation !== null}
-            stashCount={stashes.length}
-            onStash={() => setStashOpen(true)}
-            onOpenWeb={isLocal ? undefined : () => void openWeb()}
-            updated={isLocal ? undefined : status}
-            onTags={() => setTagsRequest({ hash: null })}
-            onBranches={() => setBranchesOpen(true)}
-            onRemotes={() => setRemotesOpen(true)}
-            onWorktrees={() => setWorktreesOpen(true)}
-            terminalOpen={terminalOpen}
-            onToggleTerminal={toggleTerminal}
-          />
-        ) : null}
         {operation ? (
           <OperationBanner
             state={operation}
@@ -324,6 +296,38 @@ export function RepoPane({
       </div>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
+        {tab === 'graph' && !showFile ? (
+          <div className="pointer-events-none absolute inset-x-2 top-3 z-10 flex justify-center">
+            <div className="pointer-events-auto max-w-full rounded-2xl border border-border bg-(--island) p-1 shadow-lg">
+              <LocalActions
+                repo={repo}
+                linkedPath={linkedPath}
+                actions={actions}
+                branches={branches}
+                compact={narrow}
+                onNewBranch={() =>
+                  setNameRequest({
+                    kind: 'create',
+                    startPoint: null,
+                    startLabel: 'the current commit'
+                  })
+                }
+                onRenameBranch={(from) => setNameRequest({ kind: 'rename', from })}
+                operationActive={operation !== null}
+                stashCount={stashes.length}
+                onStash={() => setStashOpen(true)}
+                onOpenWeb={isLocal ? undefined : () => void openWeb()}
+                updated={isLocal ? undefined : status}
+                onTags={() => setTagsRequest({ hash: null })}
+                onBranches={() => setBranchesOpen(true)}
+                onRemotes={() => setRemotesOpen(true)}
+                onWorktrees={() => setWorktreesOpen(true)}
+                terminalOpen={terminalOpen}
+                onToggleTerminal={toggleTerminal}
+              />
+            </div>
+          </div>
+        ) : null}
         <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
           <Tabs
             floating
@@ -373,7 +377,7 @@ export function RepoPane({
             'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2 pb-16',
             // The graph scrolls inside itself, so the panel does not. The tab bar straddles the top
             // edge of a half-height footer, overlapping the last rows a little.
-            tab === 'graph' && !showFile ? 'overflow-hidden pb-8' : 'px-4'
+            tab === 'graph' && !showFile ? 'overflow-hidden pt-16 pb-8' : 'px-4'
           )}
           onScroll={(e) => {
             if (e.currentTarget.clientHeight > 0) panelTop.current = e.currentTarget.scrollTop

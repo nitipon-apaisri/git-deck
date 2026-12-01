@@ -350,7 +350,7 @@ export function LocalActions({
     return (
       <div
         ref={setRow}
-        className="scroll-hidden scroll-fade flex min-w-0 flex-1 items-center gap-2 overflow-x-auto *:shrink-0"
+        className="flex min-w-0 flex-wrap items-center justify-center gap-2"
         data-fade-start={fade.start || undefined}
         data-fade-end={fade.end || undefined}
       >
@@ -415,7 +415,7 @@ export function LocalActions({
         <IconButton
           label="Terminal (Ctrl+`)"
           icon="terminal"
-          className="ml-auto size-9"
+          className="size-9"
           active={terminalOpen}
           aria-pressed={terminalOpen}
           onClick={onToggleTerminal}
