@@ -256,32 +256,34 @@ export function RepoPane({
           hideDescription={tab === 'overview' && !showFile}
           onClose={split ? onClose : undefined}
         />
-        <LocalActions
-          repo={repo}
-          linkedPath={linkedPath}
-          actions={actions}
-          branches={branches}
-          compact={narrow}
-          onNewBranch={() =>
-            setNameRequest({
-              kind: 'create',
-              startPoint: null,
-              startLabel: 'the current commit'
-            })
-          }
-          onRenameBranch={(from) => setNameRequest({ kind: 'rename', from })}
-          operationActive={operation !== null}
-          stashCount={stashes.length}
-          onStash={() => setStashOpen(true)}
-          onOpenWeb={isLocal ? undefined : () => void openWeb()}
-          updated={isLocal ? undefined : status}
-          onTags={() => setTagsRequest({ hash: null })}
-          onBranches={() => setBranchesOpen(true)}
-          onRemotes={() => setRemotesOpen(true)}
-          onWorktrees={() => setWorktreesOpen(true)}
-          terminalOpen={terminalOpen}
-          onToggleTerminal={toggleTerminal}
-        />
+        {tab === 'graph' && !showFile ? (
+          <LocalActions
+            repo={repo}
+            linkedPath={linkedPath}
+            actions={actions}
+            branches={branches}
+            compact={narrow}
+            onNewBranch={() =>
+              setNameRequest({
+                kind: 'create',
+                startPoint: null,
+                startLabel: 'the current commit'
+              })
+            }
+            onRenameBranch={(from) => setNameRequest({ kind: 'rename', from })}
+            operationActive={operation !== null}
+            stashCount={stashes.length}
+            onStash={() => setStashOpen(true)}
+            onOpenWeb={isLocal ? undefined : () => void openWeb()}
+            updated={isLocal ? undefined : status}
+            onTags={() => setTagsRequest({ hash: null })}
+            onBranches={() => setBranchesOpen(true)}
+            onRemotes={() => setRemotesOpen(true)}
+            onWorktrees={() => setWorktreesOpen(true)}
+            terminalOpen={terminalOpen}
+            onToggleTerminal={toggleTerminal}
+          />
+        ) : null}
         {operation ? (
           <OperationBanner
             state={operation}
