@@ -310,176 +310,185 @@ export function RepoPane({
         {problem ? <ErrorBanner copyText={problem}>{problem}</ErrorBanner> : null}
       </div>
 
-      <div className="m-2">
-        <Tabs
-          tabs={[
-            ...(isLocal ? LOCAL_TABS : TABS),
-            ...(file && linkedPath
-              ? [{ id: 'file', label: fileLabel(file.path), title: file.path, onClose: closeFile }]
-              : [])
-          ]}
-          value={showFile ? 'file' : tab}
-          onChange={(id) => {
-            setFileShown(id === 'file')
-            if (id !== 'file') onTabChange(id as TabName)
-          }}
-          label="Repository"
-          idPrefix={idPrefix}
-          trailing={
-            <div className="flex min-w-0 items-center gap-2 pb-1">
-              {!isLocal && !linkedPath ? (
-                <div className="flex items-center gap-1.5">
-                  {loading ? <Spinner label="Refreshing the summary" /> : null}
-                  <span className="text-[12px] whitespace-nowrap text-muted-foreground">
-                    {status}
-                  </span>
-                  <IconButton
-                    label="Reload summary"
-                    icon="refresh"
-                    disabled={loading}
-                    onClick={reload}
-                  />
-                </div>
-              ) : null}
-            </div>
-          }
-        />
-      </div>
-
-      <div
-        ref={panel}
-        className={cn(
-          'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2 pt-4 pb-6',
-          // The graph scrolls inside itself, so the panel does not.
-          tab === 'graph' && !showFile && 'overflow-hidden'
-        )}
-        onScroll={(e) => {
-          if (e.currentTarget.clientHeight > 0) panelTop.current = e.currentTarget.scrollTop
-        }}
-        role="tabpanel"
-        id={panelId(idPrefix, showFile ? 'file' : tab)}
-        aria-labelledby={tabId(idPrefix, showFile ? 'file' : tab)}
-        tabIndex={0}
-        data-tab={tab}
-      >
-        {error && tab !== 'graph' ? (
-          <ErrorBanner onRetry={reload} retrying={loading} className="mb-3">
-            {summary ? 'Could not refresh the summary: ' : 'Could not load the summary: '}
-            {error}
-          </ErrorBanner>
-        ) : null}
-        {graphSeen ? (
-          <div
-            className="flex min-h-0 flex-1 [[hidden]]:hidden"
-            hidden={tab !== 'graph' || showFile}
-          >
-            <GitGraph
-              contributors={summary?.contributors}
-              accountAvatar={account?.avatarUrl}
-              path={linkedPath ?? null}
-              defaultBranch={repo.defaultBranch}
-              host={account?.type ?? null}
-              ci={ci}
-              visible={tab === 'graph' && !showFile}
-              reveal={reveal}
-              reloadToken={actions.reloadToken}
-              watchToken={actions.watchToken}
-              onChanged={actions.refresh}
-              narrow={narrow}
-              split={split}
-              place={paneNumber}
-              onResolveConflict={linkedPath ? setConflictFile : undefined}
-              onOpenHistory={
-                linkedPath
-                  ? (path, rev) => {
-                      setFile({ path, rev })
-                      setFileShown(true)
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
+          <Tabs
+            floating
+            tabs={[
+              ...(isLocal ? LOCAL_TABS : TABS),
+              ...(file && linkedPath
+                ? [
+                    {
+                      id: 'file',
+                      label: fileLabel(file.path),
+                      title: file.path,
+                      onClose: closeFile
                     }
-                  : undefined
-              }
-              menuOps={
-                linkedPath
-                  ? {
-                      busy: actions.busy !== null,
-                      checkout: actions.checkout,
-                      deleteBranch: actions.deleteBranch,
-                      deleteRemoteBranch: actions.deleteRemoteBranch,
-                      pushBranch: actions.pushBranch,
-                      fastForwardBranch: actions.fastForwardBranch,
-                      createBranch: (startPoint, startLabel) =>
-                        setNameRequest({ kind: 'create', startPoint, startLabel }),
-                      renameBranch: (from) => setNameRequest({ kind: 'rename', from }),
-                      cherryPick: actions.cherryPick,
-                      merge: actions.merge,
-                      rebase: actions.rebase,
-                      rebaseInteractive: setRebaseBase,
-                      revert: actions.revert,
-                      reset: actions.reset,
-                      createTag: (hash) => setTagsRequest({ hash }),
-                      currentBranch: branches?.current ?? null,
-                      operationActive: operation !== null || bisect !== null,
-                      bisectBad,
-                      bisectPick: setBisectBad,
-                      bisectStart: (bad, good) => {
-                        setBisectBad(null)
-                        actions.bisectStart(bad, good)
-                      }
-                    }
-                  : undefined
-              }
-            />
-          </div>
-        ) : null}
-        {showFile && file && linkedPath ? (
-          <FileTab
-            // A new file starts on History again.
-            key={`${file.path}:${file.rev}`}
-            repoPath={linkedPath}
-            file={file}
-            onOpenCommit={(hash) => {
-              setFileShown(false)
-              commands.reveal(hash)
+                  ]
+                : [])
+            ]}
+            value={showFile ? 'file' : tab}
+            onChange={(id) => {
+              setFileShown(id === 'file')
+              if (id !== 'file') onTabChange(id as TabName)
             }}
-            onClose={closeFile}
+            label="Repository"
+            idPrefix={idPrefix}
+            trailing={
+              <div className="flex min-w-0 items-center gap-2 pb-1">
+                {!isLocal && !linkedPath ? (
+                  <div className="flex items-center gap-1.5">
+                    {loading ? <Spinner label="Refreshing the summary" /> : null}
+                    <span className="text-[12px] whitespace-nowrap text-muted-foreground">
+                      {status}
+                    </span>
+                    <IconButton
+                      label="Reload summary"
+                      icon="refresh"
+                      disabled={loading}
+                      onClick={reload}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            }
           />
-        ) : null}
-        {tab === 'pulls' && !showFile && account ? (
-          <div key={tab} className="animate-rise motion-reduce:animate-none">
-            <ChangeRequestsTab
-              repoKey={repo.key}
-              host={account.type}
-              webUrl={repo.webUrl}
-              defaultBranch={repo.defaultBranch}
-              linkedPath={linkedPath}
-              branches={branches}
-              active={tab === 'pulls'}
-            />
-          </div>
-        ) : null}
-        {!showFile && (tab === 'overview' || tab === 'info') ? (
-          // Keyed on the tab so each switch replays the arrival.
-          <div key={tab} className="flex animate-rise flex-col gap-3 motion-reduce:animate-none">
-            {tab === 'overview' ? (
-              <OverviewTab
-                repo={repo}
-                account={account}
-                summary={summary}
-                loading={loading}
-                linkedPath={linkedPath}
+        </div>
+        <div
+          ref={panel}
+          className={cn(
+            'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2 pt-4 pb-16',
+            // The graph scrolls inside itself, so the panel does not.
+            tab === 'graph' && !showFile && 'overflow-hidden'
+          )}
+          onScroll={(e) => {
+            if (e.currentTarget.clientHeight > 0) panelTop.current = e.currentTarget.scrollTop
+          }}
+          role="tabpanel"
+          id={panelId(idPrefix, showFile ? 'file' : tab)}
+          aria-labelledby={tabId(idPrefix, showFile ? 'file' : tab)}
+          tabIndex={0}
+          data-tab={tab}
+        >
+          {error && tab !== 'graph' ? (
+            <ErrorBanner onRetry={reload} retrying={loading} className="mb-3">
+              {summary ? 'Could not refresh the summary: ' : 'Could not load the summary: '}
+              {error}
+            </ErrorBanner>
+          ) : null}
+          {graphSeen ? (
+            <div
+              className="flex min-h-0 flex-1 [[hidden]]:hidden"
+              hidden={tab !== 'graph' || showFile}
+            >
+              <GitGraph
+                contributors={summary?.contributors}
+                accountAvatar={account?.avatarUrl}
+                path={linkedPath ?? null}
+                defaultBranch={repo.defaultBranch}
+                host={account?.type ?? null}
+                ci={ci}
+                visible={tab === 'graph' && !showFile}
+                reveal={reveal}
+                reloadToken={actions.reloadToken}
+                watchToken={actions.watchToken}
+                onChanged={actions.refresh}
                 narrow={narrow}
-                local={isLocal}
+                split={split}
+                place={paneNumber}
+                onResolveConflict={linkedPath ? setConflictFile : undefined}
+                onOpenHistory={
+                  linkedPath
+                    ? (path, rev) => {
+                        setFile({ path, rev })
+                        setFileShown(true)
+                      }
+                    : undefined
+                }
+                menuOps={
+                  linkedPath
+                    ? {
+                        busy: actions.busy !== null,
+                        checkout: actions.checkout,
+                        deleteBranch: actions.deleteBranch,
+                        deleteRemoteBranch: actions.deleteRemoteBranch,
+                        pushBranch: actions.pushBranch,
+                        fastForwardBranch: actions.fastForwardBranch,
+                        createBranch: (startPoint, startLabel) =>
+                          setNameRequest({ kind: 'create', startPoint, startLabel }),
+                        renameBranch: (from) => setNameRequest({ kind: 'rename', from }),
+                        cherryPick: actions.cherryPick,
+                        merge: actions.merge,
+                        rebase: actions.rebase,
+                        rebaseInteractive: setRebaseBase,
+                        revert: actions.revert,
+                        reset: actions.reset,
+                        createTag: (hash) => setTagsRequest({ hash }),
+                        currentBranch: branches?.current ?? null,
+                        operationActive: operation !== null || bisect !== null,
+                        bisectBad,
+                        bisectPick: setBisectBad,
+                        bisectStart: (bad, good) => {
+                          setBisectBad(null)
+                          actions.bisectStart(bad, good)
+                        }
+                      }
+                    : undefined
+                }
               />
-            ) : (
-              <InfoTab
-                repo={repo}
-                account={account}
-                summary={summary}
+            </div>
+          ) : null}
+          {showFile && file && linkedPath ? (
+            <FileTab
+              // A new file starts on History again.
+              key={`${file.path}:${file.rev}`}
+              repoPath={linkedPath}
+              file={file}
+              onOpenCommit={(hash) => {
+                setFileShown(false)
+                commands.reveal(hash)
+              }}
+              onClose={closeFile}
+            />
+          ) : null}
+          {tab === 'pulls' && !showFile && account ? (
+            <div key={tab} className="animate-rise motion-reduce:animate-none">
+              <ChangeRequestsTab
+                repoKey={repo.key}
+                host={account.type}
+                webUrl={repo.webUrl}
+                defaultBranch={repo.defaultBranch}
                 linkedPath={linkedPath}
-                local={local}
+                branches={branches}
+                active={tab === 'pulls'}
               />
-            )}
-          </div>
-        ) : null}
+            </div>
+          ) : null}
+          {!showFile && (tab === 'overview' || tab === 'info') ? (
+            // Keyed on the tab so each switch replays the arrival.
+            <div key={tab} className="flex animate-rise flex-col gap-3 motion-reduce:animate-none">
+              {tab === 'overview' ? (
+                <OverviewTab
+                  repo={repo}
+                  account={account}
+                  summary={summary}
+                  loading={loading}
+                  linkedPath={linkedPath}
+                  narrow={narrow}
+                  local={isLocal}
+                />
+              ) : (
+                <InfoTab
+                  repo={repo}
+                  account={account}
+                  summary={summary}
+                  linkedPath={linkedPath}
+                  local={local}
+                />
+              )}
+            </div>
+          ) : null}
+        </div>
       </div>
       {terminalSeen && linkedPath ? (
         <TerminalPanel
