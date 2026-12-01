@@ -227,10 +227,9 @@ export type LineOrigin = 'text' | 'ours' | 'theirs' | 'base' | 'edited' | 'open'
 export interface ResolvedLine {
   text: string
   origin: LineOrigin
+  /** The conflict the line belongs to, `null` for text outside every conflict. */
+  region: number | null
 }
-
-const tag = (lines: string[], origin: LineOrigin): ResolvedLine[] =>
-  lines.map((text) => ({ text, origin }))
 
 /** The result's lines, each with its origin, so a preview can colour them. */
 export function resolvedLines(parsed: ParsedConflicts, choices: ConflictChoice[]): ResolvedLine[] {
@@ -241,19 +240,24 @@ export function resolvedLines(parsed: ParsedConflicts, choices: ConflictChoice[]
     )
   }
   const out: ResolvedLine[] = []
+  const add = (lines: string[], origin: LineOrigin, region: number | null): void => {
+    for (const text of lines) out.push({ text, origin, region })
+  }
   let next = 0
   for (const segment of parsed.segments) {
     if (segment.type === 'text') {
-      out.push(...tag(segment.lines, 'text'))
+      add(segment.lines, 'text', null)
       continue
     }
+    const region = next
     const choice = choices[next++]
-    if (choice === null) out.push(...tag(reopened(segment), 'open'))
-    else if (choice === 'both')
-      out.push(...tag(segment.ours, 'ours'), ...tag(segment.theirs, 'theirs'))
-    else {
+    if (choice === null) add(reopened(segment), 'open', region)
+    else if (choice === 'both') {
+      add(segment.ours, 'ours', region)
+      add(segment.theirs, 'theirs', region)
+    } else {
       const origin = typeof choice === 'object' ? 'edited' : choice
-      out.push(...tag(chosenLines(segment, choice, parsed.eol), origin))
+      add(chosenLines(segment, choice, parsed.eol), origin, region)
     }
   }
   return out

@@ -188,7 +188,7 @@ test('resolvedLines tags every line with where it came from', () => {
   const based = parseConflicts(
     ['<<<<<<< HEAD', 'mine', '||||||| base', 'old', '=======', 'yours', '>>>>>>> f', ''].join('\n')
   )
-  assert.deepEqual(resolvedLines(based, ['base']), [{ text: 'old', origin: 'base' }])
+  assert.deepEqual(resolvedLines(based, ['base']), [{ text: 'old', origin: 'base', region: 0 }])
   // applyResolutions is the same lines joined, so the two never drift.
   for (const choice of ['ours', 'theirs', 'both', null] as const) {
     const lines = resolvedLines(parsed, [choice]).map((l) => l.text)
