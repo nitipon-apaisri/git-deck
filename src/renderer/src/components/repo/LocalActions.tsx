@@ -189,26 +189,6 @@ export function LocalActions({
           },
           {
             kind: 'item',
-            id: 'folder',
-            label: 'Open folder',
-            leading: <Icon name="folder" size="sm" />,
-            disabled: working,
-            onSelect: actions.openFolder
-          },
-          ...(onOpenWeb && repo.accountId !== 'local'
-            ? [
-                {
-                  kind: 'item' as const,
-                  id: 'web',
-                  label: 'Open on host',
-                  leading: <Icon name="globe" size="sm" />,
-                  onSelect: onOpenWeb
-                }
-              ]
-            : []),
-          { kind: 'separator', id: 's-open' },
-          {
-            kind: 'item',
             id: 'tags',
             label: 'Tags',
             leading: <Icon name="tag" size="sm" />,
@@ -451,11 +431,21 @@ export function LocalActions({
         <IconButton
           label="Terminal (Ctrl+`)"
           icon="terminal"
-          className="size-9"
+          className="ml-auto size-9"
           active={terminalOpen}
           aria-pressed={terminalOpen}
           onClick={onToggleTerminal}
         />
+        <IconButton
+          label="Open folder"
+          icon="folder"
+          className="size-9"
+          disabled={working}
+          onClick={actions.openFolder}
+        />
+        {onOpenWeb && repo.accountId !== 'local' ? (
+          <IconButton label="Open on host" icon="globe" className="size-9" onClick={onOpenWeb} />
+        ) : null}
         {menu ? (
           <Menu
             label={{ branch: 'Branches', sync: 'Sync', more: 'More actions' }[menu.id]}
