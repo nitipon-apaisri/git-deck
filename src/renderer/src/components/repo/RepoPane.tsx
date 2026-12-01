@@ -293,7 +293,10 @@ export function RepoPane({
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
-          <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-xl border border-border bg-(--island) p-1 shadow-lg">
+          <div
+            data-pill
+            className="pointer-events-auto flex max-w-full items-center gap-1 rounded-xl border border-border bg-(--island) p-1 shadow-lg"
+          >
             <TabSwitcher
               tabs={switcherTabs}
               value={showFile ? 'file' : tab}

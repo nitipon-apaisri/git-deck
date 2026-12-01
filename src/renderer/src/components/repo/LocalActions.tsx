@@ -137,8 +137,9 @@ export function LocalActions({
       : 'Branches'
 
     function open(id: OpenMenu['id'], el: HTMLElement): void {
-      const rect = el.getBoundingClientRect()
-      setMenu({ id, x: rect.left, y: rect.bottom + 4 })
+      // Opens above the floating pill, so it never covers it.
+      const pill = (el.closest('[data-pill]') ?? el).getBoundingClientRect()
+      setMenu({ id, x: el.getBoundingClientRect().left, y: pill.top - 8 })
     }
 
     function entriesFor(id: OpenMenu['id']): MenuEntry[] {
