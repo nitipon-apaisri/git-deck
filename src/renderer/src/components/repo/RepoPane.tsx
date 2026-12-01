@@ -369,8 +369,9 @@ export function RepoPane({
           ref={panel}
           className={cn(
             'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2 pt-4 pb-16',
-            // The graph scrolls inside itself, so the panel does not.
-            tab === 'graph' && !showFile && 'overflow-hidden'
+            // The graph scrolls inside itself, so the panel does not. The tab bar floats over its
+            // last rows instead of reserving a footer.
+            tab === 'graph' && !showFile && 'overflow-hidden pb-0'
           )}
           onScroll={(e) => {
             if (e.currentTarget.clientHeight > 0) panelTop.current = e.currentTarget.scrollTop
