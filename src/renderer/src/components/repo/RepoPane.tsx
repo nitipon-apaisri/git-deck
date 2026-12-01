@@ -293,7 +293,7 @@ export function RepoPane({
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
-          <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-[22px] border border-border bg-(--island) p-1 shadow-lg">
+          <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-xl border border-border bg-(--island) p-1 shadow-lg">
             <TabSwitcher
               tabs={switcherTabs}
               value={showFile ? 'file' : tab}
@@ -355,7 +355,7 @@ export function RepoPane({
         <div
           ref={panel}
           className={cn(
-            'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2 pb-16',
+            'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2 pt-4 pb-16',
             // The graph scrolls inside itself, so the panel does not. The pill straddles the top edge
             // of a half-height footer, overlapping the last rows a little.
             tab === 'graph' && !showFile ? 'overflow-hidden pb-8' : 'px-4 pb-16'

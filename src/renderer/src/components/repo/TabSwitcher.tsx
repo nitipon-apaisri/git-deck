@@ -42,7 +42,7 @@ export function TabSwitcher({ tabs, value, onChange, idPrefix, extra = [] }: Tab
         aria-label={`${current.label}. Change tab`}
         aria-haspopup="menu"
         aria-expanded={at !== null}
-        className="flex h-8 cursor-pointer items-center justify-center rounded-full border-0 bg-accent px-3.5 text-foreground transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-secondary"
+        className="flex h-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent px-3.5 text-foreground transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent"
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect()
           setAt({ x: rect.left, y: rect.bottom + 4 })

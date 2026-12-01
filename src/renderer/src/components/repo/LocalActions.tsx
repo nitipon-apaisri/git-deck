@@ -350,7 +350,7 @@ export function LocalActions({
     return (
       <div
         ref={setRow}
-        className="flex min-w-0 flex-wrap items-center justify-center gap-1 [&>button]:h-8 [&>button]:rounded-full [&>button]:bg-transparent [&>button.size-9]:w-8"
+        className="flex min-w-0 flex-wrap items-center justify-center gap-1 [&>button]:h-8 [&>button]:rounded-lg [&>button]:bg-transparent [&>button.size-9]:w-8"
         data-fade-start={fade.start || undefined}
         data-fade-end={fade.end || undefined}
       >
@@ -371,7 +371,7 @@ export function LocalActions({
           <Icon name="chevron-down" size="xs" />
         </Button>
         <div
-          className="inline-flex h-8 items-center overflow-hidden rounded-full"
+          className="inline-flex h-8 items-center overflow-hidden rounded-lg"
           role="group"
           aria-label="Sync"
         >
