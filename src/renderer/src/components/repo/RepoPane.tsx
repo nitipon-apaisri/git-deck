@@ -243,30 +243,8 @@ export function RepoPane({
           local={isLocal}
           compact={narrow}
           hideDescription={tab === 'overview' && !showFile}
-          onOpenWeb={() => void openWeb()}
           onClose={split ? onClose : undefined}
-        >
-          <LocalActions
-            repo={repo}
-            linkedPath={linkedPath}
-            actions={actions}
-            branches={branches}
-            compact={narrow}
-            onNewBranch={() =>
-              setNameRequest({ kind: 'create', startPoint: null, startLabel: 'the current commit' })
-            }
-            onRenameBranch={(from) => setNameRequest({ kind: 'rename', from })}
-            operationActive={operation !== null}
-            stashCount={stashes.length}
-            onStash={() => setStashOpen(true)}
-            onTags={() => setTagsRequest({ hash: null })}
-            onBranches={() => setBranchesOpen(true)}
-            onRemotes={() => setRemotesOpen(true)}
-            onWorktrees={() => setWorktreesOpen(true)}
-            terminalOpen={terminalOpen}
-            onToggleTerminal={toggleTerminal}
-          />
-        </RepoHeader>
+        />
         {operation ? (
           <OperationBanner
             state={operation}
@@ -322,23 +300,48 @@ export function RepoPane({
           label="Repository"
           idPrefix={idPrefix}
           trailing={
-            isLocal ? undefined : (
-              <div className="flex items-center gap-1.5 pb-1">
-                {loading ? <Spinner label="Refreshing the summary" /> : null}
-                <span
-                  className="text-[12px] whitespace-nowrap text-muted-foreground"
-                  title={fetchedAt ? new Date(fetchedAt).toLocaleString() : undefined}
-                >
-                  {status}
-                </span>
-                <IconButton
-                  label="Reload summary"
-                  icon="refresh"
-                  disabled={loading}
-                  onClick={reload}
-                />
-              </div>
-            )
+            <div className="flex min-w-0 items-center gap-2 pb-1">
+              {!isLocal && !linkedPath ? (
+                <div className="flex items-center gap-1.5">
+                  {loading ? <Spinner label="Refreshing the summary" /> : null}
+                  <span className="text-[12px] whitespace-nowrap text-muted-foreground">
+                    {status}
+                  </span>
+                  <IconButton
+                    label="Reload summary"
+                    icon="refresh"
+                    disabled={loading}
+                    onClick={reload}
+                  />
+                </div>
+              ) : null}
+              <LocalActions
+                repo={repo}
+                linkedPath={linkedPath}
+                actions={actions}
+                branches={branches}
+                compact={narrow}
+                onNewBranch={() =>
+                  setNameRequest({
+                    kind: 'create',
+                    startPoint: null,
+                    startLabel: 'the current commit'
+                  })
+                }
+                onRenameBranch={(from) => setNameRequest({ kind: 'rename', from })}
+                operationActive={operation !== null}
+                stashCount={stashes.length}
+                onStash={() => setStashOpen(true)}
+                onOpenWeb={isLocal ? undefined : () => void openWeb()}
+                updated={isLocal ? undefined : status}
+                onTags={() => setTagsRequest({ hash: null })}
+                onBranches={() => setBranchesOpen(true)}
+                onRemotes={() => setRemotesOpen(true)}
+                onWorktrees={() => setWorktreesOpen(true)}
+                terminalOpen={terminalOpen}
+                onToggleTerminal={toggleTerminal}
+              />
+            </div>
           }
         />
       </div>
