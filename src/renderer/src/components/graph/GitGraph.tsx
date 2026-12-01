@@ -67,6 +67,8 @@ interface GitGraphProps {
   watchToken: number
   /** Tells the pane that the folder changed, so Info and the branches reload too. */
   onChanged: () => void
+  /** Width in px that a side panel takes on the right (0 when none), to centre a floating bar. */
+  onInset?: (px: number) => void
   /** A narrow pane: no author or date column. */
   narrow: boolean
   /** Split View is on: the detail opens under the graph, as in a narrow pane. */
@@ -134,6 +136,7 @@ export function GitGraph({
   reloadToken,
   watchToken,
   onChanged,
+  onInset,
   narrow,
   split,
   place,
@@ -164,6 +167,27 @@ export function GitGraph({
     [rows, selectedHash]
   )
   const selected = selectedIndex >= 0 ? rows[selectedIndex].commit : null
+  const grid = useRef<HTMLDivElement>(null)
+  const panelOpen = selected !== null
+  const placement = detailPlacement(split, narrow)
+  useLayoutEffect(() => {
+    const el = grid.current
+    if (!el || !onInset) return
+    const report = (): void => {
+      // A side panel is the grid's second column; the gap sits between the two.
+      const cols = getComputedStyle(el).gridTemplateColumns.split(' ')
+      onInset(
+        cols.length === 2 ? parseFloat(cols[1]) + parseFloat(getComputedStyle(el).columnGap) : 0
+      )
+    }
+    report()
+    const observer = new ResizeObserver(report)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      onInset(0)
+    }
+  }, [onInset, panelOpen, placement])
   const wipSelected = selected?.hash === WIP_HASH
   // The WIP row has no commit behind it, so it has no detail to read.
   const selectedCommit = selected && !wipSelected ? selected : null
@@ -419,7 +443,6 @@ export function GitGraph({
     )
   }
 
-  const placement = detailPlacement(split, narrow)
   const firstLoad = rows.length === 0 && (loading || (!done && error === null))
   const emptyRepo = rows.length === 0 && done && error === null
   const failedFirst = rows.length === 0 && error !== null
@@ -431,6 +454,7 @@ export function GitGraph({
       data-narrow={narrow ? 'true' : undefined}
     >
       <div
+        ref={grid}
         className={cn(
           'relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3',
           selected && placement === 'side' && 'grid-cols-[minmax(0,1fr)_minmax(280px,360px)]',

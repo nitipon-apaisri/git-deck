@@ -223,6 +223,8 @@ export function RepoPane({
       : loading
         ? 'Loading…'
         : ''
+  // Width a side panel takes on the right of the graph, so the floating pill centres on the rest.
+  const [inset, setInset] = useState(0)
   const switcherTabs: SwitcherTab[] = [
     ...(isLocal ? LOCAL_TABS : TABS),
     ...(file && linkedPath
@@ -292,7 +294,10 @@ export function RepoPane({
       </div>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
+        <div
+          className="pointer-events-none absolute bottom-3 left-2 z-10 flex justify-center transition-[right] duration-(--motion-fast) ease-(--ease-out)"
+          style={{ right: 8 + (tab === 'graph' && !showFile ? inset : 0) }}
+        >
           <div
             data-pill
             className="pointer-events-auto flex max-w-full items-center gap-1 rounded-xl border border-border bg-(--island) p-1 shadow-lg"
@@ -395,6 +400,7 @@ export function RepoPane({
                 reloadToken={actions.reloadToken}
                 watchToken={actions.watchToken}
                 onChanged={actions.refresh}
+                onInset={setInset}
                 narrow={narrow}
                 split={split}
                 place={paneNumber}
