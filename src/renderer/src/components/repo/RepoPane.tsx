@@ -298,7 +298,7 @@ export function RepoPane({
       <div className="relative flex min-h-0 flex-1 flex-col">
         {tab === 'graph' && !showFile ? (
           <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
-            <div className="pointer-events-auto max-w-full rounded-2xl border border-border bg-(--island) p-1 shadow-lg">
+            <div className="pointer-events-auto max-w-full rounded-[22px] border border-border bg-(--island) p-1 shadow-lg">
               <LocalActions
                 repo={repo}
                 linkedPath={linkedPath}
