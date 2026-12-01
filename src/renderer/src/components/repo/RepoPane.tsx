@@ -20,24 +20,14 @@ import { usePushToast } from '../../state/toasts'
 import { useLocalActions } from '../../state/useLocalActions'
 import { activityFailed } from '../../lib/operationView'
 import { useNow } from '../../state/useNow'
-import {
-  Button,
-  ErrorBanner,
-  Icon,
-  type IconName,
-  IconButton,
-  Island,
-  Spinner,
-  Tabs,
-  panelId,
-  tabId
-} from '../ui'
+import { Button, ErrorBanner, Icon, type IconName, Island, panelId, tabId } from '../ui'
 import { GitGraph } from '../graph/GitGraph'
 import { InfoTab } from './InfoTab'
 import { BranchNameDialog, type BranchNameRequest } from './BranchNameDialog'
 import { FileTab, type FileRequest } from './FileTab'
 import { ConflictEditor } from './ConflictEditor'
 import { LocalActions } from './LocalActions'
+import { TabSwitcher, type SwitcherTab } from './TabSwitcher'
 import { OverviewTab } from './OverviewTab'
 import { BisectBanner, OperationBanner } from './OperationBanner'
 import { ChangeRequestsTab } from './ChangeRequestsTab'
@@ -233,6 +223,12 @@ export function RepoPane({
       : loading
         ? 'Loading…'
         : ''
+  const switcherTabs: SwitcherTab[] = [
+    ...(isLocal ? LOCAL_TABS : TABS),
+    ...(file && linkedPath
+      ? [{ id: 'file', label: fileLabel(file.path), icon: 'code' as const }]
+      : [])
+  ]
 
   return (
     <Island
@@ -296,88 +292,73 @@ export function RepoPane({
       </div>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {tab === 'graph' && !showFile ? (
-          <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
-            <div className="pointer-events-auto max-w-full rounded-[22px] border border-border bg-(--island) p-1 shadow-lg">
-              <LocalActions
-                repo={repo}
-                linkedPath={linkedPath}
-                actions={actions}
-                branches={branches}
-                compact={narrow}
-                onNewBranch={() =>
-                  setNameRequest({
-                    kind: 'create',
-                    startPoint: null,
-                    startLabel: 'the current commit'
-                  })
-                }
-                onRenameBranch={(from) => setNameRequest({ kind: 'rename', from })}
-                operationActive={operation !== null}
-                stashCount={stashes.length}
-                onStash={() => setStashOpen(true)}
-                onOpenWeb={isLocal ? undefined : () => void openWeb()}
-                updated={isLocal ? undefined : status}
-                onTags={() => setTagsRequest({ hash: null })}
-                onBranches={() => setBranchesOpen(true)}
-                onRemotes={() => setRemotesOpen(true)}
-                onWorktrees={() => setWorktreesOpen(true)}
-                terminalOpen={terminalOpen}
-                onToggleTerminal={toggleTerminal}
-              />
-            </div>
+        <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex justify-center">
+          <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-[22px] border border-border bg-(--island) p-1 shadow-lg">
+            <TabSwitcher
+              tabs={switcherTabs}
+              value={showFile ? 'file' : tab}
+              onChange={(id) => {
+                setFileShown(id === 'file')
+                if (id !== 'file') onTabChange(id as TabName)
+              }}
+              idPrefix={idPrefix}
+              extra={
+                !isLocal && !linkedPath
+                  ? [
+                      { kind: 'separator', id: 'sep' },
+                      {
+                        kind: 'item',
+                        id: 'reload',
+                        label: 'Reload summary',
+                        trailing: status,
+                        leading: <Icon name="refresh" size="sm" />,
+                        disabled: loading,
+                        onSelect: reload
+                      }
+                    ]
+                  : []
+              }
+            />
+            {tab === 'graph' && !showFile ? (
+              <>
+                <span className="h-5 w-px flex-none bg-border" aria-hidden="true" />
+                <LocalActions
+                  repo={repo}
+                  linkedPath={linkedPath}
+                  actions={actions}
+                  branches={branches}
+                  compact={narrow}
+                  onNewBranch={() =>
+                    setNameRequest({
+                      kind: 'create',
+                      startPoint: null,
+                      startLabel: 'the current commit'
+                    })
+                  }
+                  onRenameBranch={(from) => setNameRequest({ kind: 'rename', from })}
+                  operationActive={operation !== null}
+                  stashCount={stashes.length}
+                  onStash={() => setStashOpen(true)}
+                  onOpenWeb={isLocal ? undefined : () => void openWeb()}
+                  updated={isLocal ? undefined : status}
+                  onTags={() => setTagsRequest({ hash: null })}
+                  onBranches={() => setBranchesOpen(true)}
+                  onRemotes={() => setRemotesOpen(true)}
+                  onWorktrees={() => setWorktreesOpen(true)}
+                  terminalOpen={terminalOpen}
+                  onToggleTerminal={toggleTerminal}
+                />
+              </>
+            ) : null}
           </div>
-        ) : null}
-        <div className="pointer-events-none absolute inset-x-2 top-3 z-10 flex justify-center">
-          <Tabs
-            floating
-            tabs={[
-              ...(isLocal ? LOCAL_TABS : TABS),
-              ...(file && linkedPath
-                ? [
-                    {
-                      id: 'file',
-                      label: fileLabel(file.path),
-                      title: file.path,
-                      onClose: closeFile
-                    }
-                  ]
-                : [])
-            ]}
-            value={showFile ? 'file' : tab}
-            onChange={(id) => {
-              setFileShown(id === 'file')
-              if (id !== 'file') onTabChange(id as TabName)
-            }}
-            label="Repository"
-            idPrefix={idPrefix}
-            trailing={
-              <div className="flex min-w-0 items-center gap-2 pb-1">
-                {!isLocal && !linkedPath ? (
-                  <div className="flex items-center gap-1.5">
-                    {loading ? <Spinner label="Refreshing the summary" /> : null}
-                    <span className="text-[12px] whitespace-nowrap text-muted-foreground">
-                      {status}
-                    </span>
-                    <IconButton
-                      label="Reload summary"
-                      icon="refresh"
-                      disabled={loading}
-                      onClick={reload}
-                    />
-                  </div>
-                ) : null}
-              </div>
-            }
-          />
         </div>
         <div
           ref={panel}
           className={cn(
             'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2 pb-16',
-            // The graph scrolls inside itself, so the panel does not. The tab bar and the actions
-            // straddle the edges of half-height header and footer strips, overlapping the last rows a little.
-            tab === 'graph' && !showFile ? 'overflow-hidden pt-8 pb-8' : 'px-4 pt-16 pb-6'
+            // The graph scrolls inside itself, so the panel does not. The pill straddles the top edge
+            // of a half-height footer, overlapping the last rows a little.
+            tab === 'graph' && !showFile ? 'overflow-hidden pb-8' : 'px-4 pb-16'
           )}
           onScroll={(e) => {
             if (e.currentTarget.clientHeight > 0) panelTop.current = e.currentTarget.scrollTop
