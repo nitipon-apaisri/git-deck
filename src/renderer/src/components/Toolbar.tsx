@@ -13,6 +13,8 @@ interface ToolbarProps {
   splitEnabled: boolean
   orientation: Orientation
   onToggleSplit: () => void
+  homeActive: boolean
+  onHome: () => void
   onToggleOrientation: () => void
   onSwap: () => void
   /** The scope selector shows once there is something to select. */
@@ -31,6 +33,8 @@ export function Toolbar({
   splitEnabled,
   orientation,
   onToggleSplit,
+  homeActive,
+  onHome,
   onToggleOrientation,
   onSwap,
   showScope,
@@ -47,8 +51,15 @@ export function Toolbar({
       className="flex h-(--toolbar-height) flex-none items-center gap-2 px-3 data-[inset=true]:pl-(--titlebar-inset) [-webkit-app-region:drag] [&_button]:[-webkit-app-region:no-drag] [&_label]:[-webkit-app-region:no-drag]"
       data-inset={insetTitleBar ? 'true' : undefined}
     >
+      <IconButton
+        label="Home"
+        icon="home"
+        active={homeActive}
+        aria-pressed={homeActive}
+        onClick={onHome}
+      />
       {showScope ? (
-        <div className="w-60 min-w-0 mx-8">
+        <div className="w-60 min-w-0 mr-8">
           <ScopeSwitcher
             projects={projects}
             scope={scope}

@@ -254,6 +254,8 @@ export function App() {
         splitEnabled={layout.enabled}
         orientation={layout.orientation}
         onToggleSplit={split.toggle}
+        homeActive={homeVisible}
+        onHome={() => setHomeOn(true)}
         onToggleOrientation={() =>
           split.setOrientation(layout.orientation === 'horizontal' ? 'vertical' : 'horizontal')
         }
@@ -285,7 +287,6 @@ export function App() {
             onRemoveLocal={(key) => void removeLocalRepo(key)}
             onRefresh={(id) => void refresh(id)}
             onRefreshAll={() => void refreshAll()}
-            home={{ active: homeVisible, onOpen: () => setHomeOn(true) }}
             projects={{
               projects,
               scope,
