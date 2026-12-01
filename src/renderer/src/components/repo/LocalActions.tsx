@@ -43,7 +43,7 @@ interface LocalActionsProps {
   onWorktrees: () => void
   terminalOpen: boolean
   onToggleTerminal: () => void
-  /** A narrow pane: Open folder, Fetch, Pull and Push show only their icon. */
+  /** A narrow pane: the sync button shows only its count. */
   compact?: boolean
   /** When the summary was last read, for the sync button's tooltip. */
   updated?: string
@@ -410,6 +410,7 @@ export function LocalActions({
             activity={activity([sync.kind])}
             disabled={working || !syncEnabled}
             title={syncTitle}
+            aria-label={sync.label}
             className={cn(SEGMENT, sync.primary && 'text-primary-foreground')}
             onClick={syncRun}
           >
@@ -429,7 +430,11 @@ export function LocalActions({
         </div>
         <span className="relative">
           <IconButton
-            label="More repository actions"
+            label={
+              stashCount > 0
+                ? `More repository actions, ${stashCount} stashed`
+                : 'More repository actions'
+            }
             icon="more"
             className="size-9"
             aria-haspopup="menu"
