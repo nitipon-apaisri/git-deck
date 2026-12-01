@@ -1057,6 +1057,15 @@ Each theme saves its own accent (`gitdeck.accent.dark`, `gitdeck.accent.light`).
 
 A click or Enter on a branch row checks it out; its other actions (merge, delete, copy…) open from a hover `⋯` or the Right arrow, so no chevron shows at rest (`onSelect` on a `submenu` entry in `ui/Menu.tsx`). Groups are the current branch, Recent (from `git reflog`, up to 5, `BranchList.recent`), Local, and Remote (origin) holding only branches with no local twin. Left out on purpose: a stash-and-switch prompt for a dirty tree (checkout keeps its current behaviour), a per-branch dirty dot (only repo-wide dirty state exists), and collapsing the Remote group. Not checked visually: there is no display here.
 
+## 2026-12-01, README sync: sidebar Local icon
+
+- **Question:** the branch `fix/sidebar-local-icon` puts the Local folder icon in the sidebar on a 20 px tile, like the host logos. Does the README need a change?
+- **Decision:** no. The change is a visual restyle of one sidebar row. The Features table, More detail, Install, Known limits and the Progress checklist do not describe that icon, and `CHANGELOG.md` has no entry for it. Nothing in the README became wrong, so nothing was edited for it.
+- **Progress:** `PLAN.md` has 222 ticked boxes and no unticked ones, and it lists 46 phase entries. `README.md` says "46 of 46 phases done" and its checklist has the same 46 entries, all ticked. No change.
+- **Token use:** `pnpm usage` ran and printed the block. The table under `## Built with Claude Code` was replaced with that output, unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Gap:** `pnpm format:check` was not run. The sync rules allow only read-only git and `pnpm usage` in this run, so the check is left to the caller. No prose was added, so the risk is in the table only (the printed table uses `| --- | ---: |` spacing, which is as the script printed it).
+- **Not verified:** the icon was not checked in a running window (read from the diff only). `pnpm format:check` was not run.
+
 ## 2026-11-29, README sync: Home layout
 
 - **Question:** the Home profile now uses the Overview card layout (header, full-width Contributions heatmap, two columns, About and Organizations on the right at 320px, one column when narrow). Which README lines change, and how should the commit be made?
