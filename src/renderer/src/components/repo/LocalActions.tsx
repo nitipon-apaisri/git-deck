@@ -18,6 +18,7 @@ import {
   activityLabel,
   activityWaitTitle,
   buttonActivity,
+  stashButtonLabel,
   type ActivityKind
 } from '../../lib/operationView'
 import type { LocalActions as Actions } from '../../state/useLocalActions'
@@ -179,14 +180,6 @@ export function LocalActions({
       }
       if (id === 'more') {
         const list: MenuEntry[] = [
-          {
-            kind: 'item',
-            id: 'stash',
-            label: 'Stash',
-            leading: <Icon name="layers" size="sm" />,
-            trailing: stashCount > 0 ? String(stashCount) : undefined,
-            onSelect: onStash
-          },
           {
             kind: 'item',
             id: 'tags',
@@ -405,26 +398,17 @@ export function LocalActions({
             onClick={(e) => open('sync', e.currentTarget)}
           />
         </div>
-        <span className="relative">
-          <IconButton
-            label={
-              stashCount > 0
-                ? `More repository actions, ${stashCount} stashed`
-                : 'More repository actions'
-            }
-            icon="more"
-            className="size-9"
-            aria-haspopup="menu"
-            aria-expanded={menu?.id === 'more'}
-            onClick={(e) => open('more', e.currentTarget)}
-          />
-          {stashCount > 0 ? (
-            <span
-              className="pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-(--accent)"
-              aria-hidden="true"
-            />
-          ) : null}
-        </span>
+        <Button icon="layers" onClick={onStash}>
+          {stashButtonLabel(stashCount)}
+        </Button>
+        <IconButton
+          label="More repository actions"
+          icon="more"
+          className="size-9"
+          aria-haspopup="menu"
+          aria-expanded={menu?.id === 'more'}
+          onClick={(e) => open('more', e.currentTarget)}
+        />
         <span className="sr-only" role="status">
           {status}
         </span>
