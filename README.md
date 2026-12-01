@@ -225,15 +225,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-01 (104 sessions and 88 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-01 (106 sessions and 91 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.93M |
-| Fresh input |    13.1K |
-| Cache write |   17.04M |
-| Cache read  |     641M |
-| **Total**   | **662M** |
+| Output      |    4.01M |
+| Fresh input |    13.4K |
+| Cache write |   17.43M |
+| Cache read  |     657M |
+| **Total**   | **678M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import type { Account, Repo } from '@shared/types'
 import { Badge, IconButton } from '../ui'
 
@@ -11,11 +10,8 @@ interface RepoHeaderProps {
   compact?: boolean
   /** The Overview tab shows the description in its own header. */
   hideDescription?: boolean
-  onOpenWeb: () => void
   /** Shows a close button when set (Split View only). */
   onClose?: () => void
-  /** The repository actions (branch, fetch, pull, push, open folder), on the same row. */
-  children?: ReactNode
 }
 
 export function RepoHeader({
@@ -24,10 +20,11 @@ export function RepoHeader({
   local = false,
   // compact,
   hideDescription = false,
-  onOpenWeb,
-  onClose,
-  children
+  onClose
 }: RepoHeaderProps) {
+  const description = !!repo.description && !local && !hideDescription
+  // Nothing to show: no empty row, no stray gap above the actions.
+  if (!repo.archived && !repo.fork && !onClose && !description) return null
   return (
     <header className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-y-2">
@@ -37,11 +34,7 @@ export function RepoHeader({
             {repo.fork ? <Badge>Fork</Badge> : null}
           </div>
         </div>
-        {children}
         <div className="flex flex-none items-center gap-1">
-          {local ? null : (
-            <IconButton label="Open on web" icon="globe" className="size-9" onClick={onOpenWeb} />
-          )}
           {onClose ? (
             <IconButton label="Close pane" icon="x" className="size-9" onClick={onClose} />
           ) : null}

@@ -400,7 +400,7 @@ export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search…"
                 aria-label={`Search ${label.toLowerCase()}`}
-                className="h-8 w-full rounded-md border border-transparent bg-muted pr-2.5 pl-8 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)"
+                className="h-8 w-full rounded-md border border-transparent bg-muted pr-2.5 pl-8 text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
                 onKeyDown={(event) => {
                   // Typing must not reach Radix's typeahead; only Esc and Tab keep their meaning.
                   if (event.key === 'Escape' || event.key === 'Tab') return
