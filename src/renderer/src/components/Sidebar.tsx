@@ -519,7 +519,9 @@ function HostRow({ node, expanded, searching, state, onToggle, onRefresh }: Host
         leading={
           <>
             <Chevron open={expanded} />
-            <Icon name="folder" />
+            <span className="grid size-5 flex-none place-items-center rounded-sm bg-secondary">
+              <Icon name="folder" />
+            </span>
           </>
         }
         trailing={<span>{searching ? node.matched : node.total}</span>}
