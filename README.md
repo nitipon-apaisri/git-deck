@@ -29,7 +29,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 <details>
 <summary>More detail</summary>
 
-- **Home.** Shown when no repository is selected, and at startup when no tabs are restored. Clicking Home returns without closing tabs. One account at a time, picked in the switcher. The page has a header (avatar, name, handle, bio). The last profile saved on this machine shows first, with a small spinner after the name while the fresh one loads. A failed refresh keeps the saved profile and a banner offers Retry. Removing an account clears its saved profile. A Contributions card holds the heatmap, with active days, busiest day and current streak beside it, and a note on where the numbers come from. Then two columns: Recent or Pinned repositories and Recent activity on the left, and About (counts, followers, following) and Organizations on the right (320px). Organizations shows 10, then **Show all**. Each repository tile has a repo icon and its last update time. Each activity row has an action icon, the repository and, when there is one, a muted second line with the title: a pull request, merge request or issue title, or the newest pushed commit message. Heatmap cells are 11 to 18 px and grow to fill a wide card. One column when the pane is narrow. The GitHub heatmap is the contribution calendar (GraphQL). On GitLab, the heatmap is counted from the account's events, with month labels and a hover tooltip on each day. GitLab activity names a repository from the recent project list, and looks up the other projects of the latest 10 events by id.
+- **Home.** Shown when no repository is selected, and at startup when no tabs are restored. The **Profile** button in the toolbar (a person icon, right after Preferences) opens it without closing tabs. One account at a time, picked in the switcher. The page has a header (avatar, name, handle, bio). The last profile saved on this machine shows first, with a small spinner after the name while the fresh one loads. A failed refresh keeps the saved profile and a banner offers Retry. Removing an account clears its saved profile. A Contributions card holds the heatmap, with active days, busiest day and current streak beside it, and a note on where the numbers come from. Then two columns: Recent or Pinned repositories and Recent activity on the left, and About (counts, followers, following) and Organizations on the right (320px). Organizations shows 10, then **Show all**. Each repository tile has a repo icon and its last update time. Each activity row has an action icon, the repository and, when there is one, a muted second line with the title: a pull request, merge request or issue title, or the newest pushed commit message. Heatmap cells are 11 to 18 px and grow to fill a wide card. One column when the pane is narrow. The GitHub heatmap is the contribution calendar (GraphQL). On GitLab, the heatmap is counted from the account's events, with month labels and a hover tooltip on each day. GitLab activity names a repository from the recent project list, and looks up the other projects of the latest 10 events by id.
 - **Repository overview.** A dashboard: header with visibility, default branch and topics; a 12-month commit heatmap with commits, active days, busiest day and current streak; the rendered README; an About panel with licence, dates, size and latest tags; languages; and the top 5 contributors. Counts come from the linked clone when there is one, else from the host. Saved data shows first and refreshes in the background. If a refresh fails, the saved data stays and a banner offers Retry.
 - **Local clones.** Fetch, open the folder, and read local branch, ahead/behind and working tree state. A local repository has an Overview too: its README, the 12-month commit heatmap and the latest tags, all read from the clone. It has no languages or contributors, and licence, created and size show "—".
 - **Commit graph.** Each row is tinted in its lane's colour behind the graph column. Ref pills take their lane's colour and connect to the commit's node. The node shows the author's avatar: the host's photo when the host sends one for that email (the connected account's photo for the repository's `user.email`), else a pattern made from the email, the same each time. Authors are matched by exact email only. The author column is gone, the graph column is wider by default, and lanes are wider with rounded edges.
@@ -189,7 +189,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - A removed account's repositories stay in its projects and show under **Unavailable** until the account is added again or the repository is removed from the project.
 - If the username of an account changes on the host, adding it again creates a new id, so its projects and folder links are not restored. Edit account refuses a token for another username, so it cannot fix this.
 - Edit account and its Test connection button (Settings, Integrations) were not checked in a running window. The host filter chips, the Self-hosted badge and the Add account dialog were not checked in a running window either.
-- The Home profile changes were not checked in a running window: the Contributions stats and heatmap cell size, Organizations with Show all, the repo icons, the activity icons and title lines, and the saved profile with its spinner and Retry banner.
+- The Home profile changes and the toolbar Profile button were not checked in a running window: the Contributions stats and heatmap cell size, Organizations with Show all, the repo icons, the activity icons and title lines, and the saved profile with its spinner and Retry banner.
 - The notification bell (the heading row, Clear all with its Undo notice, the row icons and unread dots) was not checked in a running window. Undo is kept in memory, so it is lost when GitDeck quits.
 - On GitLab, a repository name in Recent activity stays blank when its project lookup fails.
 - The Light, Dark and Warm themes and the per-theme accent defaults were not checked in a running window.
@@ -225,15 +225,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-01 (103 sessions and 87 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-01 (104 sessions and 88 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.91M |
-| Fresh input |    12.9K |
-| Cache write |   16.93M |
-| Cache read  |     637M |
-| **Total**   | **658M** |
+| Output      |    3.93M |
+| Fresh input |    13.1K |
+| Cache write |   17.04M |
+| Cache read  |     641M |
+| **Total**   | **662M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
