@@ -48,6 +48,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Terminal.** A shell per pane, opened with the Terminal button or Ctrl+\`, in the repository's folder.
 - **Command palette.** `Mod+Shift+P` jumps to repositories, branches and tags and runs actions such as fetch, pull and theme switch.
 - **Split View.** Each pane keeps its own tab, graph and scroll position, with a draggable divider.
+- **Scopes.** Switching between All repositories and a project saves what was on screen for the scope you leave: both panes' repositories and tabs, Split View with its orientation and divider, and whether the overview or Home was showing. Coming back restores it. A scope opened for the first time starts with nothing open. A repository that is no longer in the scope leaves its pane empty. The saved views stay on this machine, for the 50 most recent scopes.
 - **Appearance.** Four themes: System, Light, Dark and Warm (sand tones). System follows the OS and picks Light or Dark. Five accent colours, and each theme keeps its own (blue by default in Light and Dark, orange in Warm). A choice of font. Accounts are connected in Settings too. The app icon picker has six built-in icons, with Sun as the default. The choice sets the Dock and window icon and is kept between launches.
 
 </details>
@@ -195,6 +196,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - Line staging checkboxes appear in the Unified view only. Split view stages whole hunks.
 - The branch picker (checkout on click, Recent, the hover `⋯`) was not checked in a running window. There is no stash-and-switch prompt for a dirty tree (see `docs/DECISIONS.md`).
 - Split View has two panes at most.
+- Restoring a scope's saved view (repositories, tabs, Split View and overview) was not checked in a running window.
 - A squash merge that conflicts is undone and reported. Merge normally to resolve it; the in-app conflict editor does not cover squashes.
 - Cherry-picking a merge commit uses its first parent (`git cherry-pick -m 1`). There is no parent choice, and reverting a merge is still refused.
 - The app icon changes the Dock and window icon only while GitDeck runs. The Finder and `.app` icon is always the default, Sun (`build/icon.icns`). Windows and Linux are not packaged, so the icon is not checked there.
@@ -221,15 +223,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-01 (99 sessions and 84 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-01 (102 sessions and 85 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.85M |
-| Fresh input |    12.6K |
-| Cache write |   16.49M |
-| Cache read  |     629M |
-| **Total**   | **649M** |
+| Output      |    3.88M |
+| Fresh input |    12.8K |
+| Cache write |   16.73M |
+| Cache read  |     634M |
+| **Total**   | **654M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
