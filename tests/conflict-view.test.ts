@@ -15,6 +15,7 @@ import {
   editStart,
   emptyChoices,
   openCount,
+  previewLines,
   previewText,
   quickAction,
   progressText,
@@ -250,4 +251,14 @@ test('the quick resolve button never stages a file that may still hold markers',
   assert.equal(quickAction('added-by-them'), 'keep')
   assert.equal(quickAction('both-deleted'), 'delete')
   assert.equal(quickAction(null), 'keep')
+})
+
+test('previewLines matches previewText and tags each line', () => {
+  const file = fileOf()
+  const lines = previewLines(file, ['ours', 'theirs'])
+  assert.deepEqual(
+    lines.map((l) => l.origin),
+    ['text', 'ours', 'text', 'theirs']
+  )
+  assert.equal(lines.map((l) => l.text).join('\n') + '\n', previewText(file, ['ours', 'theirs']))
 })

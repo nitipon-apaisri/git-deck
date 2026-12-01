@@ -47,6 +47,13 @@ Rules that came out of the migration:
 - Ref badges set in `badge` on `radius-xs`: HEAD `ref-head-*` (solid), local branch `ref-main-*`, feature branch `ref-feature-*`, remote project branch `ref-project-*`, tag `ref-tag-*` with the tag icon. Show at most three badges per row, then "+n".
 - Hashes, paths and file names are set in `hash` (mono). Everything else is Inter.
 
+## Conflict editor
+
+- Ours is A in `ours` (teal) and theirs is B in `theirs` (purple). `-bg` tints a hunk row, a 2px inset stripe in the mark colour edges it, and `-text` sets labels and the ticked checkbox. Red and green are never used for sides.
+- Hatched `line` filler rows pad the shorter side of a hunk, so A and B stay row for row. A hunk whose other side was taken is dimmed to 45%.
+- Output marks each line with a letter as well as the tint (A, B, C ancestor, E edited, ! unresolved in `warning-*`), and shows a legend, so colour is never the only cue.
+- Code is coloured by highlight.js classes mapped to `syntax-keyword`, `-string`, `-number`, `-comment`, `-title` and `-attr`, each 4.5:1 on `window`.
+
 ## Type
 
 - Set interface text in `body` (13px). Field labels and selected rows use `body-strong`. Counts, column headers and hints use `small` in `text-muted`.

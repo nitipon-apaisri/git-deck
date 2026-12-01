@@ -8,6 +8,24 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-01: README sync for the A | B conflict view (feat/conflict-side-colours)
+
+- **Question:** commits 0160e51 and 699241d make a file with conflict regions open in a full-window A | B merge view, with syntax colours, per-conflict checkboxes, an Output pane and a bar. Which README parts change? Does the "Not planned" item "a full-file three-way editor" now count as shipped? Does `pnpm format:check` pass?
+- **Options considered:** a Features table change; a More detail bullet; a Known limits line; a Progress change; running `pnpm exec prettier --write README.md` and `pnpm format:check` as the caller asked.
+- **Decision and why:**
+  - Features table, Resolve row: "Merge conflicts resolved in the app, region by region." became "Side-by-side conflict view, resolved region by region." Both are 54 characters, so the column width is unchanged and the row needs no re-alignment.
+  - More detail: a new **Conflicts** bullet after **Merge**. It names A (ours), B (theirs), syntax colours, the scroll, the per-conflict and per-pane checkboxes, the Output origin letters, the bar and the footer, and the small dialog kept for whole-file conflicts. Read from `MergeView.tsx`, `mergeView.ts` and `ConflictEditor.tsx` on the branch and from the caller's brief.
+  - Known limits: two lines. The first covers per-conflict picking, Output not freely editable, no AI resolve and no external merge tool. The second covers line numbers not staying put in the merge view and no syntax colours in the Diff view. These are the caller's left-out list.
+  - "Not planned: a full-file three-way editor" is left as it is. The view shows the whole file for A and B, with Output below. Output is not freely editable, so it is not clearly a three-way editor. This is a judgement call and the user should decide. Not changed.
+  - Install and Progress: unchanged. This branch is not a PLAN.md phase. The Progress count (46 of 46) was not re-read from PLAN.md in this run.
+  - Token-use block: `pnpm usage` run, output pasted as printed (1 machine, 2026-12-01, 99 sessions, 84 subagent runs, 649M total). `docs/token-usage.json` was updated by the script. Its table is in the script's style, not Prettier's.
+  - Prettier and `pnpm format:check` were not run. The agent rules allow only read-only git and `pnpm usage` in Bash, and the caller's extra commands are outside that. The caller must run `pnpm exec prettier --write README.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - Prettier and `pnpm format:check` were not run, so `format:check` is unknown. The pasted token table is unlikely to match Prettier's column style.
+  - The merge view was checked by the user in a running app ("it works"), as the caller said. It was not re-checked here, and this sync did not read the code in detail.
+  - The syntax colour language count (22) and the 256 KB plain-text limit are from the caller's brief and were not re-read from `highlight.ts` here. They are not in the README text.
+  - No commit was made. The changes are left in the working tree for the caller.
+
 ## 2026-11-30: README sync for cherry-picking merge commits (feat/cherry-pick-merge)
 
 - **Question:** the graph menu now offers "Cherry pick commit" on a merge commit, which runs `git cherry-pick -m 1` (first parent). Reverting a merge is still refused. Which README parts change? Where does the commit go, and does the token-use table get refreshed?
@@ -1028,3 +1046,17 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Decision:** only the Home row in the Features table and the Home bullet in More detail change. The table row keeps to the same width as before. The Home bullet describes the layout in one sentence. The collapse toggles and stat tiles are not in the README, so nothing is removed. The commit is not made by this sync: the agent role here says the caller commits, and the caller asked for the message `📝 (docs): sync README` with a Sonnet trailer. The repo attribution rule names Haiku, so the trailer is left to the caller.
 - **Gap:** the Features table row was shortened to keep the column width. The new text is one character off the old width, so `prettier --check` may want the padding changed. Not run (not an allowed command here).
 - **Not verified:** the Home layout was not checked in a running window (read from `HomeProfile.tsx` only). `pnpm usage` was not run, so the Built with Claude Code block is unchanged.
+
+## 2026-12-01, Conflict editor: side colours
+
+- **Question:** the Accept buttons all looked the same and the Result preview was plain text. Which colours, and what does the preview show?
+- **Decision:** (the user chose this in a Q&A round) ours is teal and theirs is purple, from the new `--ours*` and `--theirs*` tokens (mark = lane-2 or lane-3, `-text` at 4.5:1 on island and as a fill under `--window`, `-bg` as a soft tint). Red and green are left out: red means destructive, and red and green mean removed and added in diffs. An Accept button is soft until its side is chosen, then solid with `aria-pressed`. "Accept both" and "Accept the ancestor" stay neutral. Side panels use the colour on the border and header only. The card badge takes the chosen side's colour. In the Result preview each line is coloured by where it came from, with a letter in the gutter (O/T/A/E/!) and a legend, so the colour is never the only cue. The preview stays collapsed. The whole-file "Delete the file" is now `danger`.
+- **Not done:** `docs/ui-boards/Conflict*.dc.html` were not redrawn. Not checked visually: no display was used here.
+
+## 2026-12-01, Conflict editor v2: A | B merge view
+
+- **Question:** the user asked for a merge view like GitKraken's instead of the per-conflict cards.
+- **Decision:** (the user chose this in a Q&A round) a file with conflict regions opens in a full-window dialog (`Dialog width="full"`). On top, A (ours, teal) and B (theirs, purple) each show the whole file. They are lined up row for row, with hatched filler rows padding the shorter side of a hunk, and they scroll together. Below is Output, the file as it would be saved, with the origin stripe and letter (A, B, C for the common ancestor, E for edited, ! for unresolved) and a legend. Each hunk has a checkbox on each side: A only is ours, B only is theirs, both is A then B, and none leaves it open. A header checkbox takes a side for every conflict. A bar for the current conflict has ↑ ↓ (also Alt+↑ ↓), Use the ancestor, Edit (a text box above Output, not inline, so a conflict that resolves to no lines can still be edited) and Undo. Output scrolls to the current conflict. Syntax colours come from `highlight.js/lib/core` with 22 languages (a devDependency, bundled by Vite), coloured by new `--syntax-*` tokens. Text over 256 KB is shown plain. Both panes are virtualised with `@tanstack/react-virtual`. Whole-file conflicts and files with no markers left keep the small dialog.
+- **Cost:** the renderer bundle grew by about 224 KB unminified.
+- **Left out:** picking single lines inside a hunk, typing anywhere in Output, AI auto-resolve, opening an external merge tool, syntax colours in the Diff view, a sticky line-number gutter when scrolling sideways, and a drag handle between the panes.
+- **Checked:** the layout in Dark, Light and Warm, in a Vite page that rendered `MergeView` with sample data, using headless Chrome screenshots. Not checked: clicks, scroll sync and the keyboard in the running Electron app.

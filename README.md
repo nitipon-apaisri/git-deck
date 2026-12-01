@@ -22,7 +22,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 | **Connect**  | GitHub.com, GitHub Enterprise, GitLab.com and self-hosted GitLab, any number of accounts. Open any local folder, clone over HTTPS or SSH, or link an existing clone.    |
 | **Read**     | Lane graph of the whole history (500 commits per page, virtualised), repository overview, file history and blame, pull and merge requests with CI status.               |
 | **Change**   | Stage by file, hunk or line. Commit, branches, push and pull, stash, cherry-pick, merge, tags, revert, reset, remotes, worktrees, rebase (also interactive) and bisect. |
-| **Resolve**  | Merge conflicts resolved in the app, region by region.                                                                                                                  |
+| **Resolve**  | Side-by-side conflict view, resolved region by region.                                                                                                                  |
 | **Organise** | Projects (named groups of repositories from any host), Split View (two repositories at once), a command palette, hide branches and tags per repository.                 |
 | **Extras**   | Optional AI commit messages, an integrated terminal, PR/MR notifications, four themes, five accents each.                                                               |
 
@@ -35,6 +35,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Commit graph.** Each row is tinted in its lane's colour behind the graph column. Ref pills take their lane's colour and connect to the commit's node. The node shows the author's avatar: the host's photo when the host sends one for that email (the connected account's photo for the repository's `user.email`), else a pattern made from the email, the same each time. Authors are matched by exact email only. The author column is gone, the graph column is wider by default, and lanes are wider with rounded edges.
 - **History operations.** Tags (create, annotate, push, delete here or on the remote), cherry-pick (a merge commit is picked against its first parent), revert, reset (soft, mixed or hard, with a confirm for hard), remotes (add, rename, remove), rebase onto a branch or commit, and interactive rebase from a graph row (reorder, reword, squash, fixup, drop). Revert and rebase reuse the conflict banner, and a rebase can skip the commit it stopped on. URLs never carry a token.
 - **Merge.** From a branch's menu: fast-forward, a merge commit (`--no-ff`), or squash. A squash makes one commit with no message dialog. A squash that conflicts is undone and reported, not resolved in the app.
+- **Conflicts.** A file with conflict regions opens in a full-window view. A is ours and B is theirs, each the whole file with syntax colours, and the two panes scroll together. A checkbox per conflict takes a side (A only, B only, or both, A then B). A checkbox in each pane's header takes that side for every conflict. The Output pane below shows the file as it will be saved, each line marked with its origin: A, B, C (common ancestor), E (edited) or `!` (unresolved). The bar has previous and next conflict (Alt+Up and Alt+Down), Use the ancestor, Edit and Undo; Undo all is in the footer. A whole-file conflict, such as a file deleted on one side, keeps the small dialog.
 - **Branch picker.** A click or Enter on a branch checks it out. The picker groups the current branch, Recent (up to 5, from the reflog), Local, and Remote (origin) with only the remote branches that have no local copy. Each row has a `⋯` that opens its actions (merge, delete, copy) after a short hover, on click, or with the Right arrow.
 - **Diff view.** Opens from a file in a commit or in the Changes panel, in a near-full-window dialog. One header shows the path, the short hash (for a commit), the added and removed line totals, a Unified or Split layout toggle (the choice is remembered), Previous and Next file for a commit, History and close. Unified has a line-number gutter that stays in place when the diff scrolls sideways. Split shows removed lines on the left and added lines on the right. Line checkboxes are in Unified only; hunk Stage and Unstage work in both.
 - **Worktrees.** The Worktrees dialog in the repository's `…` menu adds (on a new or existing branch, in a folder you pick), opens, locks, unlocks, removes and prunes worktrees. A worktree with changes is refused unless you confirm a forced remove. Worktrees nest under their repository in the sidebar, and each opens in its own tab.
@@ -205,6 +206,8 @@ docs           Design system, UI boards, DECISIONS.md.
 - On GitHub, contributors come with no email. Other authors' photos show only for GitHub noreply addresses, and everyone else gets the generated pattern.
 - Local commit counts use the checked-out branch (HEAD). GitHub's stats use the default branch, so the two can differ.
 - GitHub may still be computing commit stats on first open. The card shows a loading state and a Try again button.
+- The conflict view picks per conflict, not per line. Output is not a free editor: Edit opens a text box above it. There is no AI resolve and no external merge tool.
+- In the conflict view, line numbers do not stay put when the panes scroll sideways. The Diff view has no syntax colours.
 
 Not planned for this version: a full-file three-way editor, OAuth sign-in (tokens only), a SQLite cache, silent auto-update, signing and notarisation, more than two panes, drag-and-drop between projects, and cloning every repository of a project at once.
 
@@ -218,15 +221,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-11-30 (97 sessions and 83 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-01 (99 sessions and 84 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.76M |
-| Fresh input |    12.4K |
-| Cache write |   16.03M |
-| Cache read  |     613M |
-| **Total**   | **633M** |
+| Output      |    3.85M |
+| Fresh input |    12.6K |
+| Cache write |   16.49M |
+| Cache read  |     629M |
+| **Total**   | **649M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
