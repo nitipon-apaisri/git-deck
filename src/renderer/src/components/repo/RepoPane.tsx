@@ -236,7 +236,7 @@ export function RepoPane({
       onPointerDownCapture={onActivate}
       onFocusCapture={onActivate}
     >
-      <div className="flex flex-col gap-3 px-6 pt-4">
+      <div className="flex flex-col gap-3 p-2">
         <RepoHeader
           repo={repo}
           account={account}
@@ -299,7 +299,7 @@ export function RepoPane({
             <span className="flex-none">
               <Icon name="alert" size="sm" />
             </span>
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <span className="min-w-0 flex-1 wrap-anywhere">
               Right-click a commit that was still good and choose "Bisect: mark as good".
             </span>
             <Button variant="ghost" onClick={() => setBisectBad(null)}>
@@ -310,7 +310,7 @@ export function RepoPane({
         {problem ? <ErrorBanner copyText={problem}>{problem}</ErrorBanner> : null}
       </div>
 
-      <div className="mx-6 mt-3">
+      <div className="m-2">
         <Tabs
           tabs={[
             ...(isLocal ? LOCAL_TABS : TABS),
@@ -349,7 +349,7 @@ export function RepoPane({
       <div
         ref={panel}
         className={cn(
-          'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pt-4 pb-6',
+          'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2 pt-4 pb-6',
           // The graph scrolls inside itself, so the panel does not.
           tab === 'graph' && !showFile && 'overflow-hidden'
         )}
