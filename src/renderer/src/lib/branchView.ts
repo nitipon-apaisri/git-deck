@@ -98,6 +98,28 @@ export function remoteState(list: BranchList | null): RemoteState {
   }
 }
 
+export interface SyncState {
+  kind: 'push' | 'pull' | 'fetch'
+  /** The button text, with the count: `Push ↑22`, `Pull ↓3`, `Publish` or `Fetch`. */
+  label: string
+  /** Something to send or receive, so the button gets the primary fill. */
+  primary: boolean
+}
+
+/** The one action the header's sync button runs: behind wins, then ahead, else a plain fetch. */
+export function syncState(s: RemoteState): SyncState {
+  if (s.pull.enabled && s.behind > 0)
+    return { kind: 'pull', label: `Pull ↓${s.behind}`, primary: true }
+  if (s.push.enabled && (s.ahead > 0 || s.push.label === 'Publish')) {
+    return {
+      kind: 'push',
+      label: s.ahead > 0 ? `${s.push.label} ↑${s.ahead}` : s.push.label,
+      primary: true
+    }
+  }
+  return { kind: 'fetch', label: 'Fetch', primary: false }
+}
+
 export type RefAction =
   | { type: 'checkout-branch'; name: string }
   | { type: 'checkout-remote'; name: string }
