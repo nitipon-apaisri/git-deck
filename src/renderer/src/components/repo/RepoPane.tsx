@@ -20,7 +20,18 @@ import { usePushToast } from '../../state/toasts'
 import { useLocalActions } from '../../state/useLocalActions'
 import { activityFailed } from '../../lib/operationView'
 import { useNow } from '../../state/useNow'
-import { Button, ErrorBanner, Icon, IconButton, Island, Spinner, Tabs, panelId, tabId } from '../ui'
+import {
+  Button,
+  ErrorBanner,
+  Icon,
+  type IconName,
+  IconButton,
+  Island,
+  Spinner,
+  Tabs,
+  panelId,
+  tabId
+} from '../ui'
 import { GitGraph } from '../graph/GitGraph'
 import { InfoTab } from './InfoTab'
 import { BranchNameDialog, type BranchNameRequest } from './BranchNameDialog'
@@ -42,11 +53,11 @@ import { TagsDialog } from './TagsDialog'
 import { TerminalPanel } from './TerminalPanel'
 import { registerPane } from '../../state/paneCommands'
 
-const TABS: { id: TabName; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'graph', label: 'Graph' },
-  { id: 'pulls', label: 'PR/MR' },
-  { id: 'info', label: 'Info' }
+const TABS: { id: TabName; label: string; icon: IconName }[] = [
+  { id: 'overview', label: 'Overview', icon: 'layers' },
+  { id: 'graph', label: 'Graph', icon: 'git-graph' },
+  { id: 'pulls', label: 'PR/MR', icon: 'git-pull-request' },
+  { id: 'info', label: 'Info', icon: 'info' }
 ]
 /** The last path segment, so a long path does not fill the tab strip. */
 const fileLabel = (path: string): string => path.slice(path.lastIndexOf('/') + 1)

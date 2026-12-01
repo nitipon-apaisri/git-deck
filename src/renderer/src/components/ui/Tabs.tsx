@@ -1,13 +1,15 @@
 import { Fragment, type ReactNode } from 'react'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
 import { cn } from '@/lib/cn'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 
 export interface TabItem {
   id: string
   label: string
   /** Tooltip, for a label that shortens something (a file name for its path). */
   title?: string
+  /** Shown instead of the label in a floating bar; the label becomes its tooltip and name. */
+  icon?: IconName
   /** Adds a close button after the label. */
   onClose?: () => void
 }
@@ -48,17 +50,18 @@ export function Tabs({ tabs, value, onChange, label, idPrefix, trailing, floatin
           const trigger = (
             <TabsPrimitive.Trigger
               value={tab.id}
-              title={tab.title}
+              title={tab.title ?? (floating && tab.icon ? tab.label : undefined)}
+              aria-label={floating && tab.icon ? tab.label : undefined}
               id={tabId(idPrefix, tab.id)}
               aria-controls={panelId(idPrefix, tab.id)}
               className={cn(
                 'relative max-w-48 truncate cursor-pointer border-0 bg-transparent text-[13px] font-medium text-muted-foreground transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent hover:text-foreground data-[state=active]:text-foreground',
                 floating
-                  ? 'h-8 rounded-full px-3 max-[480px]:px-2 data-[state=active]:bg-accent'
+                  ? 'flex h-8 items-center justify-center rounded-full px-3.5 data-[state=active]:bg-accent'
                   : "h-9 rounded-t-sm px-3 data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:rounded-[1px] data-[state=active]:after:bg-(--accent) data-[state=active]:after:content-['']"
               )}
             >
-              {tab.label}
+              {floating && tab.icon ? <Icon name={tab.icon} /> : tab.label}
             </TabsPrimitive.Trigger>
           )
           return tab.onClose ? (
