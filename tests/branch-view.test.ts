@@ -369,8 +369,7 @@ test('syncState: pull when behind, push when ahead, publish with no upstream, el
   assert.equal(syncState(remoteState(up({ ahead: 1, behind: 2 }))).kind, 'pull')
   assert.deepEqual(syncState(remoteState(up({}))), {
     kind: 'fetch',
-    label: 'Fetch',
-    primary: false
+    label: 'Fetch'
   })
   assert.equal(
     syncState(remoteState(list({ local: [branch('main', { current: true })] }))).label,

@@ -398,10 +398,7 @@ export function LocalActions({
           <Icon name="chevron-down" size="xs" />
         </Button>
         <div
-          className={cn(
-            'inline-flex h-9 items-center overflow-hidden rounded-md',
-            sync.primary ? 'bg-primary text-primary-foreground' : 'bg-secondary'
-          )}
+          className={cn('inline-flex h-9 items-center overflow-hidden rounded-md', 'bg-secondary')}
           role="group"
           aria-label="Sync"
         >
@@ -411,7 +408,7 @@ export function LocalActions({
             disabled={working || !syncEnabled}
             title={syncTitle}
             aria-label={sync.label}
-            className={cn(SEGMENT, sync.primary && 'text-primary-foreground')}
+            className={SEGMENT}
             onClick={syncRun}
           >
             {compact && sync.kind !== 'fetch'
@@ -422,7 +419,7 @@ export function LocalActions({
             label="More ways to sync"
             icon="chevron-down"
             disabled={working}
-            className={cn(SEGMENT_CARET, DIVIDER, sync.primary && 'text-primary-foreground')}
+            className={cn(SEGMENT_CARET, DIVIDER)}
             aria-haspopup="menu"
             aria-expanded={menu?.id === 'sync'}
             onClick={(e) => open('sync', e.currentTarget)}
