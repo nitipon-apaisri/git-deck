@@ -231,7 +231,7 @@ export function RepoPane({
       tabIndex={-1}
       data-pane={paneNumber - 1}
       data-narrow={narrow ? 'true' : undefined}
-      className={cn('flex-1', className)}
+      className={cn('flex-1 animate-rise motion-reduce:animate-none', className)}
       data-active={active}
       onPointerDownCapture={onActivate}
       onFocusCapture={onActivate}
@@ -441,7 +441,7 @@ export function RepoPane({
           />
         ) : null}
         {tab === 'pulls' && !showFile && account ? (
-          <div className="animate-rise motion-reduce:animate-none">
+          <div key={tab} className="animate-rise motion-reduce:animate-none">
             <ChangeRequestsTab
               repoKey={repo.key}
               host={account.type}

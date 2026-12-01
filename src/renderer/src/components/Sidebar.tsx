@@ -17,6 +17,7 @@ import {
 import type { AccountRepos } from '../lib/workspaceReducer'
 import { readCollapsed, toggleCollapsed } from '../state/collapsed'
 import { useNow } from '../state/useNow'
+import { cn } from '../lib/cn'
 import { BrandLogo } from './ui/BrandLogo'
 import { RepoFilter } from './RepoFilter'
 import { RepoProjectMenu } from './projects/RepoProjectMenu'
@@ -356,7 +357,7 @@ function SidebarRow({
         aria-expanded={row.expanded}
         onClick={() => onToggle(row.key)}
       >
-        <Icon name={row.expanded ? 'chevron-down' : 'chevron-right'} size="sm" />
+        <Chevron open={row.expanded} />
         Unavailable ({row.count})
       </button>
     )
@@ -400,7 +401,7 @@ function SidebarRow({
         level="namespace"
         expanded={row.expanded}
         onClick={() => onToggle(row.key)}
-        leading={<Icon name={row.expanded ? 'chevron-down' : 'chevron-right'} size="sm" />}
+        leading={<Chevron open={row.expanded} />}
       >
         {row.node.name}
       </TreeRow>
@@ -517,7 +518,7 @@ function HostRow({ node, expanded, searching, state, onToggle, onRefresh }: Host
         onClick={onToggle}
         leading={
           <>
-            <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size="sm" />
+            <Chevron open={expanded} />
             <Icon name="folder" size="sm" />
           </>
         }
@@ -538,7 +539,7 @@ function HostRow({ node, expanded, searching, state, onToggle, onRefresh }: Host
       onClick={onToggle}
       leading={
         <>
-          <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size="sm" />
+          <Chevron open={expanded} />
           <HostTile tile={tile} host={host} brand={account.type} />
         </>
       }
@@ -586,5 +587,19 @@ function SidebarSkeleton() {
         </div>
       ))}
     </div>
+  )
+}
+
+/** One chevron that turns, so a group opening or closing eases instead of swapping icons. */
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex transition-transform duration-(--motion-fast) ease-(--ease-out) motion-reduce:transition-none',
+        open && 'rotate-90'
+      )}
+    >
+      <Icon name="chevron-right" size="sm" />
+    </span>
   )
 }
