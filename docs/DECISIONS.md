@@ -8,6 +8,15 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-01: README sync for view motion (feat/view-motion)
+
+- **Question:** the branch adds entrance motion (`animate-rise` on the repo pane, the project overview and Home, and the Pull requests tab) and a turning sidebar chevron. Which README lines change?
+- **Decision:** the More detail Appearance bullet gets a short Motion sentence, and Known limits gets one bullet for the motion not checked in a running window, with no exit animations and no motion on virtualised rows. The Features table is not changed, because motion is a detail, not a feature row. Home is counted with the project overview, because both render through `MainPane`'s overview branch. The graph panels' `animate-pane-in` (Changes, commit detail) already exist on develop and are not described as new.
+- **Decision (format):** `pnpm usage` printed its table with `| --- |` separators. Prettier wants aligned columns, so the table is aligned. Only the spacing changed, not the figures. Prettier is the only fix needed: `pnpm format:check` passes after it.
+- **Decision (progress):** no PLAN.md phase covers motion, and PLAN.md has no unticked boxes, so the Progress checklist stays at 46 of 46. The README counts 46 entries, while PLAN.md numbers its phases to 44 (with 14a to 15b split); that mismatch is older and was not changed here.
+- **Gap:** `docs/design-system/README.md` (edited on this branch) says `rise` covers "tabs" and that `pane-in` covers graph panels. The code on this branch only adds `rise` to the Pull requests tab, so the design note is broader than the code. Not changed here, because it is not a README file.
+- **Not verified:** the motion was not checked in a running window (no display used). `pnpm usage` ran on this machine only, and the figures are its output. The commit is not made by this sync.
+
 ## 2026-12-01: README sync for scope views (feat/restore-scope-view)
 
 - **Question:** switching scope now saves what was open (repositories and tabs of both panes, Split View, overview or Home) and restores it on return, kept in localStorage (`gitdeck.scopeViews.v1`, `src/renderer/src/lib/scopeView.ts`, `chooseScope` in `App.tsx`). Which README parts change? Does it need a Progress tick?

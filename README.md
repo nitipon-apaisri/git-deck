@@ -50,6 +50,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Split View.** Each pane keeps its own tab, graph and scroll position, with a draggable divider.
 - **Scopes.** Switching between All repositories and a project saves what was on screen for the scope you leave: both panes' repositories and tabs, Split View with its orientation and divider, and whether the overview or Home was showing. Coming back restores it. A scope opened for the first time starts with nothing open. A repository that is no longer in the scope leaves its pane empty. The saved views stay on this machine, for the 50 most recent scopes.
 - **Appearance.** Four themes: System, Light, Dark and Warm (sand tones). System follows the OS and picks Light or Dark. Five accent colours, and each theme keeps its own (blue by default in Light and Dark, orange in Warm). A choice of font. Accounts are connected in Settings too. The app icon picker has six built-in icons, with Sun as the default. The choice sets the Dock and window icon and is kept between launches.
+- **Motion.** Entrance only. A repository, the project overview or Home, and the Pull requests tab ease in when they open, and a sidebar chevron turns when its group opens. There are no exit animations, and virtualised rows do not animate. Reduced motion turns all of it off.
 
 </details>
 
@@ -192,6 +193,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - The notification bell (the heading row, Clear all with its Undo notice, the row icons and unread dots) was not checked in a running window. Undo is kept in memory, so it is lost when GitDeck quits.
 - On GitLab, a repository name in Recent activity stays blank when its project lookup fails.
 - The Light, Dark and Warm themes and the per-theme accent defaults were not checked in a running window.
+- The entrance motion (repository, project overview and Home, Pull requests tab, sidebar chevron) was not checked in a running window. There are no exit animations, and virtualised rows (the graph and sidebar lists) do not animate.
 - The diff dialog's layout and its Split view were checked by the user in a running window, from a screenshot, and reviewed against the design system from the code only.
 - Line staging checkboxes appear in the Unified view only. Split view stages whole hunks.
 - The branch picker (checkout on click, Recent, the hover `⋯`) was not checked in a running window. There is no stash-and-switch prompt for a dirty tree (see `docs/DECISIONS.md`).
@@ -223,15 +225,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-01 (102 sessions and 85 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-01 (103 sessions and 86 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    3.88M |
-| Fresh input |    12.8K |
-| Cache write |   16.73M |
-| Cache read  |     634M |
-| **Total**   | **654M** |
+| Output      |    3.90M |
+| Fresh input |    12.9K |
+| Cache write |   16.86M |
+| Cache read  |     636M |
+| **Total**   | **656M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
