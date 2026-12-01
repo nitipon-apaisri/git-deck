@@ -368,7 +368,7 @@ export function ChangesPanel({
       aria-label="Uncommitted changes"
       hidden={hidden}
     >
-      <div className="flex items-start gap-2 px-3 pt-3 pb-2">
+      <div className="flex items-center gap-2 px-3 py-2">
         <h3 className="m-0 min-w-0 flex-1 text-[15px] leading-5.5 font-semibold wrap-anywhere">
           {status
             ? `${countText(status.entries.length, 'changed file')}${status.branch ? ` on ${status.branch}` : ' (detached HEAD)'}`

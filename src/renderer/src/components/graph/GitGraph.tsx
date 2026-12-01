@@ -458,7 +458,7 @@ export function GitGraph({
         ) : null}
 
         <div
-          className="flex min-h-0 min-w-0 flex-col gap-2 [[hidden]]:hidden"
+          className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden [[hidden]]:hidden"
           hidden={rows.length === 0}
         >
           <GraphHeader
