@@ -6,7 +6,9 @@ const TONE = {
   warning: 'bg-(--warning-bg) text-(--warning-text)',
   success: 'bg-(--success-bg) text-(--success-text)',
   danger: 'bg-(--danger-bg) text-(--danger-text)',
-  merged: 'bg-(--merged-bg) text-(--merged-text)'
+  merged: 'bg-(--merged-bg) text-(--merged-text)',
+  ours: 'bg-(--ours-bg) text-(--ours-text)',
+  theirs: 'bg-(--theirs-bg) text-(--theirs-text)'
 } as const
 
 interface BadgeProps {

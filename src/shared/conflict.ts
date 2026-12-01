@@ -217,21 +217,44 @@ function reopened(region: ConflictRegion): string[] {
  * open, markers and all, so a half-done file can be saved.
  */
 export function applyResolutions(parsed: ParsedConflicts, choices: ConflictChoice[]): string {
+  const out = resolvedLines(parsed, choices).map((l) => l.text)
+  return out.join('\n') + (parsed.finalNewline && out.length > 0 ? '\n' : '')
+}
+
+/** Where a line of the result came from. `open` is a region left unresolved, markers and all. */
+export type LineOrigin = 'text' | 'ours' | 'theirs' | 'base' | 'edited' | 'open'
+
+export interface ResolvedLine {
+  text: string
+  origin: LineOrigin
+}
+
+const tag = (lines: string[], origin: LineOrigin): ResolvedLine[] =>
+  lines.map((text) => ({ text, origin }))
+
+/** The result's lines, each with its origin, so a preview can colour them. */
+export function resolvedLines(parsed: ParsedConflicts, choices: ConflictChoice[]): ResolvedLine[] {
   const regions = regionsOf(parsed)
   if (choices.length !== regions.length) {
     throw new ConflictParseError(
       `Expected a choice for each of the ${regions.length} conflicts, got ${choices.length}`
     )
   }
-  const out: string[] = []
+  const out: ResolvedLine[] = []
   let next = 0
   for (const segment of parsed.segments) {
     if (segment.type === 'text') {
-      out.push(...segment.lines)
+      out.push(...tag(segment.lines, 'text'))
       continue
     }
     const choice = choices[next++]
-    out.push(...(choice === null ? reopened(segment) : chosenLines(segment, choice, parsed.eol)))
+    if (choice === null) out.push(...tag(reopened(segment), 'open'))
+    else if (choice === 'both')
+      out.push(...tag(segment.ours, 'ours'), ...tag(segment.theirs, 'theirs'))
+    else {
+      const origin = typeof choice === 'object' ? 'edited' : choice
+      out.push(...tag(chosenLines(segment, choice, parsed.eol), origin))
+    }
   }
-  return out.join('\n') + (parsed.finalNewline && out.length > 0 ? '\n' : '')
+  return out
 }

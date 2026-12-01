@@ -1,5 +1,11 @@
 // Pure: the words and the arithmetic of the conflict editor, so tests run them without a DOM.
-import { applyResolutions, regionsOf, type ParsedConflicts } from '../../../shared/conflict'
+import {
+  applyResolutions,
+  regionsOf,
+  resolvedLines,
+  type ParsedConflicts,
+  type ResolvedLine
+} from '../../../shared/conflict'
 import type {
   ConflictAction,
   ConflictChoice,
@@ -195,6 +201,11 @@ export function resultOf(
 /** The whole file as it would be written. Open regions keep their markers. */
 export function previewText(file: ConflictFile, choices: ConflictChoice[]): string {
   return applyResolutions(parsedOf(file), choices)
+}
+
+/** The preview's lines, each with where it came from, for the coloured Result preview. */
+export function previewLines(file: ConflictFile, choices: ConflictChoice[]): ResolvedLine[] {
+  return resolvedLines(parsedOf(file), choices)
 }
 
 /** The text an Edit box starts with: what the region holds now, else both sides. */

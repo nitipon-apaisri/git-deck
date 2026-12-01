@@ -1,6 +1,13 @@
 /* GitDeck — generated from tokens.json */
 :root,
 [data-theme='dark'] {
+  /* Conflict sides: ours teal, theirs purple. -text is 4.5:1 on island and as a fill under --window text. */
+  --ours: #3fbfa8;
+  --ours-text: #6fd6c3;
+  --ours-bg: #3fbfa824;
+  --theirs: #a57af0;
+  --theirs-text: #c2a3f5;
+  --theirs-bg: #a57af024;
   --window: #141517;
   --island: #1e1f22;
   --island-raised: #26282c;
@@ -71,6 +78,13 @@
   --shadow-dialog: 0 24px 64px #000000a6, 0 0 0 1px #303338;
 }
 [data-theme='light'] {
+  /* Conflict sides: ours teal, theirs purple. -text is 4.5:1 on island and as a fill under --window text. */
+  --ours: #12a38a;
+  --ours-text: #09715f;
+  --ours-bg: #12a38a1f;
+  --theirs: #8b5cf6;
+  --theirs-text: #6d3fd0;
+  --theirs-bg: #8b5cf61f;
   --window: #e9ebf0;
   --island: #ffffff;
   --island-raised: #f3f4f7;
@@ -134,6 +148,13 @@
   --shadow-dialog: 0 24px 64px #1f232938, 0 0 0 1px #dde0e6;
 }
 [data-theme='warm'] {
+  /* Conflict sides: ours teal, theirs purple. -text is 4.5:1 on island and as a fill under --window text. */
+  --ours: #0f8a75;
+  --ours-text: #0a6b5a;
+  --ours-bg: #0f8a751f;
+  --theirs: #8b5cf6;
+  --theirs-text: #6d3fd0;
+  --theirs-bg: #8b5cf61f;
   --window: #efe0c8;
   --island: #f7ebd7;
   --island-raised: #f2e3ca;

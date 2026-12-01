@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { cn } from '@/lib/cn'
-import type { ConflictAction, ConflictChoice, ConflictFile, ConflictRegion } from '@shared/types'
+import type { LineOrigin } from '@shared/conflict'
+import type {
+  ConflictAction,
+  ConflictChoice,
+  ConflictFile,
+  ConflictRegion,
+  SideLabels
+} from '@shared/types'
 import {
   actionHelp,
   actionLabel,
@@ -14,7 +21,7 @@ import {
   editStart,
   emptyChoices,
   openCount,
-  previewText,
+  previewLines,
   progressText,
   regionLines,
   regionsIn,
@@ -43,58 +50,120 @@ interface ConflictEditorProps {
 const CODE =
   'm-0 overflow-auto bg-background font-mono text-[12px] leading-4.5 whitespace-pre focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--focus-ring)'
 
+type Side = 'ours' | 'theirs'
+
+// Full class strings, so Tailwind sees them.
+const SIDE: Record<Side, { edge: string; soft: string; text: string }> = {
+  ours: { edge: 'border-(--ours)', soft: 'border-(--ours-bg)', text: 'text-(--ours-text)' },
+  theirs: { edge: 'border-(--theirs)', soft: 'border-(--theirs-bg)', text: 'text-(--theirs-text)' }
+}
+
+interface Mark {
+  letter: string
+  row: string
+  /** Also read out by screen readers, so the origin never rests on colour alone. */
+  name: string
+}
+
+/** How the Result preview marks each origin. Plain file text has no mark. */
+function markOf(origin: LineOrigin, labels: SideLabels): Mark | null {
+  switch (origin) {
+    case 'text':
+      return null
+    case 'ours':
+      return { letter: 'O', row: 'border-(--ours) bg-(--ours-bg)', name: `From ${labels.ours}` }
+    case 'theirs':
+      return {
+        letter: 'T',
+        row: 'border-(--theirs) bg-(--theirs-bg)',
+        name: `From ${labels.theirs}`
+      }
+    case 'base':
+      return {
+        letter: 'A',
+        row: 'border-muted-foreground bg-secondary',
+        name: 'From the common ancestor'
+      }
+    case 'edited':
+      return { letter: 'E', row: 'border-muted-foreground bg-secondary', name: 'Edited by hand' }
+    case 'open':
+      return {
+        letter: '!',
+        row: 'border-(--warning-text) bg-(--warning-bg)',
+        name: 'Not resolved'
+      }
+  }
+}
+
 interface LinesProps {
   lines: string[]
   /** The file's line number of the first line, `null` for none. */
   from: number | null
   label: string
   className?: string
+  /** One per line: where it came from. Adds a letter column, a stripe and a tint. */
+  marks?: (Mark | null)[]
 }
 
 /** Lines with a gutter. The gutter is not text, so copying a block gives the code only. */
-function Lines({ lines, from, label, className }: LinesProps) {
+function Lines({ lines, from, label, className, marks }: LinesProps) {
   return (
     <pre className={cn(CODE, 'max-h-56', className)} tabIndex={0} aria-label={label}>
       {lines.length === 0 ? (
         <span className="block px-3 py-1 text-muted-foreground italic">(empty)</span>
       ) : (
-        lines.map((line, i) => (
-          <span key={i} className="flex">
+        lines.map((line, i) => {
+          const mark = marks?.[i] ?? null
+          return (
             <span
-              className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
-              aria-hidden
+              key={i}
+              className={cn('flex', marks && 'border-l-2', mark ? mark.row : 'border-transparent')}
+              title={mark?.name}
             >
-              {from === null ? '' : from + i}
+              {marks ? (
+                <span className="w-4 flex-none text-center text-muted-foreground select-none">
+                  <span aria-hidden>{mark?.letter}</span>
+                  {mark ? <span className="sr-only">{mark.name}: </span> : null}
+                </span>
+              ) : null}
+              <span
+                className="w-10 flex-none px-1 text-right text-muted-foreground select-none"
+                aria-hidden
+              >
+                {from === null ? '' : from + i}
+              </span>
+              <span className="pr-3 pl-2">{displayLine(line) || ' '}</span>
             </span>
-            <span className="pr-3 pl-2">{displayLine(line) || ' '}</span>
-          </span>
-        ))
+          )
+        })
       )}
     </pre>
   )
 }
 
 interface SideProps {
+  side: Side
   title: string
   lines: string[]
   from: number
   chosen: boolean
 }
 
-function Side({ title, lines, from, chosen }: SideProps) {
+function SidePanel({ side, title, lines, from, chosen }: SideProps) {
+  const look = SIDE[side]
   return (
     <div
       className={cn(
         'flex min-w-0 flex-col overflow-hidden rounded-md border',
-        chosen ? 'border-primary' : 'border-border'
+        chosen ? look.edge : look.soft
       )}
     >
       <div className="flex items-center gap-2 bg-card px-3 py-1.5 text-[12px]">
-        <span className="min-w-0 flex-1 truncate font-semibold" title={title}>
+        <span className={cn('min-w-0 flex-1 truncate font-semibold', look.text)} title={title}>
           {title}
         </span>
         {chosen ? (
-          <span className="inline-flex flex-none items-center gap-1 text-(--accent-text)">
+          <span className={cn('inline-flex flex-none items-center gap-1', look.text)}>
             <Icon name="check" size="sm" />
             Chosen
           </span>
@@ -145,15 +214,25 @@ function RegionCard({
         <h4 className="m-0 min-w-0 flex-1 text-[13px] leading-4.5 font-semibold">
           Conflict {index + 1} of {total}
         </h4>
-        <Badge tone={resolved ? 'neutral' : 'warning'}>
+        <Badge
+          tone={
+            choice === 'ours' || choice === 'theirs' ? choice : resolved ? 'neutral' : 'warning'
+          }
+        >
           <Icon name={resolved ? 'check' : 'alert'} size="sm" />
           {choiceText(choice, labels)}
         </Badge>
       </div>
 
       <div className="grid grid-cols-2 gap-2 max-[760px]:grid-cols-1">
-        <Side title={ours} lines={region.ours} from={at.ours} chosen={usesOurs} />
-        <Side title={theirs} lines={region.theirs} from={at.theirs} chosen={usesTheirs} />
+        <SidePanel side="ours" title={ours} lines={region.ours} from={at.ours} chosen={usesOurs} />
+        <SidePanel
+          side="theirs"
+          title={theirs}
+          lines={region.theirs}
+          from={at.theirs}
+          chosen={usesTheirs}
+        />
       </div>
 
       {region.base && at.base !== null ? (
@@ -203,17 +282,37 @@ function RegionCard({
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <Button disabled={disabled} onClick={() => onChoose('ours')}>
+          <Button
+            variant={choice === 'ours' ? 'ours-solid' : 'ours'}
+            aria-pressed={choice === 'ours'}
+            disabled={disabled}
+            onClick={() => onChoose('ours')}
+          >
             Accept {labels.ours}
           </Button>
-          <Button disabled={disabled} onClick={() => onChoose('theirs')}>
+          <Button
+            variant={choice === 'theirs' ? 'theirs-solid' : 'theirs'}
+            aria-pressed={choice === 'theirs'}
+            disabled={disabled}
+            onClick={() => onChoose('theirs')}
+          >
             Accept {labels.theirs}
           </Button>
-          <Button disabled={disabled} onClick={() => onChoose('both')}>
+          <Button
+            aria-pressed={choice === 'both'}
+            className={cn(choice === 'both' && 'bg-accent')}
+            disabled={disabled}
+            onClick={() => onChoose('both')}
+          >
             Accept both
           </Button>
           {region.base ? (
-            <Button disabled={disabled} onClick={() => onChoose('base')}>
+            <Button
+              aria-pressed={choice === 'base'}
+              className={cn(choice === 'base' && 'bg-accent')}
+              disabled={disabled}
+              onClick={() => onChoose('base')}
+            >
               Accept the ancestor
             </Button>
           ) : null}
@@ -242,6 +341,13 @@ interface WholeFileProps {
   onRun: (action: ConflictAction) => void
 }
 
+// A button's colour matches its action: the sides keep their colours, deleting is danger.
+const WHOLE_FILE_VARIANT: Partial<Record<ConflictAction, 'ours' | 'theirs' | 'danger'>> = {
+  ours: 'ours',
+  theirs: 'theirs',
+  delete: 'danger'
+}
+
 /** A file with no regions to pick from: the actions that apply to the file as a whole. */
 function WholeFile({ file, busy, onRun }: WholeFileProps) {
   return (
@@ -253,7 +359,7 @@ function WholeFile({ file, busy, onRun }: WholeFileProps) {
         {file.actions.map((action) => (
           <li key={action} className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Button
-              variant={action === 'delete' ? 'default' : 'primary'}
+              variant={WHOLE_FILE_VARIANT[action] ?? 'primary'}
               disabled={busy}
               onClick={() => onRun(action)}
             >
@@ -335,7 +441,15 @@ export function ConflictEditor({
 
   const markable = data?.actions.includes('mark-resolved') ?? false
   const lines = data ? regionLines(data) : []
-  const preview = data && data.segments ? previewText(data, choices) : ''
+  const preview = data && data.segments ? previewLines(data, choices) : []
+  const marks = data ? preview.map((l) => markOf(l.origin, data.labels)) : []
+  // The legend names only the origins the preview holds, in a fixed order.
+  const legend = data
+    ? (['ours', 'theirs', 'base', 'edited', 'open'] as const)
+        .filter((o) => preview.some((l) => l.origin === o))
+        .map((o) => markOf(o, data.labels))
+        .filter((m): m is Mark => m !== null)
+    : []
 
   return (
     <Dialog
@@ -422,10 +536,18 @@ export function ConflictEditor({
         <>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[12px] font-semibold text-muted-foreground">All conflicts:</span>
-            <Button disabled={busy} onClick={() => setChoices(chooseAll(data, 'ours'))}>
+            <Button
+              variant="ours"
+              disabled={busy}
+              onClick={() => setChoices(chooseAll(data, 'ours'))}
+            >
               Accept {data.labels.ours}
             </Button>
-            <Button disabled={busy} onClick={() => setChoices(chooseAll(data, 'theirs'))}>
+            <Button
+              variant="theirs"
+              disabled={busy}
+              onClick={() => setChoices(chooseAll(data, 'theirs'))}
+            >
               Accept {data.labels.theirs}
             </Button>
             {openCount(choices) < choices.length ? (
@@ -459,11 +581,22 @@ export function ConflictEditor({
             <summary className="cursor-pointer px-3 py-2 text-[13px] font-semibold">
               Result preview
             </summary>
+            {legend.length > 0 ? (
+              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 px-3 pb-2 text-[12px] text-muted-foreground">
+                {legend.map((m) => (
+                  <li key={m.letter} className="inline-flex items-center gap-1.5">
+                    <span className={cn('size-3 rounded-(--radius-xs) border-l-2', m.row)} />
+                    <span className="font-mono">{m.letter}</span> {m.name}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <Lines
-              lines={preview.split('\n').slice(0, preview.endsWith('\n') ? -1 : undefined)}
+              lines={preview.map((l) => l.text)}
               from={1}
               label="The file as it would be saved"
               className="max-h-72"
+              marks={marks}
             />
             {openCount(choices) > 0 ? (
               <p className="m-0 px-3 py-2 text-[12px] text-muted-foreground">

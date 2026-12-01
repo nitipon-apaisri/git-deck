@@ -8,6 +8,7 @@ import {
   hasMarkers,
   parseConflicts,
   regionsOf,
+  resolvedLines,
   sideLabels
 } from '../src/shared/conflict'
 
@@ -165,4 +166,32 @@ test('edited text is size capped', () => {
     () => applyResolutions(parsed, [{ text: 'x'.repeat(1024 * 1024 + 1) }]),
     /not valid/
   )
+})
+
+test('resolvedLines tags every line with where it came from', () => {
+  const parsed = parseConflicts(one)
+  const origins = (choice: Parameters<typeof resolvedLines>[1][number]) =>
+    resolvedLines(parsed, [choice]).map((l) => `${l.origin}:${l.text}`)
+  assert.deepEqual(origins('ours'), ['text:a', 'ours:mine', 'text:z'])
+  assert.deepEqual(origins('theirs'), ['text:a', 'theirs:yours', 'text:z'])
+  assert.deepEqual(origins('both'), ['text:a', 'ours:mine', 'theirs:yours', 'text:z'])
+  assert.deepEqual(origins({ text: 'x\ny\n' }), ['text:a', 'edited:x', 'edited:y', 'text:z'])
+  assert.deepEqual(origins(null), [
+    'text:a',
+    'open:<<<<<<< HEAD',
+    'open:mine',
+    'open:=======',
+    'open:yours',
+    'open:>>>>>>> feature',
+    'text:z'
+  ])
+  const based = parseConflicts(
+    ['<<<<<<< HEAD', 'mine', '||||||| base', 'old', '=======', 'yours', '>>>>>>> f', ''].join('\n')
+  )
+  assert.deepEqual(resolvedLines(based, ['base']), [{ text: 'old', origin: 'base' }])
+  // applyResolutions is the same lines joined, so the two never drift.
+  for (const choice of ['ours', 'theirs', 'both', null] as const) {
+    const lines = resolvedLines(parsed, [choice]).map((l) => l.text)
+    assert.equal(applyResolutions(parsed, [choice]), lines.join('\n') + '\n')
+  }
 })
