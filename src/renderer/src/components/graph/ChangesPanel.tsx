@@ -241,12 +241,13 @@ export function ChangesPanel({
             className="w-full"
             variant="primary"
             icon="check"
+            activity={busy ? 'busy' : undefined}
             disabled={busy || blocker !== null}
             onClick={() => void commit()}
           >
             {blocker ?? (amend ? 'Amend commit' : 'Commit')}
           </Button>
-          {busy ? <Spinner label="Working" /> : null}
+          {!busy ? <Spinner label="Working" /> : null}
         </div>
       </div>
 
