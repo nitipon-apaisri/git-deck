@@ -240,7 +240,7 @@ export function RepoPane({
       tabIndex={-1}
       data-pane={paneNumber - 1}
       data-narrow={narrow ? 'true' : undefined}
-      className={cn('flex-1 animate-rise motion-reduce:animate-none', className)}
+      className={cn('flex-1', className)}
       data-active={active}
       onPointerDownCapture={onActivate}
       onFocusCapture={onActivate}

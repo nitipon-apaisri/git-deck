@@ -169,6 +169,11 @@ export function GitGraph({
   const selected = selectedIndex >= 0 ? rows[selectedIndex].commit : null
   const grid = useRef<HTMLDivElement>(null)
   const panelOpen = selected !== null
+  // A hidden element restarts its CSS animations when shown. A panel that was already open
+  // when the tab was left stays still, until the selection changes.
+  const [stillHash, setStillHash] = useState<string | null>(null)
+  if (!visible && stillHash !== selectedHash) setStillHash(selectedHash)
+  else if (stillHash !== null && stillHash !== selectedHash) setStillHash(null)
   const placement = detailPlacement(split, narrow)
   useLayoutEffect(() => {
     const el = grid.current
@@ -458,7 +463,8 @@ export function GitGraph({
         className={cn(
           'relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3',
           selected && placement === 'side' && 'grid-cols-[minmax(0,1fr)_minmax(280px,360px)]',
-          selected && placement === 'below' && 'grid-rows-[minmax(0,1fr)_minmax(160px,40%)]'
+          selected && placement === 'below' && 'grid-rows-[minmax(0,1fr)_minmax(160px,40%)]',
+          stillHash !== null && '*:animate-none'
         )}
       >
         {firstLoad ? (
