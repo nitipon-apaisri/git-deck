@@ -58,7 +58,7 @@ const BAND =
   "relative isolate flex-none self-stretch overflow-hidden before:absolute before:inset-x-0 before:inset-y-0.5 before:-z-10 before:border-r-2 before:border-(--band) before:bg-[color-mix(in_srgb,var(--band)_14%,transparent)] before:transition-[background-color] before:duration-(--motion-fast) before:ease-(--ease-out) before:content-[''] group-hover:before:bg-[color-mix(in_srgb,var(--band)_20%,transparent)] group-data-[selected=true]:before:bg-[color-mix(in_srgb,var(--band)_30%,transparent)]"
 // Hover and selection tint start after the refs column, so the branch pills sit on the plain background.
 const ROW =
-  "absolute inset-x-0 group isolate flex cursor-pointer items-center gap-2 p-0 whitespace-nowrap before:absolute before:inset-y-0.5 before:right-0 before:left-[calc(var(--col-refs)+1rem)] before:-z-10 before:rounded-r-md before:transition-[background-color] before:duration-(--motion-fast) before:ease-(--ease-out) before:content-[''] hover:before:bg-accent data-[selected=true]:before:bg-(--selection)"
+  "absolute inset-x-0 group isolate flex cursor-pointer items-center gap-2 pr-3 pl-2 whitespace-nowrap before:absolute before:inset-y-0.5 before:right-0 before:left-[calc(var(--col-refs)+1.5rem)] before:-z-10 before:rounded-r-md before:transition-[background-color] before:duration-(--motion-fast) before:ease-(--ease-out) before:content-[''] hover:before:bg-accent data-[selected=true]:before:bg-(--selection)"
 const LINE = '[fill:none] [stroke-width:2]'
 
 interface GraphRowViewProps {

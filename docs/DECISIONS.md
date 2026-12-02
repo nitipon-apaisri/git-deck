@@ -8,6 +8,14 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: README sync for fix/graph-header-align
+
+- **Question:** the branch aligns graph rows with the header's horizontal insets, shows a spinner and the blocker reason as the Commit button label, and makes the Button spinner follow the text colour. Which README lines change?
+- **Decision:** no Features, More detail, Install, Known limits or Progress change. The commit button state and the row inset are small visual details that the README does not describe, and CHANGELOG.md has no Unreleased entry for them. No Known limits line was added, since the diff does not say they were checked in a running window (same as the earlier entries). PLAN.md has no unticked boxes, and this is a fix, not a phase, so the Progress line stays at 46 of 46.
+- **Decision (token use):** `pnpm usage` ran and printed the block. The intro sentence and table were replaced with its output. The table is padded to the Prettier column style the README uses (figures unchanged). `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit and no merge. The caller asked for the commit as `📝 (docs): sync README` with a `Co-Authored-By: Claude Sonnet 5.5` line, but this run's environment names Haiku 5.5, and the agent rules say the caller commits. The trailer is left to the caller.
+- **Not verified:** `pnpm format:check` and `pnpm format` were not run, because this sync allows only read-only git and `pnpm usage`. The caller must run them. The commit change was read from `git log develop..HEAD` and `git diff develop...HEAD --stat` only, not in a running window.
+
 ## 2026-12-01: README sync for view motion (feat/view-motion)
 
 - **Question:** the branch adds entrance motion (`animate-rise` on the repo pane, the project overview and Home, and the Pull requests tab) and a turning sidebar chevron. Which README lines change?
