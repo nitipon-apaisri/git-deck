@@ -305,21 +305,6 @@ export function Sidebar({
                 aria-haspopup={scope ? undefined : 'menu'}
                 onClick={(e) => (scope ? proj.onEditScope() : openAddMenu(e.currentTarget))}
               />
-              {accounts.length > 0 ? (
-                <IconButton
-                  label={
-                    anyLoading
-                      ? 'Updating…'
-                      : lastFetched !== null
-                        ? `Refresh all (updated ${timeAgo(lastFetched, now)})`
-                        : 'Refresh all'
-                  }
-                  icon="refresh"
-                  className="size-7"
-                  activity={anyLoading ? 'busy' : undefined}
-                  onClick={onRefreshAll}
-                />
-              ) : null}
             </div>
             {proj.loadError ? (
               <ErrorBanner onRetry={proj.onRetryLoad}>
@@ -384,7 +369,23 @@ export function Sidebar({
           </nav>
         </>
       )}
-      <div className="mt-auto flex border-t border-border px-1 py-2">{collapseButton}</div>
+      <div className="mt-auto flex justify-between border-t border-border px-1 py-2">
+        {collapseButton}
+        {accounts.length > 0 ? (
+          <IconButton
+            label={
+              anyLoading
+                ? 'Updating…'
+                : lastFetched !== null
+                  ? `Refresh all (updated ${timeAgo(lastFetched, now)})`
+                  : 'Refresh all'
+            }
+            icon="refresh"
+            activity={anyLoading ? 'busy' : undefined}
+            onClick={onRefreshAll}
+          />
+        ) : null}
+      </div>
       {projectMenu}
       {addMenu}
     </Island>

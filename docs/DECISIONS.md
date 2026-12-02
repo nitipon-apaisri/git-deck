@@ -1191,6 +1191,7 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Footer redesign (user asked):** one row with collapse, one full-width neutral button and refresh. In a project the button is **Add repositories**; otherwise **Add** opens a menu with **Connect account** and **Open a local repository**. The "updated" time moved into the refresh tooltip, and the icon spins while lists load. The rail has one **+** with the same behaviour.
 - **Then (user asked):** **Add** and refresh moved to icon buttons beside the filter field, replacing the footer button. The footer holds only the collapse button. The rail is unchanged.
 - **Then (user asked):** host rows lost their own refresh button, so the sidebar has one: **Refresh all**. A host that failed keeps its retry button.
+- **Then (user asked):** refresh moved back to the footer, at the right, opposite the collapse button. Only **Add** stays beside the filter.
 - **Left to the full sidebar:** namespace labels, unavailable repositories, row buttons (more, split view, remove) and the worktree arrow. A namespace closed in the full sidebar stays closed in the rail. The rail ignores the typed filter.
 - No board in `docs/ui-boards/` shows the rail. Gap logged.
 - **Not checked:** the rail in a running window, in all themes.
