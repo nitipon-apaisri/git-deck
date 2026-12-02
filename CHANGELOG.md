@@ -2,6 +2,31 @@
 
 What changed in each GitDeck release, newest first. The app shows this file in Settings > About. `docs/RELEASING.md` says how an entry is added: one `## X.Y.Z` heading per release, with the sections Fixes, Contents and Known limits.
 
+## 0.4.0
+
+### Fixes
+
+- Clicking a menu's button again now closes the menu.
+- The last commit in the graph can be scrolled above the dock.
+- The graph tab no longer blinks when you return to it or the history reloads.
+- Graph rows line up with the header columns.
+
+### Contents
+
+- The sidebar collapses to an icon rail (Mod+B).
+- Repository actions and tabs sit in a floating dock, with a one-click sync button and Close pane in Split View.
+- A | B merge view for conflicts, with an Output pane and syntax colours.
+- New graph row style with lane tints and avatars, and a loading skeleton.
+- Merge commits can be cherry-picked.
+- Each scope restores its last view, and view changes are animated.
+
+### Known limits
+
+- Not notarised (no Apple Developer ID): macOS still asks to confirm the first launch.
+- The x64 build is cross-built on an arm64 runner and has not been run on an Intel Mac.
+- The update check is manual only (Settings, About).
+- Several of these UI changes have not been checked in a running window, including the sidebar rail and Close pane in the dock.
+
 ## 0.3.0
 
 ### Fixes
