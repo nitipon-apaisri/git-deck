@@ -20,7 +20,7 @@ import { usePushToast } from '../../state/toasts'
 import { useLocalActions } from '../../state/useLocalActions'
 import { activityFailed } from '../../lib/operationView'
 import { useNow } from '../../state/useNow'
-import { Button, ErrorBanner, Icon, type IconName, Island, panelId, tabId } from '../ui'
+import { Button, ErrorBanner, Icon, IconButton, type IconName, Island, panelId, tabId } from '../ui'
 import { GitGraph } from '../graph/GitGraph'
 import { InfoTab } from './InfoTab'
 import { BranchNameDialog, type BranchNameRequest } from './BranchNameDialog'
@@ -373,17 +373,43 @@ export function RepoPane({
                   operationActive={operation !== null}
                   stashCount={stashes.length}
                   onStash={() => setStashOpen(true)}
-                  onOpenWeb={isLocal ? undefined : () => void openWeb()}
                   updated={isLocal ? undefined : status}
                   onTags={() => setTagsRequest({ hash: null })}
                   onBranches={() => setBranchesOpen(true)}
                   onRemotes={() => setRemotesOpen(true)}
                   onWorktrees={() => setWorktreesOpen(true)}
-                  terminalOpen={terminalOpen}
-                  onToggleTerminal={toggleTerminal}
                 />
               </div>
             </div>
+            {/* Outside the collapsing grid, so every tab keeps these. */}
+            <span className="h-5 w-px flex-none bg-border" aria-hidden="true" />
+            {linkedPath ? (
+              <>
+                <IconButton
+                  label="Terminal (Ctrl+`)"
+                  icon="terminal"
+                  className="h-8 w-8 rounded-lg bg-transparent"
+                  active={terminalOpen}
+                  aria-pressed={terminalOpen}
+                  onClick={toggleTerminal}
+                />
+                <IconButton
+                  label="Open folder"
+                  icon="folder"
+                  className="h-8 w-8 rounded-lg"
+                  disabled={actions.busy !== null}
+                  onClick={actions.openFolder}
+                />
+              </>
+            ) : null}
+            {!isLocal ? (
+              <IconButton
+                label="Open on host"
+                icon="globe"
+                className="h-8 w-8 rounded-lg"
+                onClick={() => void openWeb()}
+              />
+            ) : null}
           </div>
         </div>
         <div

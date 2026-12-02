@@ -36,14 +36,10 @@ interface LocalActionsProps {
   operationActive: boolean
   stashCount: number
   onStash: () => void
-  /** Opens the repository on its host; omitted for a local-only repo. */
-  onOpenWeb?: () => void
   onTags: () => void
   onBranches: () => void
   onRemotes: () => void
   onWorktrees: () => void
-  terminalOpen: boolean
-  onToggleTerminal: () => void
   /** A narrow pane: the sync button shows only its count. */
   compact?: boolean
   /** When the summary was last read, for the sync button's tooltip. */
@@ -81,7 +77,7 @@ function useScrollFade(el: HTMLElement | null): { start: boolean; end: boolean }
   return fade
 }
 
-/** Clone, link, open, fetch, branch, pull, push and unlink for one repository. */
+/** Clone, link, fetch, branch, pull, push and unlink for one repository. */
 export function LocalActions({
   repo,
   linkedPath,
@@ -92,13 +88,10 @@ export function LocalActions({
   operationActive,
   stashCount,
   onStash,
-  onOpenWeb,
   onTags,
   onBranches,
   onRemotes,
   onWorktrees,
-  terminalOpen,
-  onToggleTerminal,
   compact = false,
   updated
 }: LocalActionsProps) {
@@ -413,25 +406,6 @@ export function LocalActions({
         <span className="sr-only" role="status">
           {status}
         </span>
-        <span className="h-5 w-px flex-none bg-border" aria-hidden="true" />
-        <IconButton
-          label="Terminal (Ctrl+`)"
-          icon="terminal"
-          className="size-9"
-          active={terminalOpen}
-          aria-pressed={terminalOpen}
-          onClick={onToggleTerminal}
-        />
-        <IconButton
-          label="Open folder"
-          icon="folder"
-          className="size-9"
-          disabled={working}
-          onClick={actions.openFolder}
-        />
-        {onOpenWeb && repo.accountId !== 'local' ? (
-          <IconButton label="Open on host" icon="globe" className="size-9" onClick={onOpenWeb} />
-        ) : null}
         {menu ? (
           <Menu
             label={{ branch: 'Branches', sync: 'Sync', more: 'More actions' }[menu.id]}
