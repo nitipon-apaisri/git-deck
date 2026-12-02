@@ -413,6 +413,7 @@ export function LocalActions({
         <span className="sr-only" role="status">
           {status}
         </span>
+        <span className="h-5 w-px flex-none bg-border" aria-hidden="true" />
         <IconButton
           label="Terminal (Ctrl+`)"
           icon="terminal"
