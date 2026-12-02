@@ -290,6 +290,7 @@ export function DiffView({
                       {hunkAction && diff ? (
                         <IconButton
                           label="Hunk actions"
+                          aria-haspopup="menu"
                           icon="more"
                           className="size-6"
                           onClick={(e) => {
