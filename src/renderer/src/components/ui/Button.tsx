@@ -24,7 +24,7 @@ function ActivityIcon({
       <span
         aria-hidden="true"
         className={cn(
-          'inline-block flex-none animate-spin rounded-full border-2 border-border border-t-(--accent) motion-reduce:animate-none motion-reduce:border-r-(--accent)',
+          'inline-block flex-none animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none motion-reduce:border-r-current',
           size === 'md' ? 'size-(--icon-size)' : 'size-(--icon-size-sm)'
         )}
       />
