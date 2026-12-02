@@ -13,6 +13,8 @@ export interface GraphPaging {
   /** The last page came back short, so there is nothing more to load. */
   done: boolean
   error: string | null
+  /** The rows are from before a reload of this folder. The next page replaces them. */
+  stale: boolean
 }
 
 export type GraphPagingAction =
@@ -27,18 +29,23 @@ export const emptyPaging = (): GraphPaging => ({
   rows: [],
   loading: false,
   done: false,
-  error: null
+  error: null,
+  stale: false
 })
 
 export function pagingReducer(state: GraphPaging, action: GraphPagingAction): GraphPaging {
   if (action.type === 'reset') {
+    // A reload of the same folder keeps its rows on screen, so the graph does not blink.
+    const keep = action.path !== null && action.path === state.path
+    const rows = keep ? state.rows : []
     return {
       gen: action.gen,
       path: action.path,
-      rows: [],
+      rows,
       loading: action.path !== null,
       done: false,
-      error: null
+      error: null,
+      stale: rows.length > 0
     }
   }
   if (action.gen !== state.gen) return state
@@ -49,7 +56,12 @@ export function pagingReducer(state: GraphPaging, action: GraphPagingAction): Gr
       return {
         ...state,
         // A page shorter than asked for is the last one. An empty repository ends here too.
-        rows: action.rows.length === 0 ? state.rows : [...state.rows, ...action.rows],
+        rows: state.stale
+          ? action.rows
+          : action.rows.length === 0
+            ? state.rows
+            : [...state.rows, ...action.rows],
+        stale: false,
         loading: false,
         done: action.rows.length < action.requested,
         error: null
