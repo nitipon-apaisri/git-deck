@@ -386,7 +386,7 @@ export function RepoPane({
           ) : null}
           {graphSeen ? (
             <div
-              className="flex min-h-0 flex-1 animate-rise motion-reduce:animate-none [[hidden]]:hidden"
+              className="flex min-h-0 flex-1 [[hidden]]:hidden"
               hidden={tab !== 'graph' || showFile}
             >
               <GitGraph
