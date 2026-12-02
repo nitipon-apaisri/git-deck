@@ -8,6 +8,15 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: Graph skeleton on every show (feat/graph-skeleton)
+
+- **Question:** the graph's loading spinner ("Reading the history…") showed only after a 0.5 s delay, and only on the first load. Should the graph show a skeleton each time it is shown, or keep the spinner with its delay, as the recommendation had it?
+- **Options considered:** keep the spinner and its 0.5 s delay (the recommendation, per the user's brief); a skeleton that covers the graph for 0.5 s on each show, longer while the first rows load (chosen by the user).
+- **Decision and why:** the user chose the skeleton on every show, over the recommendation. `GitGraph.tsx` covers the graph with `Skeleton` rows (80 rows, clipped) while `!ready || firstLoad`. `ready` resets when the tab or pane is hidden, so each return starts with the skeleton. Rows already on screen stay during a reload (`firstLoad` needs no rows). The spinner, its delay and the `appear-late` keyframe in `shadcn.css` are removed. README: one sentence in the Commit graph bullet and the Known limits line now names the skeleton, not the spinner delay. The recommendation itself is not written in the repo, so this entry does not restate it.
+- **Decision (token use):** `pnpm usage` ran and its block is in the README. The table is padded to the Prettier column style the README uses. The figures are unchanged (691M total, 109 sessions and 95 subagent runs). `docs/token-usage.json` was updated by the script (this machine's entry only). Progress stays at 46 of 46: this branch is not a PLAN.md phase, and the PLAN.md boxes were not recounted in this run.
+- **Not done:** `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run it. No commit was made.
+- **Not verified:** the skeleton in a running window (the user saw a screenshot of an earlier skeleton only). `pnpm format:check` and the tests were not run by this sync. The earlier entries in this file (below line 386) were not searched for a spinner or skeleton decision.
+
 ## 2026-12-02: README sync for feat/pill-divider
 
 - **Question:** commit 5d735a8 adds a 1px vertical divider (`h-5 w-px`, `bg-border`) between the git actions and the external actions in the repo pill (`LocalActions.tsx`). Which README lines change?
