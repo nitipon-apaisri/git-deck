@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Repo } from '@shared/types'
 import { hostTileOf } from '../lib/presets'
@@ -65,6 +65,13 @@ export function SidebarRail({
     overscan: 10
   })
   const error = projects.error ?? projects.loadError
+  // Set only just after a group is toggled: rows also mount on scroll, which must not animate.
+  const [motion, setMotion] = useState<{ opened: string | null } | null>(null)
+  useEffect(() => {
+    if (!motion) return
+    const timer = window.setTimeout(() => setMotion(null), 260)
+    return () => window.clearTimeout(timer)
+  }, [motion])
 
   return (
     <div className="flex min-h-0 w-(--rail-width) flex-1 animate-rise flex-col items-center gap-1 py-2 motion-reduce:animate-none">
@@ -97,24 +104,38 @@ export function SidebarRail({
             return (
               <div
                 key={item.key}
-                className="absolute top-0 left-0 grid w-full place-items-center"
+                className={cn(
+                  'absolute top-0 left-0 grid w-full place-items-center',
+                  motion &&
+                    'transition-transform duration-(--motion-base) ease-(--ease-out) motion-reduce:transition-none'
+                )}
                 style={{ height: item.size, transform: `translateY(${item.start}px)` }}
               >
                 {row.kind === 'host' ? (
                   <RailHost
                     row={row}
                     error={byAccount[row.node.account.id]?.error ?? null}
-                    onToggle={() => onToggle(row.key)}
+                    onToggle={() => {
+                      setMotion({ opened: row.expanded ? null : row.key })
+                      onToggle(row.key)
+                    }}
                     onRetry={() => onRefresh(row.node.account.id)}
                   />
                 ) : (
-                  <RailRepo
-                    repo={row.repo}
-                    selected={row.repo.key === selectedKey}
-                    mark={paneMarks[row.repo.key]}
-                    onSelect={() => onSelect(row.repo.key)}
-                    onMenu={(x, y) => onMenu(row.repo, x, y)}
-                  />
+                  <span
+                    className={cn(
+                      motion?.opened === row.repo.accountId &&
+                        'animate-rise motion-reduce:animate-none'
+                    )}
+                  >
+                    <RailRepo
+                      repo={row.repo}
+                      selected={row.repo.key === selectedKey}
+                      mark={paneMarks[row.repo.key]}
+                      onSelect={() => onSelect(row.repo.key)}
+                      onMenu={(x, y) => onMenu(row.repo, x, y)}
+                    />
+                  </span>
                 )}
               </div>
             )
@@ -194,7 +215,7 @@ function RailRepo({ repo, selected, mark, onSelect, onMenu }: RailRepoProps) {
       type="button"
       className={cn(
         'relative grid size-8 cursor-pointer place-items-center rounded-md border-0 p-0',
-        selected ? 'bg-(--selection) ring-1 ring-primary' : 'bg-transparent hover:bg-accent'
+        selected ? 'bg-(--selection)' : 'bg-transparent hover:bg-accent'
       )}
       aria-label={name}
       aria-current={selected ? 'true' : undefined}
