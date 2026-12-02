@@ -6,6 +6,7 @@ import {
   remoteGroups,
   remoteOnly,
   remoteState,
+  syncState,
   trackingText
 } from '../src/renderer/src/lib/branchView'
 import { parseRecent } from '../src/main/git'
@@ -161,9 +162,9 @@ test('refActions offers cherry-pick on a plain commit only when it is safe to st
   assert.ok(ids(refActions(null, 'abc1234', ctx)).includes('cherry-pick'))
   const item = refActions(null, 'abc1234', ctx).find((i) => i.id === 'cherry-pick')
   assert.deepEqual(item?.action, { type: 'cherry-pick', hash: 'abc1234' })
-  assert.match(item?.label ?? '', /onto main/)
-  // A merge commit needs a mainline, HEAD must be a branch, and one operation at a time.
-  assert.ok(!ids(refActions(null, 'abc1234', { ...ctx, isMerge: true })).includes('cherry-pick'))
+  assert.equal(item?.label, 'Cherry pick commit')
+  // A merge commit is offered too (mainline 1); HEAD must be a branch, and one operation at a time.
+  assert.ok(ids(refActions(null, 'abc1234', { ...ctx, isMerge: true })).includes('cherry-pick'))
   assert.ok(
     !ids(refActions(null, 'abc1234', { ...ctx, currentBranch: null })).includes('cherry-pick')
   )
@@ -357,4 +358,22 @@ test('parseRecent keeps existing branches, newest first, without the current one
   ].join('\n')
   assert.deepEqual(parseRecent(log, ['a', 'b', 'main'], 'b'), ['a'])
   assert.deepEqual(parseRecent(log, ['a', 'b', 'main'], 'main'), ['b', 'a'])
+})
+
+test('syncState: pull when behind, push when ahead, publish with no upstream, else fetch', () => {
+  const up = (extra: Partial<LocalBranch>): BranchList =>
+    list({ local: [branch('main', { current: true, upstream: 'origin/main', ...extra })] })
+  assert.equal(syncState(remoteState(up({ ahead: 22 }))).label, 'Push ↑22')
+  assert.equal(syncState(remoteState(up({ behind: 3 }))).label, 'Pull ↓3')
+  // Both: pull first, the menu still has Push.
+  assert.equal(syncState(remoteState(up({ ahead: 1, behind: 2 }))).kind, 'pull')
+  assert.deepEqual(syncState(remoteState(up({}))), {
+    kind: 'fetch',
+    label: 'Fetch'
+  })
+  assert.equal(
+    syncState(remoteState(list({ local: [branch('main', { current: true })] }))).label,
+    'Publish'
+  )
+  assert.equal(syncState(remoteState(null)).kind, 'fetch')
 })

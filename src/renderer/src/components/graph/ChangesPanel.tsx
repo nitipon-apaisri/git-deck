@@ -241,15 +241,12 @@ export function ChangesPanel({
             className="w-full"
             variant="primary"
             icon="check"
+            activity={busy ? 'busy' : undefined}
             disabled={busy || blocker !== null}
             onClick={() => void commit()}
           >
-            {amend ? 'Amend commit' : 'Commit'}
+            {blocker ?? (amend ? 'Amend commit' : 'Commit')}
           </Button>
-          {busy ? <Spinner label="Working" /> : null}
-          <span className="min-w-0 flex-[1_1_8rem] text-[12px] text-muted-foreground">
-            {blocker}
-          </span>
         </div>
       </div>
 
@@ -368,7 +365,7 @@ export function ChangesPanel({
       aria-label="Uncommitted changes"
       hidden={hidden}
     >
-      <div className="flex items-start gap-2 px-3 pt-3 pb-2">
+      <div className="flex items-center gap-2 px-3 py-2">
         <h3 className="m-0 min-w-0 flex-1 text-[15px] leading-5.5 font-semibold wrap-anywhere">
           {status
             ? `${countText(status.entries.length, 'changed file')}${status.branch ? ` on ${status.branch}` : ' (detached HEAD)'}`

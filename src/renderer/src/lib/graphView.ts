@@ -15,7 +15,7 @@ export const ROW_HEIGHT = 28
 export const OVERSCAN = 10
 /** Load the next page when the view is this many rows from the end. */
 export const LOAD_AHEAD_ROWS = 20
-export const LANE_WIDTH = 16
+export const LANE_WIDTH = 22
 export const NODE_RADIUS = 5
 /** Space left of the first lane, so a node and its ring are not clipped. */
 export const LANE_PAD = 14
@@ -35,10 +35,14 @@ export const graphWidth = (lanes: number): number =>
 
 const MID = ROW_HEIGHT / 2
 
+/** Corner radius where an edge turns from vertical to horizontal. */
+const CORNER = 6
+
 /**
  * SVG path of one edge inside a row that is `ROW_HEIGHT` high with the node at the
- * vertical centre. `through` is a vertical line. `top` and `bottom` leave the node
- * with a cubic curve whose control points sit at the vertical midpoint of the half row.
+ * vertical centre. `through` is a vertical line. A `top` edge comes down its own lane, turns
+ * with a rounded corner and runs horizontally into the node; a `bottom` edge leaves the node
+ * horizontally, turns and goes down its lane.
  */
 export function edgePath(edge: GraphEdge): string {
   const from = laneX(edge.from)
@@ -46,12 +50,12 @@ export function edgePath(edge: GraphEdge): string {
   if (edge.part === 'through') return `M${from} 0V${ROW_HEIGHT}`
   if (edge.part === 'top') {
     if (from === to) return `M${from} 0V${MID}`
-    const y = MID / 2
-    return `M${from} 0C${from} ${y} ${to} ${y} ${to} ${MID}`
+    const dir = Math.sign(to - from)
+    return `M${from} 0V${MID - CORNER}Q${from} ${MID} ${from + dir * CORNER} ${MID}H${to}`
   }
   if (from === to) return `M${from} ${MID}V${ROW_HEIGHT}`
-  const y = MID + MID / 2
-  return `M${from} ${MID}C${from} ${y} ${to} ${y} ${to} ${ROW_HEIGHT}`
+  const dir = Math.sign(to - from)
+  return `M${from} ${MID}H${to - dir * CORNER}Q${to} ${MID} ${to} ${MID + CORNER}V${ROW_HEIGHT}`
 }
 
 /** 1..6, the `--lane-n` token for a colour index. */

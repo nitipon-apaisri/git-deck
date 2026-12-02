@@ -65,25 +65,25 @@ const rows = (n: number, from = 0): GraphRow[] =>
 
 // geometry
 
-test('lane geometry follows the design: 16px lanes, 28px rows', () => {
+test('lane geometry follows the design: 22px lanes, 28px rows', () => {
   assert.equal(laneX(0), 14)
-  assert.equal(laneX(2) - laneX(1), 16)
+  assert.equal(laneX(2) - laneX(1), 22)
   assert.equal(graphWidth(1), 28)
-  assert.equal(graphWidth(3), 60)
+  assert.equal(graphWidth(3), 72)
   assert.equal(graphWidth(0), 28)
 })
 
 test('through edges are vertical lines and straight top/bottom edges are too', () => {
-  assert.equal(edgePath({ part: 'through', from: 1, to: 1, color: 0 }), 'M30 0V28')
+  assert.equal(edgePath({ part: 'through', from: 1, to: 1, color: 0 }), 'M36 0V28')
   assert.equal(edgePath({ part: 'top', from: 0, to: 0, color: 0 }), 'M14 0V14')
   assert.equal(edgePath({ part: 'bottom', from: 0, to: 0, color: 0 }), 'M14 14V28')
 })
 
-test('merging edges are cubic curves with control points at the half-row midpoint', () => {
-  // top: from lane 1 (x=30) at y=0 into the node at lane 0 (x=14, y=14), midpoint y=7
-  assert.equal(edgePath({ part: 'top', from: 1, to: 0, color: 0 }), 'M30 0C30 7 14 7 14 14')
-  // bottom: from the node at lane 0 down to lane 2 (x=46), midpoint y=21
-  assert.equal(edgePath({ part: 'bottom', from: 0, to: 2, color: 0 }), 'M14 14C14 21 46 21 46 28')
+test('merging edges run vertical, turn with a rounded corner and meet the node horizontally', () => {
+  // top: down lane 1 (x=36) to just above the node's row middle, then left into lane 0 (x=14, y=14)
+  assert.equal(edgePath({ part: 'top', from: 1, to: 0, color: 0 }), 'M36 0V8Q36 14 30 14H14')
+  // bottom: from the node at lane 0 right to lane 2 (x=58), then down
+  assert.equal(edgePath({ part: 'bottom', from: 0, to: 2, color: 0 }), 'M14 14H52Q58 14 58 20V28')
 })
 
 test('laneTone repeats 1..6', () => {
@@ -332,6 +332,31 @@ test('paging: a reset starts loading a folder, with no folder it does not', () =
   assert.equal(run([{ type: 'reset', gen: 1, path: null }]).loading, false)
 })
 
+test('paging: a reload keeps the rows until the new page replaces them', () => {
+  const old = run([
+    { type: 'reset', gen: 1, path: '/a' },
+    { type: 'page', gen: 1, rows: rows(3), requested: 3 }
+  ])
+  const reloading = run([{ type: 'reset', gen: 2, path: '/a' }], old)
+  assert.equal(reloading.rows, old.rows)
+  // A failed reload keeps them too, and the retry still replaces instead of appending.
+  const next = run(
+    [
+      { type: 'failed', gen: 2, error: 'x' },
+      { type: 'loading', gen: 2 },
+      { type: 'page', gen: 2, rows: rows(2, 5), requested: 3 }
+    ],
+    reloading
+  )
+  assert.deepEqual(
+    next.rows.map((r) => r.commit.hash),
+    ['h5', 'h6']
+  )
+  const empty = run([{ type: 'page', gen: 2, rows: [], requested: 3 }], reloading)
+  assert.deepEqual(empty.rows, [])
+  assert.deepEqual(run([{ type: 'reset', gen: 2, path: '/b' }], old).rows, [])
+})
+
 test('paging: full pages append and keep going, a short page finishes', () => {
   const s = run([
     { type: 'reset', gen: 1, path: '/a' },
@@ -377,7 +402,7 @@ test('paging: a page from an older generation is dropped', () => {
   assert.equal(s.loading, true)
 })
 
-test('paging: a reload of the same folder clears the old rows and the old error', () => {
+test('paging: a reload of the same folder keeps the rows and clears the old error', () => {
   const failed = run([
     { type: 'reset', gen: 1, path: '/a' },
     { type: 'page', gen: 1, rows: rows(3), requested: 3 },
@@ -385,7 +410,7 @@ test('paging: a reload of the same folder clears the old rows and the old error'
   ])
   assert.equal(failed.error, 'boom')
   const again = run([{ type: 'reset', gen: 2, path: '/a' }], failed)
-  assert.equal(again.rows.length, 0)
+  assert.equal(again.rows.length, 3)
   assert.equal(again.error, null)
   assert.equal(again.done, false)
 })

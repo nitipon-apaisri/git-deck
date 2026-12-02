@@ -77,7 +77,9 @@ export function MainPane({
   if (overview) {
     return (
       <main className="flex min-h-0 min-w-0 flex-1" aria-label={overviewLabel}>
-        <Island className="flex-1">{overview}</Island>
+        <Island key={overviewLabel} className="flex-1 animate-rise motion-reduce:animate-none">
+          {overview}
+        </Island>
       </main>
     )
   }

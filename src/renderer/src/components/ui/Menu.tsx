@@ -309,8 +309,24 @@ function renderEntries(entries: readonly MenuEntry[], close: () => void): ReactN
 }
 
 /**
+ * Pressing the opener again closes the menu as an outside press; this eats the click that follows,
+ * which would open it again.
+ */
+function swallowClick(opener: Element): void {
+  const stop = (event: Event): void => event.stopPropagation()
+  opener.addEventListener('click', stop, { capture: true, once: true })
+  // A press dragged off the button makes no click: don't leave the trap for the next one.
+  window.addEventListener(
+    'pointerup',
+    () => setTimeout(() => opener.removeEventListener('click', stop, { capture: true })),
+    { capture: true, once: true }
+  )
+}
+
+/**
  * shadcn's dropdown menu on Radix, opened at a point: arrow keys, Home and End move, Enter and
- * Space choose, Escape and Tab close, and a click outside closes. Mount it to open it, unmount
+ * Space choose, Escape and Tab close, and a click outside closes. A button opener needs
+ * `aria-haspopup`, so that clicking it again only closes. Mount it to open it, unmount
  * it to close it. Focus goes back to the opener when it goes. It renders into `document.body`,
  * so the island it was opened from does not clip it.
  */
@@ -374,6 +390,12 @@ export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose
           style={minWidth ? { minWidth } : undefined}
           className="animate-in fade-in-0 zoom-in-[0.97] z-50 flex max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100vh-16px),26rem)] min-w-55 max-w-95 origin-(--radix-dropdown-menu-content-transform-origin) flex-col overflow-y-auto rounded-lg bg-popover p-1.5 text-[13px] text-popover-foreground shadow-(--shadow-menu) duration-(--motion-fast) ease-(--ease-out)"
           {...openAutoFocus}
+          onPointerDownOutside={(event) => {
+            // Only a button that opens this menu: a right-click menu's opener keeps its clicks.
+            const target = event.detail.originalEvent.target
+            if (opener?.hasAttribute('aria-haspopup') && opener.contains(target as Node))
+              swallowClick(opener)
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             // Not if something else took focus meanwhile: a dialog this menu opened has it now.
@@ -400,7 +422,7 @@ export function Menu({ label, at, entries, minWidth, searchable, pinned, onClose
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search…"
                 aria-label={`Search ${label.toLowerCase()}`}
-                className="h-8 w-full rounded-md border border-transparent bg-muted pr-2.5 pl-8 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)"
+                className="h-8 w-full rounded-md border border-transparent bg-muted pr-2.5 pl-8 text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
                 onKeyDown={(event) => {
                   // Typing must not reach Radix's typeahead; only Esc and Tab keep their meaning.
                   if (event.key === 'Escape' || event.key === 'Tab') return

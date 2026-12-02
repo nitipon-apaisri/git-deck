@@ -58,8 +58,8 @@ export const ModalTitle = DialogPrimitive.Title
 interface DialogProps {
   title: string
   description?: string
-  /** 520 for most dialogs, 560 for the project dialog, 960 for a diff. */
-  width?: 520 | 560 | 960
+  /** 520 for most dialogs, 560 for the project dialog, 960 for a diff, `full` for a merge view. */
+  width?: 520 | 560 | 960 | 'full'
   onClose: () => void
   children: ReactNode
   /** Test and secondary actions, left in the footer. */
@@ -81,7 +81,11 @@ export function Dialog({
   return (
     <Modal
       onClose={onClose}
-      className={width === 560 ? 'w-140' : width === 960 ? 'w-240' : undefined}
+      className={cn(
+        width === 560 && 'w-140',
+        width === 960 && 'w-240',
+        width === 'full' && 'h-[calc(100vh-96px)] w-[calc(100vw-48px)] max-h-none'
+      )}
     >
       <header className="flex items-start gap-3 px-6 pt-5 pb-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -96,7 +100,13 @@ export function Dialog({
         </div>
         <IconButton label="Close" icon="x" onClick={onClose} />
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-1 pb-4">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 flex-col gap-4 px-6 pt-1 pb-4',
+          // A full dialog's content scrolls inside itself.
+          width === 'full' ? 'overflow-hidden' : 'overflow-y-auto'
+        )}
+      >
         {children}
       </div>
       {actionsStart || actions ? (
