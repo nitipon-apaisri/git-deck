@@ -123,7 +123,8 @@ const DEFAULT_GRAPH = 240
  */
 /** How long the skeleton covers the graph each time it is shown, loaded or not. */
 const SKELETON_MS = 500
-const SKELETON_ROWS = 16
+/** Enough to fill a very tall pane; the overflow is clipped. */
+const SKELETON_ROWS = 80
 
 const EMPTY =
   'col-span-full flex min-h-40 flex-col items-center justify-center gap-2 text-center text-muted-foreground [&_p]:m-0 [&_p]:max-w-[48ch] [&_p]:[overflow-wrap:anywhere]'
@@ -463,7 +464,7 @@ export function GitGraph({
   const firstLoad = rows.length === 0 && (loading || (!done && error === null))
   const emptyRepo = rows.length === 0 && done && error === null
   const failedFirst = rows.length === 0 && error !== null
-  const skeleton = !ready || firstLoad
+  const skeleton = ready || firstLoad
 
   return (
     <div
@@ -473,7 +474,7 @@ export function GitGraph({
     >
       {skeleton ? (
         <div className="absolute inset-0 flex flex-col gap-3.5 overflow-hidden px-2 pt-2">
-          <Skeleton height={28} label="Loading commits" />
+          <Skeleton height={28} label="Loading commits" className="flex-none" />
           {Array.from({ length: SKELETON_ROWS }, (_, i) => (
             <Skeleton key={i} width={`${90 - ((i * 17) % 40)}%`} className="flex-none" />
           ))}
