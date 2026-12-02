@@ -247,7 +247,6 @@ export function ChangesPanel({
           >
             {blocker ?? (amend ? 'Amend commit' : 'Commit')}
           </Button>
-          {busy ? <Spinner label="Working" /> : null}
         </div>
       </div>
 
