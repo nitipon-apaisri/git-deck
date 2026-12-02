@@ -49,8 +49,9 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Command palette.** `Mod+Shift+P` jumps to repositories, branches and tags and runs actions such as fetch, pull and theme switch.
 - **Split View.** Each pane keeps its own tab, graph and scroll position, with a draggable divider.
 - **Scopes.** Switching between All repositories and a project saves what was on screen for the scope you leave: both panes' repositories and tabs, Split View with its orientation and divider, and whether the overview or Home was showing. Coming back restores it. A scope opened for the first time starts with nothing open. A repository that is no longer in the scope leaves its pane empty. The saved views stay on this machine, for the 50 most recent scopes.
+- **Sidebar.** The collapse button beside the filter, or `Mod+B` (not in the terminal), folds the sidebar to a 56 px rail. The rail shows each host as its logo and each repository as an initial tile, with no labels, filter or Unavailable group. Its top button expands the sidebar, and its bottom **+** opens the same Add menu as the footer. Clicking a host logo opens or closes its group. A host that failed to load keeps its retry button. The footer holds **Add** at the left and **Refresh all** at the right, and its tooltip shows when the lists were last updated. A selected tile is filled, with no outline. The width eases when it collapses or expands.
 - **Appearance.** Four themes: System, Light, Dark and Warm (sand tones). System follows the OS and picks Light or Dark. Five accent colours, and each theme keeps its own (blue by default in Light and Dark, orange in Warm). A choice of font. Accounts are connected in Settings too. The app icon picker has six built-in icons, with Sun as the default. The choice sets the Dock and window icon and is kept between launches.
-- **Motion.** The project overview or Home eases in when it opens, and a sidebar chevron turns when its group opens. In a repository, a tab slides in from its side of the dock (left or right by the dock's order, with no fade), the dock's width animates, and its highlight glides to the open tab. The Graph slides in the same way without fading, so it does not blink. Opening a repository or switching to one does not animate, and nothing animates at app start. There are no exit animations, and virtualised rows do not animate. Reduced motion turns all of it off.
+- **Motion.** The project overview or Home eases in when it opens, and a sidebar chevron turns when its group opens. In a repository, a tab slides in from its side of the dock (left or right by the dock's order, with no fade), the dock's width animates, and its highlight glides to the open tab. The Graph slides in the same way without fading, so it does not blink. Opening a repository or switching to one does not animate, and nothing animates at app start. There are no exit animations, and virtualised rows do not animate, except the rail rows of a group that was just opened. Reduced motion turns all of it off.
 
 </details>
 
@@ -135,7 +136,7 @@ The Electron that pnpm installs is only linker-signed, so macOS never lists it i
 
 A project is a named group of repositories from any host or account, with its own icon and colour.
 
-1. Open the scope switcher at the top of the sidebar and choose **New project…**, or right-click a repository (or use its `…` button) and choose **New project…**.
+1. Open the scope switcher at the left of the toolbar and choose **New project…**, or right-click a repository (or use its `…` button) and choose **New project…**.
 2. Give it a name (1 to 60 characters, unique ignoring case), an icon (built in, or one emoji) and a colour, and tick the repositories.
 3. Choose the project in the scope switcher. The sidebar then shows only its repositories, still grouped by host and namespace. Repositories that no loaded list has any more (access lost, account removed) wait in an **Unavailable** group with a remove button.
 4. **Project overview** shows totals, a sortable table and "Fetch all linked". Commits and open requests are sums over the repositories that reported a value. Contributors are merged across the top 25 of each repository and are approximate (`~`). A **Partial** badge means some counts are missing.
@@ -194,7 +195,8 @@ docs           Design system, UI boards, DECISIONS.md.
 - The notification bell (the heading row, Clear all with its Undo notice, the row icons and unread dots) was not checked in a running window. Undo is kept in memory, so it is lost when GitDeck quits.
 - On GitLab, a repository name in Recent activity stays blank when its project lookup fails.
 - The Light, Dark and Warm themes and the per-theme accent defaults were not checked in a running window.
-- The entrance motion (project overview and Home, sidebar chevron) was not checked in a running window. The tab dock (every tab as an icon, its gliding highlight and the page slide by dock order) was not checked in a running window either, and neither were two parts of the no-blink fix (no animation on a repository, an open graph panel staying still). The rows kept on a reload were. The skeleton on each show of the graph, which replaced the spinner, was not checked in a running window: the user saw a screenshot of an earlier skeleton only. There are no exit animations, and virtualised rows (the graph and sidebar lists) do not animate.
+- The entrance motion (project overview and Home, sidebar chevron) was not checked in a running window. The tab dock (every tab as an icon, its gliding highlight and the page slide by dock order) was not checked in a running window either, and neither were two parts of the no-blink fix (no animation on a repository, an open graph panel staying still). The rows kept on a reload were. The skeleton on each show of the graph, which replaced the spinner, was not checked in a running window: the user saw a screenshot of an earlier skeleton only. There are no exit animations, and virtualised rows (the graph and sidebar lists) do not animate, except the rail rows of a group that was just opened.
+- The collapsed sidebar (the rail, its expand and add buttons, `Mod+B`, the footer buttons and the eased width) was not checked in a running window.
 - The graph's end room (one row after the last commit, so the last commit clears the dock) was not checked in a running window. Keys that move the selection (Up, Down, PageUp, PageDown, Home and End) reveal the selected row one row above the bottom. The room is a fixed row height, so a narrow Split View pane with wrapped dock actions may still cover the last commit.
 - The diff dialog's layout and its Split view were checked by the user in a running window, from a screenshot, and reviewed against the design system from the code only.
 - Line staging checkboxes appear in the Unified view only. Split view stages whole hunks.
@@ -227,15 +229,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-02 (113 sessions and 98 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-02 (114 sessions and 99 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    4.16M |
-| Fresh input |    13.9K |
-| Cache write |   18.45M |
-| Cache read  |     674M |
-| **Total**   | **697M** |
+| Output      |    4.21M |
+| Fresh input |    14.1K |
+| Cache write |   18.74M |
+| Cache read  |     682M |
+| **Total**   | **705M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
