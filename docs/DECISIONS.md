@@ -8,6 +8,20 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: README sync for the graph's end room (fix/graph-last-row)
+
+- **Question:** commit 8939ef9 adds one row of empty scroll room after the last commit in `GitGraph.tsx` (`END_SPACE = ROW_HEIGHT`), so the last commit can be lifted above the floating dock. Keyboard moves and reveal stop one row above the bottom. Which README lines change?
+- **Options considered:** a Features table change; a Commit graph sentence in More detail (chosen); a Known limits line (chosen); a Keyboard shortcuts table change; a Progress change.
+- **Decision and why:**
+  - Commit graph (More detail): one sentence on the empty row after the last commit, so the last commit can be scrolled above the dock.
+  - Known limits: one line saying the room was not checked in a running window, and that it is a fixed row height, so a narrow Split View pane with wrapped dock actions may still cover the last commit. The keys listed are Up, Down, PageUp, PageDown, Home and End, because `onKeyDown` passes every `moveIndex` key through the same `scrollToRow` call with the reduced height. Read from the diff and that handler only.
+  - Keyboard shortcuts table: unchanged. The keys still select the same commits; only the scroll position differs.
+  - Features table and Install: unchanged. Progress stays at 46 of 46. `PLAN.md` has no unticked box (`- [ ]` count is 0), and this branch is not a PLAN.md phase.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-12-02, 112 sessions, 97 subagent runs, 696M total). The table is padded to the README's Prettier column style, figures unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - CHANGELOG.md: not edited. It has no entry for this branch.
+- **Not done:** `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run it. No commit and no merge were made.
+- **Not verified:** the end room and the reveal in a running window (no display used). The narrow Split View case is the known limit named above. `pnpm format:check` and the tests were not run by this sync.
+
 ## 2026-12-02: Tabs in the dock and tab motion (feat/dock-tabs)
 
 - **Question:** can the Graph tab's popover go, and how should switching tabs move?
