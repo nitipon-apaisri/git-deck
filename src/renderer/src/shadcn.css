@@ -63,6 +63,13 @@
   --animate-pane-in: pane-in 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   --animate-pane-in-left: pane-in-left 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   --animate-banner-in: banner-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  /* A wait, not motion: shows nothing for half a second, so a fast load never flashes a spinner. */
+  --animate-appear-late: appear 0s 500ms backwards;
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
   @keyframes rise {
     from {
       opacity: 0;

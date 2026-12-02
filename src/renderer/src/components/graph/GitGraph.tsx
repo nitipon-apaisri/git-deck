@@ -462,7 +462,7 @@ export function GitGraph({
         )}
       >
         {firstLoad ? (
-          <div className={EMPTY}>
+          <div className={cn(EMPTY, 'animate-appear-late')}>
             <Spinner label="Loading commits" />
             <p>Reading the history…</p>
           </div>
