@@ -464,7 +464,7 @@ export function GitGraph({
   const firstLoad = rows.length === 0 && (loading || (!done && error === null))
   const emptyRepo = rows.length === 0 && done && error === null
   const failedFirst = rows.length === 0 && error !== null
-  const skeleton = ready || firstLoad
+  const skeleton = !ready || firstLoad
 
   return (
     <div
