@@ -85,6 +85,10 @@ interface SidebarProps {
   projects: SidebarProjects
 }
 
+/** Collapsing and expanding slides the panel's edge. */
+const WIDTH_MOTION =
+  'transition-[width] duration-(--motion-base) ease-(--ease-out) motion-reduce:transition-none'
+
 export function Sidebar({
   rail,
   onToggleRail,
@@ -186,7 +190,11 @@ export function Sidebar({
 
   if (rail) {
     return (
-      <Island as="aside" aria-label="Repositories" className="w-(--rail-width) flex-none">
+      <Island
+        as="aside"
+        aria-label="Repositories"
+        className={cn('w-(--rail-width) flex-none', WIDTH_MOTION)}
+      >
         <SidebarRail
           ready={!loading && !loadError && !isEmpty}
           rows={rows}
@@ -213,7 +221,15 @@ export function Sidebar({
   )
 
   return (
-    <Island as="aside" aria-label="Repositories" className="w-(--sidebar-width) flex-none">
+    <Island
+      as="aside"
+      aria-label="Repositories"
+      // The content keeps its full width while the panel opens, so text does not rewrap.
+      className={cn(
+        'w-(--sidebar-width) flex-none [&>div]:min-w-(--sidebar-width) [&>nav]:min-w-(--sidebar-width)',
+        WIDTH_MOTION
+      )}
+    >
       {loading ? (
         <SidebarSkeleton />
       ) : loadError ? (

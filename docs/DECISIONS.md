@@ -1185,7 +1185,8 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 
 - **Question:** how the sidebar collapses, since the icon rail that opened and closed it was removed on 2026-11-07.
 - **Options considered:** hide it completely, or collapse it to a strip of icons and logos.
-- **Decision and why (user's choice):** collapse to a rail (`--rail-width`, 40px): host logos, then repositories as initials tiles (repositories have no image of their own). A button at the bottom of the sidebar or `Mod+B` toggles it, instantly and only by hand. `Mod+B` is left to the shell in the terminal. The state is kept in `gitdeck.sidebar`, as before.
+- **Decision and why (user's choice):** collapse to a rail (`--rail-width`, 56px): host logos, then repositories as initials tiles (repositories have no image of their own). A button at the bottom of the sidebar or `Mod+B` toggles it, only by hand. `Mod+B` is left to the shell in the terminal. The state is kept in `gitdeck.sidebar`, as before.
+- **Later the same day (user asked):** the rail went from 40px to 56px, and the panel width now eases over `--motion-base`, with the rail rising in. This replaces the instant switch and the earlier "sidebar width is not animated" note: the graph reflows during the 180ms. Off under reduced motion.
 - **Left to the full sidebar:** namespace labels, unavailable repositories, row buttons (more, split view, remove) and the worktree arrow. A namespace closed in the full sidebar stays closed in the rail. The rail ignores the typed filter.
 - No board in `docs/ui-boards/` shows the rail. Gap logged.
 - **Not checked:** the rail in a running window, in all themes.

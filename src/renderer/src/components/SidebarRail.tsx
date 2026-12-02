@@ -67,7 +67,7 @@ export function SidebarRail({
   const error = projects.error ?? projects.loadError
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center gap-1 py-2">
+    <div className="flex min-h-0 w-(--rail-width) flex-1 animate-rise flex-col items-center gap-1 py-2 motion-reduce:animate-none">
       {ready ? (
         <>
           <IconButton label="Filter repositories (Ctrl/Cmd+K)" icon="search" onClick={onSearch} />

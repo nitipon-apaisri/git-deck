@@ -233,7 +233,7 @@
   --motion-base: 180ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --titlebar-inset: 80px;
-  --rail-width: 40px;
+  --rail-width: 56px;
   --sidebar-width: 300px;
   --tree-row-height: 30px;
   --graph-row-height: 28px;
