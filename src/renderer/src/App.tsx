@@ -65,6 +65,11 @@ export function App() {
   const [palette, setPalette] = useState<{ pane: PaneCommands | null } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(() => readStored(SIDEBAR_KEY) !== 'closed')
 
+  const showSidebar = useCallback((open: boolean): void => {
+    setSidebarOpen(open)
+    writeStored(SIDEBAR_KEY, open ? 'open' : 'closed')
+  }, [])
+
   const repos = Object.values(state.byAccount).flatMap((a) => a.repos)
   const anyLoading = Object.values(state.byAccount).some((a) => a.loading)
   const selectedKey = layout.panes[layout.active].repoKey
@@ -218,9 +223,8 @@ export function App() {
       if (action === 'search') {
         // A modal dialog owns the keyboard: leave it alone.
         if (document.querySelector('dialog[open]')) return
-        setSidebarOpen(true)
-        writeStored(SIDEBAR_KEY, 'open')
-        // After React has drawn the sidebar, if it was closed.
+        showSidebar(true)
+        // After React has drawn the full sidebar, if it was collapsed.
         requestAnimationFrame(() => {
           const input = document.querySelector<HTMLInputElement>('[data-search-input]')
           input?.focus()
@@ -233,6 +237,10 @@ export function App() {
         setPalette({ pane: activePane() })
         return
       }
+      if (action === 'sidebar') {
+        showSidebar(!sidebarOpen)
+        return
+      }
       if (action === 'toggle') {
         toggle()
         return
@@ -241,7 +249,7 @@ export function App() {
       setActive(target)
       document.querySelector<HTMLElement>(`[data-pane="${target}"]`)?.focus()
     },
-    [toggle, setActive, enabled, active]
+    [toggle, setActive, enabled, active, showSidebar, sidebarOpen]
   )
   useShortcuts(onShortcut)
 
@@ -270,49 +278,50 @@ export function App() {
         onOpenNotification={openNotification}
       />
       <div className="flex min-h-0 flex-1 gap-1.5 px-1.5 pb-1.5">
-        {sidebarOpen ? (
-          <Sidebar
-            loading={!state.ready}
-            loadError={state.loadError}
-            onRetryLoad={retryLoad}
-            accounts={state.accounts}
-            byAccount={state.byAccount}
-            links={state.links}
-            selectedKey={selectedKey}
-            paneMarks={paneMarks}
-            onSelect={selectRepo}
-            onOpenInSplit={openRepoInSplit}
-            onConnect={() => openSettings('integrations')}
-            onOpenLocal={() => void openLocalRepo()}
-            onRemoveLocal={(key) => void removeLocalRepo(key)}
-            onRefresh={(id) => void refresh(id)}
-            onRefreshAll={() => void refreshAll()}
-            projects={{
-              projects,
-              scope,
-              view,
-              overviewActive: overviewVisible,
-              error: projectError,
-              loadError: projectsApi.loadError,
-              onRetryLoad: () => void projectsApi.reload(),
-              onDismissError: () => setProjectError(null),
-              onNewProject: (repoKeys = []) => setForm({ editId: null, repoKeys }),
-              onEditScope: () => scope && setForm({ editId: scope.id, repoKeys: [] }),
-              onOverview: () => {
-                setHomeOn(false)
-                setOverviewOn(true)
-              },
-              onToggleMember: (projectId, repoKey, member) =>
-                void guarded(
-                  member
-                    ? projectsApi.addRepos(projectId, [repoKey])
-                    : projectsApi.removeRepos(projectId, [repoKey])
-                ),
-              onRemoveUnavailable: (repoKey) =>
-                scope && void guarded(projectsApi.removeRepos(scope.id, [repoKey]))
-            }}
-          />
-        ) : null}
+        <Sidebar
+          rail={!sidebarOpen}
+          onToggleRail={() => showSidebar(!sidebarOpen)}
+          onSearch={() => onShortcut('search')}
+          loading={!state.ready}
+          loadError={state.loadError}
+          onRetryLoad={retryLoad}
+          accounts={state.accounts}
+          byAccount={state.byAccount}
+          links={state.links}
+          selectedKey={selectedKey}
+          paneMarks={paneMarks}
+          onSelect={selectRepo}
+          onOpenInSplit={openRepoInSplit}
+          onConnect={() => openSettings('integrations')}
+          onOpenLocal={() => void openLocalRepo()}
+          onRemoveLocal={(key) => void removeLocalRepo(key)}
+          onRefresh={(id) => void refresh(id)}
+          onRefreshAll={() => void refreshAll()}
+          projects={{
+            projects,
+            scope,
+            view,
+            overviewActive: overviewVisible,
+            error: projectError,
+            loadError: projectsApi.loadError,
+            onRetryLoad: () => void projectsApi.reload(),
+            onDismissError: () => setProjectError(null),
+            onNewProject: (repoKeys = []) => setForm({ editId: null, repoKeys }),
+            onEditScope: () => scope && setForm({ editId: scope.id, repoKeys: [] }),
+            onOverview: () => {
+              setHomeOn(false)
+              setOverviewOn(true)
+            },
+            onToggleMember: (projectId, repoKey, member) =>
+              void guarded(
+                member
+                  ? projectsApi.addRepos(projectId, [repoKey])
+                  : projectsApi.removeRepos(projectId, [repoKey])
+              ),
+            onRemoveUnavailable: (repoKey) =>
+              scope && void guarded(projectsApi.removeRepos(scope.id, [repoKey]))
+          }}
+        />
         <MainPane
           split={split}
           repos={repos}

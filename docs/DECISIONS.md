@@ -8,6 +8,21 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: README sync for the collapsible sidebar (feat/sidebar-rail)
+
+- **Question:** the branch adds a 56px sidebar rail, `Mod+B`, a footer with Add and Refresh all, and eased width and group motion. Which README parts change?
+- **Options considered:** a Features table change; a More detail Sidebar bullet and a Motion change (chosen); a Known limits line (chosen); a Keyboard shortcuts change; a Progress change.
+- **Decision and why:**
+  - Features table: unchanged. The Organise row still holds.
+  - More detail: a **Sidebar** bullet after Scopes, from `Sidebar.tsx`, `SidebarRail.tsx` and `App.tsx`. The Motion bullet now says that rail rows of a group just opened rise in, so the "virtualised rows do not animate" clause has that exception.
+  - Keyboard shortcuts: the `Mod+B` row was already in the branch diff and was kept.
+  - Known limits: the virtualised-rows line names the rail exception, and one new line says the rail, its buttons, `Mod+B`, the footer and the easing were not checked in a running window.
+  - Install: unchanged. Progress stays at 46 of 46. `PLAN.md` has no unticked box (`- [ ]` count is 0), and this branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-02, 114 sessions, 99 subagent runs, 705M total). Its figures replaced the old ones in the existing table, with the padding kept, so the table stays in the README's column style. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** Prettier was not run, and `pnpm format:check` was not run. This sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write` on README.md and this file, then `pnpm format:check`. No commit, merge or push was made.
+- **Noted, not changed:** the Projects section still says the scope switcher is "at the top of the sidebar". It is outside the sections this sync may edit, and this log did not check whether the switcher moved.
+- **Not verified:** the rail, the footer, `Mod+B` and the easing in a running window. The README text comes from the branch diff and the final code of the three files. No test, typecheck or lint was run.
+
 ## 2026-12-02: README sync for the dock actions on every tab (feat/dock-tools)
 
 - **Question:** commit 9e8613b moves Terminal, Open folder and Open on host into the floating dock on every repository tab, after a divider. They came from `LocalActions.tsx` and now sit in `RepoPane.tsx`. Which README lines change, and does the "Tabs in the dock" entry above now say something wrong?
@@ -1180,3 +1195,18 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Verified:** nothing is recorded as checked in a running window for this branch. The user said "great!" after a result summary but did not say what they checked, so no Known limits line says the dock was checked.
 - **Not verified:** the dock, the highlight glide, the page slide direction and the Graph slide were read from the diff only (`TabSwitcher.tsx`, `RepoPane.tsx`, `tabMotion.ts`, `shadcn.css`). The 760px threshold was read from the earlier narrow-pane entry, not re-read in code. The 44px button and 4px gap assumption in the highlight is in `DECISIONS.md` above and was not checked in the browser.
 - **Not done:** `pnpm format` or `pnpm exec prettier --write` was not run, because this sync allows only read-only git and `pnpm usage`. The table was padded by hand to the Prettier column style, as in earlier syncs. The caller must run the format check. The commit and merge are left to the caller. The caller's trailer names Sonnet 5.5, while this run's environment names Haiku 5.5, so the trailer is left to the caller.
+
+## 2026-12-02: Collapsible sidebar (feat/sidebar-rail)
+
+- **Question:** how the sidebar collapses, and where its buttons sit. The icon rail removed on 2026-11-07 is back in a new form.
+- **Options considered:** hide the sidebar completely; collapse it to a strip of icons and logos (chosen by the user).
+- **Decision and why (final state):**
+  - Collapsed, the sidebar is a 56px rail (`--rail-width`). Each host is its logo, and each repository an initial tile, since repositories have no image. The rail has no labels, filter or Unavailable group, and it ignores the typed filter, which is kept for later.
+  - The expand button is at the top of the rail, and **+** at the bottom. The rail has no refresh button.
+  - The collapse button sits beside the filter field. `Mod+B` does the same. In the terminal `Mod+B` goes to the shell, so it is ignored there. The state is kept in `gitdeck.sidebar`.
+  - Footer: **Add** (+) at the left and **Refresh all** at the right. **Add** opens a menu with **Connect account** and **Open a local repository**. In a project scope it is **Add repositories**. The "updated" time is in the refresh tooltip.
+  - Host rows have no refresh button. A host that failed keeps its retry button on its row.
+  - Motion: the width eases over `--motion-base` (180ms), and the rows of a group opened in the rail rise in. Both are off under reduced motion.
+  - A selected rail tile is filled with `--selection` and has no outline. The keyboard focus ring is unchanged.
+  - Left to the full sidebar: namespace labels, the Unavailable group, row buttons and the filter. A namespace closed in the full sidebar stays closed in the rail.
+- **Not verified:** the rail, `Mod+B`, the footer buttons and the easing were not checked in a running window by this log. The user looked at screenshots of the sidebar but did not say what they checked. No board in `docs/ui-boards/` shows the rail, so that is a gap.

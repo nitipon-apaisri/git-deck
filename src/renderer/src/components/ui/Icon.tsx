@@ -149,6 +149,12 @@ const SHAPES = {
       <path d="M12 11v5M12 8v.01" />
     </>
   ),
+  sidebar: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M9 5v14" />
+    </>
+  ),
   columns: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="2" />
