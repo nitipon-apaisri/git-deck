@@ -122,7 +122,7 @@ const DEFAULT_GRAPH = 240
  * commit all live here, so two panes show two independent graphs.
  */
 /** How long the skeleton covers the graph each time it is shown, loaded or not. */
-const SKELETON_MS = 1500
+const SKELETON_MS = 500
 const SKELETON_ROWS = 16
 
 const EMPTY =
