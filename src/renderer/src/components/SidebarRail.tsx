@@ -27,8 +27,8 @@ interface SidebarRailProps {
   onRefresh: (accountId: string) => void
   onMenu: (repo: Repo, x: number, y: number) => void
   onSearch: () => void
-  onConnect: () => void
-  onOpenLocal: () => void
+  /** Opens the "Add" menu above the button. */
+  onAdd: (button: HTMLElement) => void
   onExpand: () => void
 }
 
@@ -45,8 +45,7 @@ export function SidebarRail({
   onRefresh,
   onMenu,
   onSearch,
-  onConnect,
-  onOpenLocal,
+  onAdd,
   onExpand
 }: SidebarRailProps) {
   // Namespace labels have no icon, and unavailable keys need their text: full sidebar only.
@@ -142,14 +141,13 @@ export function SidebarRail({
           })}
         </div>
       </nav>
-      {ready && projects.scope ? (
-        <IconButton label="Add repositories" icon="plus" onClick={projects.onEditScope} />
-      ) : null}
-      {ready && !projects.scope ? (
-        <>
-          <IconButton label="Connect account" icon="plus" onClick={onConnect} />
-          <IconButton label="Open a local repository" icon="folder" onClick={onOpenLocal} />
-        </>
+      {ready ? (
+        <IconButton
+          label={projects.scope ? 'Add repositories' : 'Add'}
+          icon="plus"
+          aria-haspopup={projects.scope ? undefined : 'menu'}
+          onClick={(e) => (projects.scope ? projects.onEditScope() : onAdd(e.currentTarget))}
+        />
       ) : null}
       <IconButton label="Expand sidebar (Ctrl/Cmd+B)" icon="sidebar" onClick={onExpand} />
     </div>

@@ -29,6 +29,7 @@ import {
   Icon,
   IconButton,
   Island,
+  Menu,
   Skeleton,
   Spinner,
   TreeRow
@@ -112,6 +113,8 @@ export function Sidebar({
 }: SidebarProps) {
   const [query, setQuery] = useState('')
   const [menu, setMenu] = useState<{ repo: Repo; x: number; y: number } | null>(null)
+  /** Where the footer's "Add" menu opens. */
+  const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed)
   const now = useNow()
   // The rail has no filter field, so it ignores the typed text and keeps it for later.
@@ -176,6 +179,35 @@ export function Sidebar({
 
   const isEmpty = accounts.length === 0 && !hasLocal && !scope
 
+  function openAddMenu(button: HTMLElement): void {
+    const rect = button.getBoundingClientRect()
+    // The menu has no room below the footer, so it flips above this point.
+    setAddAt({ x: rect.left, y: rect.top - 4 })
+  }
+  const addMenu = addAt ? (
+    <Menu
+      label="Add"
+      at={addAt}
+      entries={[
+        {
+          kind: 'item',
+          id: 'connect',
+          label: 'Connect account',
+          leading: <Icon name="plug" size="sm" />,
+          onSelect: onConnect
+        },
+        {
+          kind: 'item',
+          id: 'open',
+          label: 'Open a local repository',
+          leading: <Icon name="folder" size="sm" />,
+          onSelect: onOpenLocal
+        }
+      ]}
+      onClose={() => setAddAt(null)}
+    />
+  ) : null
+
   const projectMenu = menu ? (
     <RepoProjectMenu
       repo={menu.repo}
@@ -207,11 +239,11 @@ export function Sidebar({
           onRefresh={onRefresh}
           onMenu={(repo, x, y) => setMenu({ repo, x, y })}
           onSearch={onSearch}
-          onConnect={onConnect}
-          onOpenLocal={onOpenLocal}
+          onAdd={openAddMenu}
           onExpand={onToggleRail}
         />
         {projectMenu}
+        {addMenu}
       </Island>
     )
   }
@@ -329,39 +361,41 @@ export function Sidebar({
       {isEmpty ? (
         <div className="mt-auto flex border-t border-border px-1 py-2">{collapseButton}</div>
       ) : (
-        <div className="flex items-center gap-2 border-t border-border py-2 pr-2.5 pl-1">
+        <div className="flex items-center gap-1 border-t border-border px-1 py-2">
           {collapseButton}
           {scope ? (
-            <Button variant="ghost" icon="plus" onClick={proj.onEditScope}>
+            <Button icon="plus" className="h-8 min-w-0 flex-1" onClick={proj.onEditScope}>
               Add repositories
             </Button>
           ) : (
-            <>
-              <Button variant="ghost" icon="plus" onClick={onConnect}>
-                Connect account
-              </Button>
-              <Button
-                variant="ghost"
-                icon="folder"
-                aria-label="Open a local repository"
-                onClick={onOpenLocal}
-              >
-                Open
-              </Button>
-            </>
+            <Button
+              icon="plus"
+              className="h-8 min-w-0 flex-1"
+              aria-haspopup="menu"
+              onClick={(e) => openAddMenu(e.currentTarget)}
+            >
+              Add
+              <Icon name="chevron-down" size="sm" />
+            </Button>
           )}
-          <span
-            className="min-w-0 flex-1 truncate text-right text-[12px] text-muted-foreground"
-            title={lastFetched !== null ? `Updated ${timeAgo(lastFetched, now)}` : undefined}
-          >
-            {anyLoading ? 'Updating…' : lastFetched !== null ? timeAgo(lastFetched, now) : ''}
-          </span>
           {accounts.length > 0 ? (
-            <IconButton label="Refresh all" icon="refresh" onClick={onRefreshAll} />
+            <IconButton
+              label={
+                anyLoading
+                  ? 'Updating…'
+                  : lastFetched !== null
+                    ? `Refresh all (updated ${timeAgo(lastFetched, now)})`
+                    : 'Refresh all'
+              }
+              icon="refresh"
+              activity={anyLoading ? 'busy' : undefined}
+              onClick={onRefreshAll}
+            />
           ) : null}
         </div>
       )}
       {projectMenu}
+      {addMenu}
     </Island>
   )
 }
