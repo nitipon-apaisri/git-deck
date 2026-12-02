@@ -8,6 +8,24 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: README sync for the 0.4.0 entry (chore/readme-0.4.0)
+
+- **Question:** the README must match the code and the `## 0.4.0` entry in CHANGELOG.md. Which gaps are there? The one-click sync button is not in Features. The x64 cross-build line is missing from Known limits. Does anything else in the entry lack a README line? Does `pnpm format:check` pass?
+- **Options considered:** a Features table row for sync (not chosen: the table would need re-padding, and the Prettier column style could not be checked); a More detail bullet (chosen); Known limits lines for the 0.4.0 Known limits (chosen).
+- **Decision and why:**
+  - Sync button: a new **Sync button** bullet in More detail, after Local clones. Read from `syncState` in `lib/branchView.ts` (behind wins, then ahead or Publish, else Fetch) and from `LocalActions.tsx` (the `⋯` menu entries, the compact label). The bullet does not say the button is disabled on a detached HEAD or with no remote. The code gives a plain Fetch in those cases, which stays enabled.
+  - Known limits: three lines from the 0.4.0 entry that the README did not have. The notarisation line and the manual update check line are already in Install, and are repeated so Known limits matches the entry. The x64 line says the cross-build runs on the `macos-15` job in `.github/workflows/release.yml`.
+  - Features table, Install and Progress: unchanged. Progress stays at 46 of 46. PLAN.md has 0 unticked boxes and 222 ticked, and 0.4.0 is not a phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-02, 117 sessions, 104 subagent runs, 712M total). Its output replaced the intro sentence and table. The table keeps the README's column widths, so only the figures changed. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - CHANGELOG.md and package.json: not edited, as the task asked.
+- **Found, not changed:** `package.json` on `develop` reads `"version": "0.3.0"`, and the top entry of CHANGELOG.md is `## 0.4.0`. The `v0.4.0-rc.1` tag has `"version": "0.4.0-rc.1"`. `tests/changelog.test.ts` is said to fail when the top entry is not the package version (`docs/RELEASING.md`). This must be checked before a release. It is not a README fix, and package.json is out of scope for this sync.
+- **Not done:** `pnpm format:check` was not run. This sync allows only read-only git and `pnpm usage` in Bash, and the task asked for the format check, so the two requests conflict. The caller must run `pnpm format:check` (and `pnpm exec prettier --write README.md` if it fails). No commit, merge or push was made.
+- **Not verified:**
+  - The sync button in a running window. Whether it was checked is not in the repo. Its line is not in the 0.4.0 unchecked list, because the entry does not say it was unchecked.
+  - Whether `macos-15` is an arm64 runner. The arm64 wording comes from CHANGELOG.md, and the workflow file only gives the label.
+  - Whether Force push (with lease) asks for confirmation in the app. The bullet does not say it does.
+  - The Prettier column style of the token table. The widths are the same as before, and only the digits changed.
+
 ## 2026-12-02: README sync for menu trigger toggle (fix/menu-toggle-close)
 
 - **Question:** commit 5f8bfd9 makes a menu close when its trigger button is clicked again (`Menu.tsx`, with `aria-haspopup` on new trigger buttons, and `DiffView.tsx` and `TagsDialog.tsx` updated). Does README change? The task also asked for Prettier, which this sync cannot run.
