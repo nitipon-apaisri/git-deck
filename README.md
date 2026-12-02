@@ -32,7 +32,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Home.** Shown when no repository is selected, and at startup when no tabs are restored. The **Profile** button in the toolbar (a person icon, right after Preferences) opens it without closing tabs. One account at a time, picked in the switcher. The page has a header (avatar, name, handle, bio). The last profile saved on this machine shows first, with a small spinner after the name while the fresh one loads. A failed refresh keeps the saved profile and a banner offers Retry. Removing an account clears its saved profile. A Contributions card holds the heatmap, with active days, busiest day and current streak beside it, and a note on where the numbers come from. Then two columns: Recent or Pinned repositories and Recent activity on the left, and About (counts, followers, following) and Organizations on the right (320px). Organizations shows 10, then **Show all**. Each repository tile has a repo icon and its last update time. Each activity row has an action icon, the repository and, when there is one, a muted second line with the title: a pull request, merge request or issue title, or the newest pushed commit message. Heatmap cells are 11 to 18 px and grow to fill a wide card. One column when the pane is narrow. The GitHub heatmap is the contribution calendar (GraphQL). On GitLab, the heatmap is counted from the account's events, with month labels and a hover tooltip on each day. GitLab activity names a repository from the recent project list, and looks up the other projects of the latest 10 events by id.
 - **Repository overview.** A dashboard: header with visibility, default branch and topics; a 12-month commit heatmap with commits, active days, busiest day and current streak; the rendered README; an About panel with licence, dates, size and latest tags; languages; and the top 5 contributors. Counts come from the linked clone when there is one, else from the host. Saved data shows first and refreshes in the background. If a refresh fails, the saved data stays and a banner offers Retry.
 - **Local clones.** Fetch, open the folder, and read local branch, ahead/behind and working tree state. A local repository has an Overview too: its README, the 12-month commit heatmap and the latest tags, all read from the clone. It has no languages or contributors, and licence, created and size show "—".
-- **Commit graph.** Each row is tinted in its lane's colour behind the graph column. Ref pills take their lane's colour and connect to the commit's node. The node shows the author's avatar: the host's photo when the host sends one for that email (the connected account's photo for the repository's `user.email`), else a pattern made from the email, the same each time. Authors are matched by exact email only. The author column is gone, the graph column is wider by default, and lanes are wider with rounded edges.
+- **Commit graph.** Each row is tinted in its lane's colour behind the graph column. Ref pills take their lane's colour and connect to the commit's node. The node shows the author's avatar: the host's photo when the host sends one for that email (the connected account's photo for the repository's `user.email`), else a pattern made from the email, the same each time. Authors are matched by exact email only. The author column is gone, the graph column is wider by default, and lanes are wider with rounded edges. Each time the graph is shown (a repository opened or switched to, or the Graph tab returned to), skeleton rows cover it for 0.5 s, and longer if the first rows are still loading.
 - **History operations.** Tags (create, annotate, push, delete here or on the remote), cherry-pick (a merge commit is picked against its first parent), revert, reset (soft, mixed or hard, with a confirm for hard), remotes (add, rename, remove), rebase onto a branch or commit, and interactive rebase from a graph row (reorder, reword, squash, fixup, drop). Revert and rebase reuse the conflict banner, and a rebase can skip the commit it stopped on. URLs never carry a token.
 - **Merge.** From a branch's menu: fast-forward, a merge commit (`--no-ff`), or squash. A squash makes one commit with no message dialog. A squash that conflicts is undone and reported, not resolved in the app.
 - **Conflicts.** A file with conflict regions opens in a full-window view. A is ours and B is theirs, each the whole file with syntax colours, and the two panes scroll together. A checkbox per conflict takes a side (A only, B only, or both, A then B). A checkbox in each pane's header takes that side for every conflict. The Output pane below shows the file as it will be saved, each line marked with its origin: A, B, C (common ancestor), E (edited) or `!` (unresolved). The bar has previous and next conflict (Alt+Up and Alt+Down), Use the ancestor, Edit and Undo; Undo all is in the footer. A whole-file conflict, such as a file deleted on one side, keeps the small dialog.
@@ -193,7 +193,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - The notification bell (the heading row, Clear all with its Undo notice, the row icons and unread dots) was not checked in a running window. Undo is kept in memory, so it is lost when GitDeck quits.
 - On GitLab, a repository name in Recent activity stays blank when its project lookup fails.
 - The Light, Dark and Warm themes and the per-theme accent defaults were not checked in a running window.
-- The entrance motion (project overview and Home, Pull requests tab, sidebar chevron) were not checked in a running window, and neither were three parts of the no-blink fix (no animation on a repository, an open graph panel staying still, the 0.5 s spinner delay). The Graph tab return and the rows kept on a reload were. There are no exit animations, and virtualised rows (the graph and sidebar lists) do not animate.
+- The entrance motion (project overview and Home, Pull requests tab, sidebar chevron) were not checked in a running window, and neither were two parts of the no-blink fix (no animation on a repository, an open graph panel staying still). The rows kept on a reload were. The skeleton on each show of the graph, which replaced the spinner, was not checked in a running window: the user saw a screenshot of an earlier skeleton only. There are no exit animations, and virtualised rows (the graph and sidebar lists) do not animate.
 - The diff dialog's layout and its Split view were checked by the user in a running window, from a screenshot, and reviewed against the design system from the code only.
 - Line staging checkboxes appear in the Unified view only. Split view stages whole hunks.
 - The branch picker (checkout on click, Recent, the hover `⋯`) was not checked in a running window. There is no stash-and-switch prompt for a dirty tree (see `docs/DECISIONS.md`).
@@ -225,15 +225,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-02 (109 sessions and 94 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-02 (109 sessions and 95 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    4.07M |
-| Fresh input |    13.7K |
-| Cache write |   17.86M |
-| Cache read  |     666M |
-| **Total**   | **688M** |
+| Output      |    4.09M |
+| Fresh input |    13.8K |
+| Cache write |   17.95M |
+| Cache read  |     669M |
+| **Total**   | **691M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
