@@ -117,6 +117,10 @@ export interface GraphMenuOps {
 /** Graph column width before the user drags it: wide enough to show the lane tints. */
 const DEFAULT_GRAPH = 240
 
+// Scroll room after the last row, so it can be lifted above the floating dock.
+// shortcut: fixed at one row; measure the dock if a narrow pane's wrapped actions still cover it.
+const END_SPACE = ROW_HEIGHT
+
 /**
  * The commit graph of one repository. Its layout, pages, scroll position and selected
  * commit all live here, so two panes show two independent graphs.
@@ -309,7 +313,11 @@ export function GitGraph({
   useEffect(() => {
     const el = viewport.current
     if (handled === 0 || !el || selectedIndex < 0) return
-    el.scrollTop = savedTop.current = scrollToRow(selectedIndex, el.scrollTop, el.clientHeight)
+    el.scrollTop = savedTop.current = scrollToRow(
+      selectedIndex,
+      el.scrollTop,
+      el.clientHeight - END_SPACE
+    )
     // Only when a request lands, not on every later selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handled])
@@ -449,7 +457,7 @@ export function GitGraph({
     event.preventDefault()
     setSelectedHash(rows[next].commit.hash)
     const el = viewport.current
-    if (el) el.scrollTop = scrollToRow(next, el.scrollTop, el.clientHeight)
+    if (el) el.scrollTop = scrollToRow(next, el.scrollTop, el.clientHeight - END_SPACE)
   }
 
   if (path === null) {
@@ -532,7 +540,7 @@ export function GitGraph({
             onScroll={onScroll}
             onKeyDown={onKeyDown}
           >
-            <div className="relative" style={{ height: rows.length * ROW_HEIGHT }}>
+            <div className="relative" style={{ height: rows.length * ROW_HEIGHT + END_SPACE }}>
               {drawn.map((row, i) => (
                 <GraphRowView
                   key={row.commit.hash}
