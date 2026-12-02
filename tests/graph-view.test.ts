@@ -332,6 +332,31 @@ test('paging: a reset starts loading a folder, with no folder it does not', () =
   assert.equal(run([{ type: 'reset', gen: 1, path: null }]).loading, false)
 })
 
+test('paging: a reload keeps the rows until the new page replaces them', () => {
+  const old = run([
+    { type: 'reset', gen: 1, path: '/a' },
+    { type: 'page', gen: 1, rows: rows(3), requested: 3 }
+  ])
+  const reloading = run([{ type: 'reset', gen: 2, path: '/a' }], old)
+  assert.equal(reloading.rows, old.rows)
+  // A failed reload keeps them too, and the retry still replaces instead of appending.
+  const next = run(
+    [
+      { type: 'failed', gen: 2, error: 'x' },
+      { type: 'loading', gen: 2 },
+      { type: 'page', gen: 2, rows: rows(2, 5), requested: 3 }
+    ],
+    reloading
+  )
+  assert.deepEqual(
+    next.rows.map((r) => r.commit.hash),
+    ['h5', 'h6']
+  )
+  const empty = run([{ type: 'page', gen: 2, rows: [], requested: 3 }], reloading)
+  assert.deepEqual(empty.rows, [])
+  assert.deepEqual(run([{ type: 'reset', gen: 2, path: '/b' }], old).rows, [])
+})
+
 test('paging: full pages append and keep going, a short page finishes', () => {
   const s = run([
     { type: 'reset', gen: 1, path: '/a' },
@@ -377,7 +402,7 @@ test('paging: a page from an older generation is dropped', () => {
   assert.equal(s.loading, true)
 })
 
-test('paging: a reload of the same folder clears the old rows and the old error', () => {
+test('paging: a reload of the same folder keeps the rows and clears the old error', () => {
   const failed = run([
     { type: 'reset', gen: 1, path: '/a' },
     { type: 'page', gen: 1, rows: rows(3), requested: 3 },
@@ -385,7 +410,7 @@ test('paging: a reload of the same folder clears the old rows and the old error'
   ])
   assert.equal(failed.error, 'boom')
   const again = run([{ type: 'reset', gen: 2, path: '/a' }], failed)
-  assert.equal(again.rows.length, 0)
+  assert.equal(again.rows.length, 3)
   assert.equal(again.error, null)
   assert.equal(again.done, false)
 })

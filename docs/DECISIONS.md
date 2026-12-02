@@ -1123,3 +1123,10 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Token use:** `pnpm usage` ran and printed the block. The intro sentence and the table were replaced with its output. The table is padded to the Prettier column style the README already uses (same numbers, only the spacing differs), so `pnpm format:check` can pass. `docs/token-usage.json` was updated by the script (this machine's entry only).
 - **Not done:** the commit and merge are left to the caller. `pnpm format:check` and `pnpm format` were not run, because this sync allows only read-only git and `pnpm usage`. The caller's trailer names Sonnet 5.5, while this run's environment names Haiku 5.5, so the trailer is left to the caller.
 - **Not verified:** the pill, its popovers and the centring on the graph column were read from the diff and `RepoPane.tsx`, `TabSwitcher.tsx` and `LocalActions.tsx` only, not in a running window.
+
+## 2026-12-02, README sync: no-blink fix
+
+- **Question:** the branch removes the entrance animation from the repository pane and the Graph tab, keeps the open graph panel still on return, keeps old rows on screen during a reload, and waits 0.5 s before the first-load spinner. Does the README need a change?
+- **Decision:** the Motion bullet named the repository as an entrance view, which is no longer true, so it now says a repository and the Graph tab do not animate. The Known limits motion line names which parts of the no-blink fix were not checked in a running window. The reload and spinner changes are not named in the README, so no Features line was added. Progress is unchanged: no PLAN.md box is open. The Built with Claude Code block was replaced with the `pnpm usage` output. The table is padded to the Prettier column style, as in earlier syncs, so the numbers are the same and only the spacing differs.
+- **Verified:** in a built app on a throwaway repo, returning to the Graph tab kept the same rows with no fade or spinner, and an outside commit swapped in with no blank frame.
+- **Not verified:** the repo pane without its animation, the open graph panel staying still, and the 0.5 s spinner delay.
