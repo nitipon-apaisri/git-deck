@@ -8,6 +8,12 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: Tabs in the dock and tab motion (feat/dock-tabs)
+
+- **Question:** can the Graph tab's popover go, and how should switching tabs move?
+- **Decision (agreed with the user):** every tab is an icon in the dock; only a narrow pane (under 760px) keeps the popover on the Graph. The dock width animates, the git actions fade, and one highlight glides to the open tab. The incoming page slides in from its side of the dock order; the old page goes at once. The Graph slides without fading, so it cannot blink again, and its 0.5 s skeleton slides with it. Nothing slides on a repository switch or app start.
+- **Limits:** the highlight assumes 44px tab buttons with a 4px gap. A narrow pane's actions do not animate, because they wrap.
+
 ## 2026-12-02: Graph skeleton on every show (feat/graph-skeleton)
 
 - **Question:** the graph's loading spinner ("Reading the history…") showed only after a 0.5 s delay, and only on the first load. Should the graph show a skeleton each time it is shown, or keep the spinner with its delay, as the recommendation had it?

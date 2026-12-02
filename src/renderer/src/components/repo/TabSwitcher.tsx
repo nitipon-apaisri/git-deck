@@ -16,11 +16,11 @@ interface TabSwitcherProps {
   idPrefix: string
   /** Entries after the other tabs, such as a reload item. */
   extra?: MenuEntry[]
-  /** Show every tab as its own icon instead of the current one with a popover. */
+  /** Show every tab as its own icon; off in a narrow pane on the graph. */
   inline?: boolean
 }
 
-/** The current tab as one icon button; clicking it lists the other tabs in a popover. */
+/** Every tab as an icon, or the current one as a button that lists the others in a popover. */
 export function TabSwitcher({
   tabs,
   value,
@@ -49,25 +49,31 @@ export function TabSwitcher({
   if (inline) {
     return (
       <>
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            id={tabId(idPrefix, t.id)}
-            title={t.label}
-            aria-label={t.label}
-            aria-current={t.id === current.id ? 'page' : undefined}
-            className={cn(
-              'flex h-8 cursor-pointer items-center justify-center rounded-lg border-0 px-3.5 transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent',
-              t.id === current.id
-                ? 'bg-accent text-foreground'
-                : 'bg-transparent text-muted-foreground'
-            )}
-            onClick={() => t.id !== current.id && onChange(t.id)}
-          >
-            <Icon name={t.icon} />
-          </button>
-        ))}
+        <div className="relative flex flex-none gap-1">
+          {/* One highlight that glides: 44px per button (w-11) plus the 4px gap. */}
+          <span
+            aria-hidden="true"
+            className="absolute top-0 left-0 h-8 w-11 rounded-lg bg-accent transition-transform duration-(--motion-base) ease-(--ease-out) motion-reduce:transition-none"
+            style={{ transform: `translateX(${tabs.indexOf(current) * 48}px)` }}
+          />
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              id={tabId(idPrefix, t.id)}
+              title={t.label}
+              aria-label={t.label}
+              aria-current={t.id === current.id ? 'page' : undefined}
+              className={cn(
+                'relative flex h-8 w-11 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out)',
+                t.id === current.id ? 'text-foreground' : 'text-muted-foreground hover:bg-accent'
+              )}
+              onClick={() => t.id !== current.id && onChange(t.id)}
+            >
+              <Icon name={t.icon} />
+            </button>
+          ))}
+        </div>
         {reload ? (
           <button
             type="button"

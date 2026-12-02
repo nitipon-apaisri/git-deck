@@ -63,6 +63,19 @@
   --animate-pane-in: pane-in 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   --animate-pane-in-left: pane-in-left 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   --animate-banner-in: banner-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  /* Transform only: the graph slides without fading, so it cannot blink. */
+  --animate-slide-in-right: slide-in-right 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-slide-in-left: slide-in-left 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(12px);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-12px);
+    }
+  }
   @keyframes rise {
     from {
       opacity: 0;
