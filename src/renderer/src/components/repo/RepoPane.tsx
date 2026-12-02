@@ -263,7 +263,6 @@ export function RepoPane({
           local={isLocal}
           compact={narrow}
           hideDescription={tab === 'overview' && !showFile}
-          onClose={split ? onClose : undefined}
         />
         {operation ? (
           <OperationBanner
@@ -409,6 +408,17 @@ export function RepoPane({
                 className="h-8 w-8 rounded-lg"
                 onClick={() => void openWeb()}
               />
+            ) : null}
+            {split && onClose ? (
+              <>
+                <span className="h-5 w-px flex-none bg-border" aria-hidden="true" />
+                <IconButton
+                  label="Close pane"
+                  icon="x"
+                  className="h-8 w-8 rounded-lg"
+                  onClick={onClose}
+                />
+              </>
             ) : null}
           </div>
         </div>

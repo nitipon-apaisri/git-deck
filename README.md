@@ -47,7 +47,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **AI commit messages.** Off by default. A sparkles button fills the message field from the staged diff using the Claude Code, Codex or OpenCode CLI, or OpenAI, Gemini or any OpenAI-compatible server with a key kept in the OS keychain. It never commits.
 - **Terminal.** A shell per pane, opened with the Terminal button or Ctrl+\`, in the repository's folder. The Terminal, Open folder and Open on host buttons sit at the end of the floating dock on every repository tab, after a divider. Terminal and Open folder need a linked folder. Open on host shows for any repository that is not local, linked or not.
 - **Command palette.** `Mod+Shift+P` jumps to repositories, branches and tags and runs actions such as fetch, pull and theme switch.
-- **Split View.** Each pane keeps its own tab, graph and scroll position, with a draggable divider.
+- **Split View.** Each pane keeps its own tab, graph and scroll position, with a draggable divider. A repository pane's **Close pane** button sits at the right end of its floating dock, after a divider.
 - **Scopes.** Switching between All repositories and a project saves what was on screen for the scope you leave: both panes' repositories and tabs, Split View with its orientation and divider, and whether the overview or Home was showing. Coming back restores it. A scope opened for the first time starts with nothing open. A repository that is no longer in the scope leaves its pane empty. The saved views stay on this machine, for the 50 most recent scopes.
 - **Sidebar.** The collapse button beside the filter, or `Mod+B` (not in the terminal), folds the sidebar to a 56 px rail. The rail shows each host as its logo and each repository as an initial tile, with no labels, filter or Unavailable group. Its top button expands the sidebar, and its bottom **+** opens the same Add menu as the footer. Clicking a host logo opens or closes its group. A host that failed to load keeps its retry button. The footer holds **Add** at the left and **Refresh all** at the right, and its tooltip shows when the lists were last updated. A selected tile is filled, with no outline. The width eases when it collapses or expands.
 - **Appearance.** Four themes: System, Light, Dark and Warm (sand tones). System follows the OS and picks Light or Dark. Five accent colours, and each theme keeps its own (blue by default in Light and Dark, orange in Warm). A choice of font. Accounts are connected in Settings too. The app icon picker has six built-in icons, with Sun as the default. The choice sets the Dock and window icon and is kept between launches.
@@ -202,6 +202,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - Line staging checkboxes appear in the Unified view only. Split view stages whole hunks.
 - The branch picker (checkout on click, Recent, the hover `⋯`) was not checked in a running window. There is no stash-and-switch prompt for a dirty tree (see `docs/DECISIONS.md`).
 - Split View has two panes at most.
+- The Close pane button in the Split View dock, and the header row that now shows only for an archived or fork repository or a description, were not checked in a running window.
 - Restoring a scope's saved view (repositories, tabs, Split View and overview) was not checked in a running window.
 - A squash merge that conflicts is undone and reported. Merge normally to resolve it; the in-app conflict editor does not cover squashes.
 - Cherry-picking a merge commit uses its first parent (`git cherry-pick -m 1`). There is no parent choice, and reverting a merge is still refused.
@@ -229,15 +230,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-02 (114 sessions and 99 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-02 (114 sessions and 100 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    4.21M |
+| Output      |    4.23M |
 | Fresh input |    14.1K |
-| Cache write |   18.74M |
-| Cache read  |     682M |
-| **Total**   | **705M** |
+| Cache write |   18.86M |
+| Cache read  |     683M |
+| **Total**   | **707M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 

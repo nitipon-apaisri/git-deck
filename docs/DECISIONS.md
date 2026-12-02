@@ -8,6 +8,20 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: README sync for the Close pane in the dock (feat/pane-close-dock)
+
+- **Question:** commit c2e4e7b moves Split View's "Close pane" button from the pane header into the floating dock, at its right end after a divider. The header row now shows only for archived, fork or description. Which README lines change? The task also says "run Prettier", which conflicts with the sync rule that Bash runs only read-only git and `pnpm usage`.
+- **Options considered:** a More detail Split View bullet change (chosen); a Known limits line for the unchecked placement (chosen); no change to Features, Install or Progress; a line about empty panes keeping their × top-right (not added, see below).
+- **Decision and why:**
+  - More detail, Split View bullet: one sentence says the Close pane button sits at the right end of the repository pane's dock, after a divider. It is only in Split View (`split && onClose` in `RepoPane.tsx`).
+  - Known limits: one line says the dock's Close pane button and the header row's new rule were not checked in a running window. The task said the change was not checked, so this line stops the README from claiming it was.
+  - Features table and Install: unchanged. The Organise row still holds.
+  - Progress: stays at 46 of 46. This branch is not a PLAN.md phase, and `PLAN.md` was not re-read in this run.
+  - Token-use block: `pnpm usage` ran. Its output replaced the intro sentence and table, with the table padded by hand to the README's Prettier column style. Figures: 707M total, 114 sessions and 100 subagent runs. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - Prettier: not run. The sync rule allows only read-only git and `pnpm usage` in Bash, so the padding above was done by hand. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not done:** no commit, merge or push. The empty-pane × (top-right) is in the task, but the diff does not show it and it was not read from the empty-pane code, so the README does not say it.
+- **Not verified:** the dock placement, the divider, the header row's new rule and the Close pane button in a running window. The README text comes from the commit diff and a read of `RepoPane.tsx` lines 380 to 440. No test, typecheck or lint was run.
+
 ## 2026-12-02: README sync for the collapsible sidebar (feat/sidebar-rail)
 
 - **Question:** the branch adds a 56px sidebar rail, `Mod+B`, a footer with Add and Refresh all, and eased width and group motion. Which README parts change?

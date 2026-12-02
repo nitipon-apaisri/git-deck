@@ -1,5 +1,5 @@
 import type { Account, Repo } from '@shared/types'
-import { Badge, IconButton } from '../ui'
+import { Badge } from '../ui'
 
 interface RepoHeaderProps {
   repo: Repo
@@ -10,8 +10,6 @@ interface RepoHeaderProps {
   compact?: boolean
   /** The Overview tab shows the description in its own header. */
   hideDescription?: boolean
-  /** Shows a close button when set (Split View only). */
-  onClose?: () => void
 }
 
 export function RepoHeader({
@@ -19,12 +17,11 @@ export function RepoHeader({
   // account,
   local = false,
   // compact,
-  hideDescription = false,
-  onClose
+  hideDescription = false
 }: RepoHeaderProps) {
   const description = !!repo.description && !local && !hideDescription
   // Nothing to show: no empty row, no stray gap above the actions.
-  if (!repo.archived && !repo.fork && !onClose && !description) return null
+  if (!repo.archived && !repo.fork && !description) return null
   return (
     <header className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-y-2">
@@ -33,11 +30,6 @@ export function RepoHeader({
             {repo.archived ? <Badge tone="warning">Archived</Badge> : null}
             {repo.fork ? <Badge>Fork</Badge> : null}
           </div>
-        </div>
-        <div className="flex flex-none items-center gap-1">
-          {onClose ? (
-            <IconButton label="Close pane" icon="x" className="size-9" onClick={onClose} />
-          ) : null}
         </div>
       </div>
       {repo.description && !local && !hideDescription ? (
