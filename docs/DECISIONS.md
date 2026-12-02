@@ -8,6 +8,15 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: README sync for menu trigger toggle (fix/menu-toggle-close)
+
+- **Question:** commit 5f8bfd9 makes a menu close when its trigger button is clicked again (`Menu.tsx`, with `aria-haspopup` on new trigger buttons, and `DiffView.tsx` and `TagsDialog.tsx` updated). Does README change? The task also asked for Prettier, which this sync cannot run.
+- **Options considered:** a Known limits line for the unchecked click behaviour; a More detail or Keyboard shortcuts change; no change.
+- **Decision and why:** no change to Features, More detail, Install, Known limits or Progress. The change is a small menu interaction fix, and the README does not describe how menu triggers toggle. CHANGELOG.md has no Unreleased entry for it, and its 0.3.0 entry already says menus were fixed. PLAN.md has no unticked box (all phase boxes read in this run), and this is a fix, not a phase, so Progress stays at 46 of 46.
+- **Decision (token use):** `pnpm usage` ran. Its block replaced the intro sentence and table under Built with Claude Code, unchanged (709M total, 116 sessions and 101 subagent runs). `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** Prettier was not run, and `pnpm format:check` was not run. This sync allows only read-only git and `pnpm usage` in Bash. The token table was pasted as printed, not padded to Prettier's column style, so `format:check` may flag README.md. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check`. No commit, merge or push was made.
+- **Not verified:** the click-to-close behaviour in a running window. `Menu.tsx` was not read in this run, and no test, typecheck or lint was run.
+
 ## 2026-12-02: README sync for the Close pane in the dock (feat/pane-close-dock)
 
 - **Question:** commit c2e4e7b moves Split View's "Close pane" button from the pane header into the floating dock, at its right end after a divider. The header row now shows only for archived, fork or description. Which README lines change? The task also says "run Prettier", which conflicts with the sync rule that Bash runs only read-only git and `pnpm usage`.
