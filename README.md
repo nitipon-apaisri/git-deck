@@ -45,7 +45,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Accounts.** Removing an account keeps its projects and folder links. Adding the same account again (same host and username) brings them back. The id is a hash of the host and username, so a new id on the host is a different account. **Edit account** in Settings, Integrations (the pencil button) changes a connected account's label, token and self-signed certificate setting, and keeps its place in the list. A blank label shows the host name. The type, base URL and username cannot be changed, because they make up the id. A new token must belong to the same username (case ignored). **Test connection** in the same panel checks the host with the typed token (or the saved token when the field is empty) and the self-signed setting, then shows "Connected as" and the username. It refuses another user's token and saves nothing. Save checks the host with the new token or setting first, and saves nothing if the check fails. **Create token** opens the host's token page and lists the scopes needed. Settings, Integrations lists only connected accounts. Host filter chips (All, GitHub, GitLab, each with a count) appear when both hosts are connected. An account on a host other than github.com or gitlab.com has a **Self-hosted** badge. **Add account** opens the add form in a dialog, and an empty list says no accounts are connected yet.
 - **Project form.** New and Edit project have General and Repositories tabs; Repositories shows how many are selected. Edit project adds Notifications. The Repositories tab has a chip per account, with its host logo, to filter the list, and a search that also matches the account name or host.
 - **AI commit messages.** Off by default. A sparkles button fills the message field from the staged diff using the Claude Code, Codex or OpenCode CLI, or OpenAI, Gemini or any OpenAI-compatible server with a key kept in the OS keychain. It never commits.
-- **Terminal.** A shell per pane, opened with the Terminal button or Ctrl+\`, in the repository's folder.
+- **Terminal.** A shell per pane, opened with the Terminal button or Ctrl+\`, in the repository's folder. The Terminal, Open folder and Open on host buttons sit at the end of the floating dock on every repository tab, after a divider. Terminal and Open folder need a linked folder. Open on host shows for any repository that is not local, linked or not.
 - **Command palette.** `Mod+Shift+P` jumps to repositories, branches and tags and runs actions such as fetch, pull and theme switch.
 - **Split View.** Each pane keeps its own tab, graph and scroll position, with a draggable divider.
 - **Scopes.** Switching between All repositories and a project saves what was on screen for the scope you leave: both panes' repositories and tabs, Split View with its orientation and divider, and whether the overview or Home was showing. Coming back restores it. A scope opened for the first time starts with nothing open. A repository that is no longer in the scope leaves its pane empty. The saved views stay on this machine, for the 50 most recent scopes.
@@ -226,15 +226,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-02 (112 sessions and 97 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-02 (113 sessions and 98 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    4.14M |
+| Output      |    4.16M |
 | Fresh input |    13.9K |
-| Cache write |   18.28M |
-| Cache read  |     673M |
-| **Total**   | **696M** |
+| Cache write |   18.45M |
+| Cache read  |     674M |
+| **Total**   | **697M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
