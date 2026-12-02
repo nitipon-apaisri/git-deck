@@ -8,6 +8,15 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: README sync for feat/pill-divider
+
+- **Question:** commit 5d735a8 adds a 1px vertical divider (`h-5 w-px`, `bg-border`) between the git actions and the external actions in the repo pill (`LocalActions.tsx`). Which README lines change?
+- **Options considered:** no change, since the divider is a visual detail; a More detail sentence under Repository overview or Local clones; a Known limits line for the unchecked window.
+- **Decision and why:** no change to Features, More detail, Install, Known limits or Progress. The README does not describe the layout of the repo pill, and the divider is a one-line visual change with no new behaviour. No Known limits line was added, because the diff does not say the divider was checked in a running window. PLAN.md has no unticked boxes (not re-counted in this run), and this is a tweak, not a phase, so Progress stays at 46 of 46.
+- **Decision (token use):** `pnpm usage` ran and printed the block. The intro sentence and table were replaced with its output, with the table padded to the README's Prettier column style. Figures are unchanged (682M total, 108 sessions and 93 subagent runs). `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit and no merge. The caller asked for `pnpm format:check` and a commit as `📝 (docs): sync README` with a `Co-Authored-By: Claude Sonnet 5.5` line. This agent's rules allow only read-only git and `pnpm usage` in Bash, so `pnpm format:check` was not run. The commit and its trailer are left to the caller.
+- **Not verified:** `pnpm format:check` (not run, see above). The divider was read from the one-line diff only, not in a running window.
+
 ## 2026-12-02: README sync for fix/graph-header-align
 
 - **Question:** the branch aligns graph rows with the header's horizontal insets, shows a spinner and the blocker reason as the Commit button label, and makes the Button spinner follow the text colour. Which README lines change?
