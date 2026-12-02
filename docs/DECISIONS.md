@@ -1180,3 +1180,12 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Verified:** nothing is recorded as checked in a running window for this branch. The user said "great!" after a result summary but did not say what they checked, so no Known limits line says the dock was checked.
 - **Not verified:** the dock, the highlight glide, the page slide direction and the Graph slide were read from the diff only (`TabSwitcher.tsx`, `RepoPane.tsx`, `tabMotion.ts`, `shadcn.css`). The 760px threshold was read from the earlier narrow-pane entry, not re-read in code. The 44px button and 4px gap assumption in the highlight is in `DECISIONS.md` above and was not checked in the browser.
 - **Not done:** `pnpm format` or `pnpm exec prettier --write` was not run, because this sync allows only read-only git and `pnpm usage`. The table was padded by hand to the Prettier column style, as in earlier syncs. The caller must run the format check. The commit and merge are left to the caller. The caller's trailer names Sonnet 5.5, while this run's environment names Haiku 5.5, so the trailer is left to the caller.
+
+## 2026-12-02: Collapsible sidebar (feat/sidebar-rail)
+
+- **Question:** how the sidebar collapses, since the icon rail that opened and closed it was removed on 2026-11-07.
+- **Options considered:** hide it completely, or collapse it to a strip of icons and logos.
+- **Decision and why (user's choice):** collapse to a rail (`--rail-width`, 40px): host logos, then repositories as initials tiles (repositories have no image of their own). A button at the bottom of the sidebar or `Mod+B` toggles it, instantly and only by hand. `Mod+B` is left to the shell in the terminal. The state is kept in `gitdeck.sidebar`, as before.
+- **Left to the full sidebar:** namespace labels, unavailable repositories, row buttons (more, split view, remove) and the worktree arrow. A namespace closed in the full sidebar stays closed in the rail. The rail ignores the typed filter.
+- No board in `docs/ui-boards/` shows the rail. Gap logged.
+- **Not checked:** the rail in a running window, in all themes.

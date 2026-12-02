@@ -434,6 +434,14 @@ test('Ctrl/Cmd+K focuses the search, on either modifier', () => {
   assert.equal(shortcutOf(key('KeyK', { ctrlKey: true, metaKey: true })), null)
 })
 
+test('Ctrl/Cmd+B toggles the sidebar, on either modifier', () => {
+  assert.equal(shortcutOf(key('KeyB', { ctrlKey: true })), 'sidebar')
+  assert.equal(shortcutOf(key('KeyB', { metaKey: true })), 'sidebar')
+  assert.equal(shortcutOf(key('KeyB')), null) // typing a b
+  assert.equal(shortcutOf(key('KeyB', { ctrlKey: true, shiftKey: true })), null)
+  assert.equal(shortcutOf(key('KeyB', { ctrlKey: true, altKey: true })), null)
+})
+
 test('other chords are not shortcuts', () => {
   assert.equal(shortcutOf(key('KeyS', { ctrlKey: true })), null) // save, not ours
   assert.equal(shortcutOf(key('KeyS', { altKey: true })), null)

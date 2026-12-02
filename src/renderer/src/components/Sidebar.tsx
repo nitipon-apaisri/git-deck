@@ -20,6 +20,7 @@ import { useNow } from '../state/useNow'
 import { cn } from '../lib/cn'
 import { BrandLogo } from './ui/BrandLogo'
 import { RepoFilter } from './RepoFilter'
+import { SidebarRail } from './SidebarRail'
 import { RepoProjectMenu } from './projects/RepoProjectMenu'
 import {
   Button,
@@ -56,6 +57,11 @@ export interface SidebarProjects {
 }
 
 interface SidebarProps {
+  /** Collapsed to the icon rail. */
+  rail: boolean
+  onToggleRail: () => void
+  /** Expands the sidebar and focuses the filter. */
+  onSearch: () => void
   /** The first load of accounts and links is still running. */
   loading: boolean
   /** That first load failed. */
@@ -80,6 +86,9 @@ interface SidebarProps {
 }
 
 export function Sidebar({
+  rail,
+  onToggleRail,
+  onSearch,
   loading,
   loadError,
   onRetryLoad,
@@ -101,7 +110,9 @@ export function Sidebar({
   const [menu, setMenu] = useState<{ repo: Repo; x: number; y: number } | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed)
   const now = useNow()
-  const searching = query.trim() !== ''
+  // The rail has no filter field, so it ignores the typed text and keeps it for later.
+  const filter = rail ? '' : query
+  const searching = filter.trim() !== ''
 
   const { scope, view } = proj
   const nodes = useMemo(() => {
@@ -111,17 +122,17 @@ export function Sidebar({
     // Local repositories lead the list, in a project too when it holds some.
     const withLocal =
       (repos[LOCAL_ACCOUNT_ID]?.length ?? 0) > 0 ? [LOCAL_GROUP, ...accounts] : accounts
-    const tree = buildTree(withLocal, repos, query)
+    const tree = buildTree(withLocal, repos, filter)
     // In a project, a host with none of its repositories would be an empty heading.
     return view ? tree.filter((node) => node.total > 0) : tree
-  }, [accounts, byAccount, query, view])
+  }, [accounts, byAccount, filter, view])
   // Keys the lists cannot show. A search only keeps the ones whose id matches.
   const unavailable = useMemo(
     () =>
       (view?.unavailable ?? []).filter(
-        (key) => !searching || key.toLowerCase().includes(query.trim().toLowerCase())
+        (key) => !searching || key.toLowerCase().includes(filter.trim().toLowerCase())
       ),
-    [view, searching, query]
+    [view, searching, filter]
   )
   const rows = useMemo(
     () => flattenRows(nodes, collapsed, searching, unavailable),
@@ -140,9 +151,9 @@ export function Sidebar({
     if (selectedKey === null) return
     const index = rows.findIndex((r) => r.kind === 'repo' && r.key === selectedKey)
     if (index >= 0) virtual.scrollToIndex(index, { align: 'auto' })
-    // Only a selection change scrolls: not every row change (a search or a collapse).
+    // Only a selection change or expanding scrolls: not every row change (a search or a collapse).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedKey])
+  }, [selectedKey, rail])
 
   function toggle(key: string): void {
     setCollapsed(toggleCollapsed(key))
@@ -160,6 +171,46 @@ export function Sidebar({
   )
 
   const isEmpty = accounts.length === 0 && !hasLocal && !scope
+
+  const projectMenu = menu ? (
+    <RepoProjectMenu
+      repo={menu.repo}
+      at={{ x: menu.x, y: menu.y }}
+      projects={proj.projects}
+      scope={scope}
+      onToggle={(projectId, member) => proj.onToggleMember(projectId, menu.repo.key, member)}
+      onNewProject={() => proj.onNewProject([menu.repo.key])}
+      onClose={() => setMenu(null)}
+    />
+  ) : null
+
+  if (rail) {
+    return (
+      <Island as="aside" aria-label="Repositories" className="w-(--rail-width) flex-none">
+        <SidebarRail
+          ready={!loading && !loadError && !isEmpty}
+          rows={rows}
+          byAccount={byAccount}
+          selectedKey={selectedKey}
+          paneMarks={paneMarks}
+          projects={proj}
+          onSelect={onSelect}
+          onToggle={toggle}
+          onRefresh={onRefresh}
+          onMenu={(repo, x, y) => setMenu({ repo, x, y })}
+          onSearch={onSearch}
+          onConnect={onConnect}
+          onOpenLocal={onOpenLocal}
+          onExpand={onToggleRail}
+        />
+        {projectMenu}
+      </Island>
+    )
+  }
+
+  const collapseButton = (
+    <IconButton label="Collapse sidebar (Ctrl/Cmd+B)" icon="sidebar" onClick={onToggleRail} />
+  )
 
   return (
     <Island as="aside" aria-label="Repositories" className="w-(--sidebar-width) flex-none">
@@ -259,8 +310,11 @@ export function Sidebar({
           </nav>
         </>
       )}
-      {isEmpty ? null : (
-        <div className="flex items-center gap-2 border-t border-border px-2.5 py-2">
+      {isEmpty ? (
+        <div className="mt-auto flex border-t border-border px-1 py-2">{collapseButton}</div>
+      ) : (
+        <div className="flex items-center gap-2 border-t border-border py-2 pr-2.5 pl-1">
+          {collapseButton}
           {scope ? (
             <Button variant="ghost" icon="plus" onClick={proj.onEditScope}>
               Add repositories
@@ -291,17 +345,7 @@ export function Sidebar({
           ) : null}
         </div>
       )}
-      {menu ? (
-        <RepoProjectMenu
-          repo={menu.repo}
-          at={{ x: menu.x, y: menu.y }}
-          projects={proj.projects}
-          scope={scope}
-          onToggle={(projectId, member) => proj.onToggleMember(projectId, menu.repo.key, member)}
-          onNewProject={() => proj.onNewProject([menu.repo.key])}
-          onClose={() => setMenu(null)}
-        />
-      ) : null}
+      {projectMenu}
     </Island>
   )
 }

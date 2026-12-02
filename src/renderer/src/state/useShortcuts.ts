@@ -8,6 +8,8 @@ export function useShortcuts(onAction: (action: ShortcutAction) => void): void {
       if (event.repeat) return
       const action = shortcutOf(event)
       if (action === null) return
+      // In the terminal, Ctrl+B belongs to the shell (and tmux).
+      if (action === 'sidebar' && (event.target as Element).closest?.('.xterm')) return
       event.preventDefault()
       onAction(action)
     }

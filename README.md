@@ -117,6 +117,7 @@ The Electron that pnpm installs is only linker-signed, so macOS never lists it i
 | Shortcut                  | What it does                                                       |
 | ------------------------- | ------------------------------------------------------------------ |
 | `Mod+K`                   | Focus the sidebar filter. Opens the sidebar first if it is closed. |
+| `Mod+B`                   | Collapse the sidebar to icons, or expand it. Not in the terminal.  |
 | `Esc` in the filter       | Clear the filter. A second press leaves the field.                 |
 | `Mod+Alt+S`               | Turn Split View on or off.                                         |
 | `Mod+1`, `Mod+2`          | Focus pane 1 or pane 2 (Split View).                               |
