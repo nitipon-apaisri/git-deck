@@ -74,6 +74,7 @@ export function SidebarRail({
 
   return (
     <div className="flex min-h-0 w-(--rail-width) flex-1 animate-rise flex-col items-center gap-1 py-2 motion-reduce:animate-none">
+      <IconButton label="Expand sidebar (Ctrl/Cmd+B)" icon="sidebar" onClick={onExpand} />
       {ready ? (
         <>
           <IconButton label="Filter repositories (Ctrl/Cmd+K)" icon="search" onClick={onSearch} />
@@ -149,7 +150,6 @@ export function SidebarRail({
           onClick={(e) => (projects.scope ? projects.onEditScope() : onAdd(e.currentTarget))}
         />
       ) : null}
-      <IconButton label="Expand sidebar (Ctrl/Cmd+B)" icon="sidebar" onClick={onExpand} />
     </div>
   )
 }

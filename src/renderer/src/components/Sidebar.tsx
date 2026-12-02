@@ -181,8 +181,8 @@ export function Sidebar({
 
   function openAddMenu(button: HTMLElement): void {
     const rect = button.getBoundingClientRect()
-    // The rail's button sits at the bottom, so its menu flips above the point.
-    setAddAt({ x: rect.left, y: rail ? rect.top - 4 : rect.bottom + 4 })
+    // The button sits at the bottom, so the menu flips above this point.
+    setAddAt({ x: rect.left, y: rect.top - 4 })
   }
   const addMenu = addAt ? (
     <Menu
@@ -249,7 +249,12 @@ export function Sidebar({
   }
 
   const collapseButton = (
-    <IconButton label="Collapse sidebar (Ctrl/Cmd+B)" icon="sidebar" onClick={onToggleRail} />
+    <IconButton
+      label="Collapse sidebar (Ctrl/Cmd+B)"
+      icon="sidebar"
+      className="size-7"
+      onClick={onToggleRail}
+    />
   )
 
   return (
@@ -262,6 +267,10 @@ export function Sidebar({
         WIDTH_MOTION
       )}
     >
+      {/* Without the filter row, the collapse button still needs its place. */}
+      {loading || loadError || isEmpty ? (
+        <div className="flex justify-end px-2.5 pt-2.5">{collapseButton}</div>
+      ) : null}
       {loading ? (
         <SidebarSkeleton />
       ) : loadError ? (
@@ -298,13 +307,7 @@ export function Sidebar({
               <div className="min-w-0 flex-1">
                 <RepoFilter value={query} onChange={setQuery} scoped={scope !== null} />
               </div>
-              <IconButton
-                label={scope ? 'Add repositories' : 'Add'}
-                icon="plus"
-                className="size-7"
-                aria-haspopup={scope ? undefined : 'menu'}
-                onClick={(e) => (scope ? proj.onEditScope() : openAddMenu(e.currentTarget))}
-              />
+              {collapseButton}
             </div>
             {proj.loadError ? (
               <ErrorBanner onRetry={proj.onRetryLoad}>
@@ -369,23 +372,31 @@ export function Sidebar({
           </nav>
         </>
       )}
-      <div className="mt-auto flex justify-between border-t border-border px-1 py-2">
-        {collapseButton}
-        {accounts.length > 0 ? (
+      {loading || loadError || isEmpty ? null : (
+        <div className="mt-auto flex border-t border-border px-1 py-2">
           <IconButton
-            label={
-              anyLoading
-                ? 'Updating…'
-                : lastFetched !== null
-                  ? `Refresh all (updated ${timeAgo(lastFetched, now)})`
-                  : 'Refresh all'
-            }
-            icon="refresh"
-            activity={anyLoading ? 'busy' : undefined}
-            onClick={onRefreshAll}
+            label={scope ? 'Add repositories' : 'Add'}
+            icon="plus"
+            aria-haspopup={scope ? undefined : 'menu'}
+            onClick={(e) => (scope ? proj.onEditScope() : openAddMenu(e.currentTarget))}
           />
-        ) : null}
-      </div>
+          {accounts.length > 0 ? (
+            <IconButton
+              className="ml-auto"
+              label={
+                anyLoading
+                  ? 'Updating…'
+                  : lastFetched !== null
+                    ? `Refresh all (updated ${timeAgo(lastFetched, now)})`
+                    : 'Refresh all'
+              }
+              icon="refresh"
+              activity={anyLoading ? 'busy' : undefined}
+              onClick={onRefreshAll}
+            />
+          ) : null}
+        </div>
+      )}
       {projectMenu}
       {addMenu}
     </Island>
