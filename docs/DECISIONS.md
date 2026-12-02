@@ -8,6 +8,19 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: README sync for the dock actions on every tab (feat/dock-tools)
+
+- **Question:** commit 9e8613b moves Terminal, Open folder and Open on host into the floating dock on every repository tab, after a divider. They came from `LocalActions.tsx` and now sit in `RepoPane.tsx`. Which README lines change, and does the "Tabs in the dock" entry above now say something wrong?
+- **Options considered:** a More detail Terminal bullet change (chosen); a Known limits line for the unchecked placement; a change to the "Tabs in the dock" entry.
+- **Decision and why:**
+  - Terminal bullet (More detail): the three buttons sit at the end of the dock on every repository tab, after a divider. Terminal and Open folder need a linked folder. Open on host shows for any non-local repository.
+  - "Tabs in the dock" entry: still holds and was not edited. The new buttons sit outside the collapsing git-actions group, so they do not fade with it. That entry never said the buttons were Graph-only.
+  - Known limits: no line added. The commit message does not say the placement was checked in a running window.
+  - Features table, Install and Progress: unchanged. Progress stays at 46 of 46. No PLAN.md box is unticked (all boxes read in this run), and this change is not a phase.
+  - Token-use block: `pnpm usage` ran and its output replaced the intro sentence and table, with the table padded to the README's Prettier column style. Figures: 697M total, 113 sessions and 98 subagent runs. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** Prettier was not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md DECISIONS` and `pnpm format:check` before committing. No commit, merge or push was made.
+- **Not verified:** the dock placement, the linked-folder rule and the narrow-pane case in a running window. The narrow case is read from `RepoPane.tsx` only: the three buttons are outside the group that hides on a narrow non-Graph tab, so they should still show there.
+
 ## 2026-12-02: README sync for the graph's end room (fix/graph-last-row)
 
 - **Question:** commit 8939ef9 adds one row of empty scroll room after the last commit in `GitGraph.tsx` (`END_SPACE = ROW_HEIGHT`), so the last commit can be lifted above the floating dock. Keyboard moves and reveal stop one row above the bottom. Which README lines change?
