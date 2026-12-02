@@ -37,7 +37,7 @@ import {
 } from '../../lib/graphView'
 import { avatarMap } from '../../lib/commitAvatar'
 import { detailPlacement } from '../../lib/splitLayout'
-import { Button, ErrorBanner, Icon, Menu, Modal, Spinner, type MenuEntry } from '../ui'
+import { Button, ErrorBanner, Icon, Menu, Modal, Skeleton, type MenuEntry } from '../ui'
 import { useDiff, useStatus } from '../../state/changesData'
 import { DiffView } from '../repo/DiffView'
 import { ChangesPanel } from './ChangesPanel'
@@ -121,6 +121,10 @@ const DEFAULT_GRAPH = 240
  * The commit graph of one repository. Its layout, pages, scroll position and selected
  * commit all live here, so two panes show two independent graphs.
  */
+/** How long the skeleton covers the graph each time it is shown, loaded or not. */
+const SKELETON_MS = 1500
+const SKELETON_ROWS = 16
+
 const EMPTY =
   'col-span-full flex min-h-40 flex-col items-center justify-center gap-2 text-center text-muted-foreground [&_p]:m-0 [&_p]:max-w-[48ch] [&_p]:[overflow-wrap:anywhere]'
 
@@ -169,6 +173,14 @@ export function GitGraph({
   const selected = selectedIndex >= 0 ? rows[selectedIndex].commit : null
   const grid = useRef<HTMLDivElement>(null)
   const panelOpen = selected !== null
+  // Reset while hidden, so the first frame back is already the skeleton.
+  const [ready, setReady] = useState(false)
+  if (!visible && ready) setReady(false)
+  useEffect(() => {
+    if (!visible) return
+    const timer = setTimeout(() => setReady(true), SKELETON_MS)
+    return () => clearTimeout(timer)
+  }, [visible])
   // A hidden element restarts its CSS animations when shown. A panel that was already open
   // when the tab was left stays still, until the selection changes.
   const [stillHash, setStillHash] = useState<string | null>(null)
@@ -451,28 +463,33 @@ export function GitGraph({
   const firstLoad = rows.length === 0 && (loading || (!done && error === null))
   const emptyRepo = rows.length === 0 && done && error === null
   const failedFirst = rows.length === 0 && error !== null
+  const skeleton = !ready || firstLoad
 
   return (
     <div
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-2"
       data-detail={selected ? 'open' : 'closed'}
       data-narrow={narrow ? 'true' : undefined}
     >
+      {skeleton ? (
+        <div className="absolute inset-0 flex flex-col gap-3.5 overflow-hidden px-2 pt-2">
+          <Skeleton height={28} label="Loading commits" />
+          {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+            <Skeleton key={i} width={`${90 - ((i * 17) % 40)}%`} className="flex-none" />
+          ))}
+        </div>
+      ) : null}
+      {/* Hidden rather than unmounted, so scroll position and selection survive. */}
       <div
         ref={grid}
         className={cn(
           'relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3',
           selected && placement === 'side' && 'grid-cols-[minmax(0,1fr)_minmax(280px,360px)]',
           selected && placement === 'below' && 'grid-rows-[minmax(0,1fr)_minmax(160px,40%)]',
-          stillHash !== null && '*:animate-none'
+          stillHash !== null && '*:animate-none',
+          skeleton && 'invisible'
         )}
       >
-        {firstLoad ? (
-          <div className={cn(EMPTY, 'animate-appear-late')}>
-            <Spinner label="Loading commits" />
-            <p>Reading the history…</p>
-          </div>
-        ) : null}
         {emptyRepo ? (
           <div className={EMPTY}>
             <Icon name="git-branch" />
