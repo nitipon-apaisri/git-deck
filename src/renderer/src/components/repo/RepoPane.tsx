@@ -28,6 +28,7 @@ import { FileTab, type FileRequest } from './FileTab'
 import { ConflictEditor } from './ConflictEditor'
 import { LocalActions } from './LocalActions'
 import { TabSwitcher, type SwitcherTab } from './TabSwitcher'
+import { tabDirection } from '../../lib/tabMotion'
 import { OverviewTab } from './OverviewTab'
 import { BisectBanner, OperationBanner } from './OperationBanner'
 import { ChangeRequestsTab } from './ChangeRequestsTab'
@@ -110,6 +111,16 @@ export function RepoPane({
     setFileShown(false)
   }
   const idPrefix = useId()
+  const shownTab = showFile ? 'file' : tab
+  const graphShown = shownTab === 'graph'
+  // `dir` is 0 on mount, so a repository switch or app start does not slide.
+  const [nav, setNav] = useState({ id: shownTab, dir: 0 })
+  if (nav.id !== shownTab) setNav({ id: shownTab, dir: tabDirection(nav.id, shownTab) })
+  const pageSlide = cn(
+    'motion-reduce:animate-none',
+    nav.dir > 0 && 'animate-pane-in',
+    nav.dir < 0 && 'animate-pane-in-left'
+  )
   const now = useNow()
   const { ref, width } = useElementSize<HTMLElement>()
   const narrow = isNarrow(width)
@@ -310,7 +321,7 @@ export function RepoPane({
                 if (id !== 'file') onTabChange(id as TabName)
               }}
               idPrefix={idPrefix}
-              inline={tab !== 'graph' || showFile}
+              inline={!narrow || !graphShown}
               extra={
                 !isLocal && !linkedPath
                   ? [
@@ -328,8 +339,22 @@ export function RepoPane({
                   : []
               }
             />
-            {tab === 'graph' && !showFile ? (
-              <>
+            {/* Always mounted so the dock can animate its width. A narrow pane's actions
+                wrap, which cannot be squeezed, so there they just hide. */}
+            <div
+              className={cn(
+                'grid min-w-0 transition-[grid-template-columns,margin,opacity] duration-(--motion-base) ease-(--ease-out) motion-reduce:transition-none',
+                graphShown ? 'grid-cols-[1fr]' : '-ml-1 grid-cols-[0fr] opacity-0',
+                narrow && !graphShown && 'hidden'
+              )}
+              inert={!graphShown}
+            >
+              <div
+                className={cn(
+                  'flex min-w-0 items-center gap-1 overflow-clip [overflow-clip-margin:4px]',
+                  !narrow && '[&>div]:flex-nowrap'
+                )}
+              >
                 <span className="h-5 w-px flex-none bg-border" aria-hidden="true" />
                 <LocalActions
                   repo={repo}
@@ -357,14 +382,14 @@ export function RepoPane({
                   terminalOpen={terminalOpen}
                   onToggleTerminal={toggleTerminal}
                 />
-              </>
-            ) : null}
+              </div>
+            </div>
           </div>
         </div>
         <div
           ref={panel}
           className={cn(
-            'flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-2.5 pt-2.5 pb-16',
+            'flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-2.5 pt-2.5 pb-16',
             // The graph scrolls inside itself, so the panel does not. The pill straddles the top edge
             // of a half-height footer, overlapping the last rows a little.
             tab === 'graph' && !showFile ? 'overflow-hidden pb-8' : 'px-4 pb-16'
@@ -386,8 +411,12 @@ export function RepoPane({
           ) : null}
           {graphSeen ? (
             <div
-              className="flex min-h-0 flex-1 [[hidden]]:hidden"
-              hidden={tab !== 'graph' || showFile}
+              className={cn(
+                'flex min-h-0 flex-1 motion-reduce:animate-none [[hidden]]:hidden',
+                nav.dir > 0 && 'animate-slide-in-right',
+                nav.dir < 0 && 'animate-slide-in-left'
+              )}
+              hidden={!graphShown}
             >
               <GitGraph
                 contributors={summary?.contributors}
@@ -448,20 +477,22 @@ export function RepoPane({
             </div>
           ) : null}
           {showFile && file && linkedPath ? (
-            <FileTab
-              // A new file starts on History again.
-              key={`${file.path}:${file.rev}`}
-              repoPath={linkedPath}
-              file={file}
-              onOpenCommit={(hash) => {
-                setFileShown(false)
-                commands.reveal(hash)
-              }}
-              onClose={closeFile}
-            />
+            <div className={cn('flex min-h-0 flex-1 flex-col', pageSlide)}>
+              <FileTab
+                // A new file starts on History again.
+                key={`${file.path}:${file.rev}`}
+                repoPath={linkedPath}
+                file={file}
+                onOpenCommit={(hash) => {
+                  setFileShown(false)
+                  commands.reveal(hash)
+                }}
+                onClose={closeFile}
+              />
+            </div>
           ) : null}
           {tab === 'pulls' && !showFile && account ? (
-            <div key={tab} className="animate-rise motion-reduce:animate-none">
+            <div key={tab} className={pageSlide}>
               <ChangeRequestsTab
                 repoKey={repo.key}
                 host={account.type}
@@ -475,7 +506,7 @@ export function RepoPane({
           ) : null}
           {!showFile && (tab === 'overview' || tab === 'info') ? (
             // Keyed on the tab so each switch replays the arrival.
-            <div key={tab} className="flex animate-rise flex-col gap-3 motion-reduce:animate-none">
+            <div key={tab} className={cn('flex flex-col gap-3', pageSlide)}>
               {tab === 'overview' ? (
                 <OverviewTab
                   repo={repo}
