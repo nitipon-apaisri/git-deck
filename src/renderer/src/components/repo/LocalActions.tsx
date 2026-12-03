@@ -7,6 +7,7 @@ import {
   remoteGroups,
   remoteOnly,
   remoteState,
+  syncState,
   trackingText,
   type RefAction
 } from '../../lib/branchView'
@@ -21,7 +22,7 @@ import {
   type ActivityKind
 } from '../../lib/operationView'
 import type { LocalActions as Actions } from '../../state/useLocalActions'
-import { Button, Icon, IconButton, Menu, type MenuEntry } from '../ui'
+import { Button, Icon, IconButton, Menu, type IconName, type MenuEntry } from '../ui'
 
 interface LocalActionsProps {
   repo: Repo
@@ -39,19 +40,18 @@ interface LocalActionsProps {
   onBranches: () => void
   onRemotes: () => void
   onWorktrees: () => void
-  terminalOpen: boolean
-  onToggleTerminal: () => void
-  /** A narrow pane: Open folder, Fetch, Pull and Push show only their icon. */
+  /** A narrow pane: the sync button shows only its count. */
   compact?: boolean
+  /** When the summary was last read, for the sync button's tooltip. */
+  updated?: string
 }
 
-type OpenMenu = { id: 'branch' | 'pull' | 'push' | 'more'; x: number; y: number }
+type OpenMenu = { id: 'branch' | 'sync' | 'more'; x: number; y: number }
 type BranchRef = { kind: 'branch' | 'remote'; name: string; current: boolean }
 
 /** Buttons inside the joined Fetch / Pull / Push strip: the strip draws the fill. */
 const SEGMENT = 'h-full rounded-none bg-transparent pr-1.5 pl-3'
 const DIVIDER = 'border-l border-card'
-const SEGMENT_ICON = 'h-full w-8 rounded-none bg-transparent'
 const SEGMENT_CARET = 'h-full w-7 rounded-none bg-transparent'
 
 /** Which edges of a sideways-scrolling element have more content hidden past them. */
@@ -77,7 +77,7 @@ function useScrollFade(el: HTMLElement | null): { start: boolean; end: boolean }
   return fade
 }
 
-/** Clone, link, open, fetch, branch, pull, push and unlink for one repository. */
+/** Clone, link, fetch, branch, pull, push and unlink for one repository. */
 export function LocalActions({
   repo,
   linkedPath,
@@ -92,9 +92,8 @@ export function LocalActions({
   onBranches,
   onRemotes,
   onWorktrees,
-  terminalOpen,
-  onToggleTerminal,
-  compact = false
+  compact = false,
+  updated
 }: LocalActionsProps) {
   const { busy } = actions
   const hidden = useHiddenRefs(linkedPath ?? null)
@@ -131,12 +130,13 @@ export function LocalActions({
       : 'Branches'
 
     function open(id: OpenMenu['id'], el: HTMLElement): void {
-      const rect = el.getBoundingClientRect()
-      setMenu({ id, x: rect.left, y: rect.bottom + 4 })
+      // Opens above the floating pill, so it never covers it.
+      const pill = (el.closest('[data-pill]') ?? el).getBoundingClientRect()
+      setMenu({ id, x: el.getBoundingClientRect().left, y: pill.top - 8 })
     }
 
     function entriesFor(id: OpenMenu['id']): MenuEntry[] {
-      if (id === 'pull') {
+      if (id === 'sync') {
         return [
           {
             kind: 'item',
@@ -152,6 +152,23 @@ export function LocalActions({
             trailing: 'creates a merge commit',
             disabled: !state.pull.enabled,
             onSelect: () => actions.pull('merge')
+          },
+          {
+            kind: 'item',
+            id: 'push',
+            label: state.push.label,
+            disabled: !state.push.enabled,
+            onSelect: () => actions.push(false)
+          },
+          { kind: 'item', id: 'fetch', label: 'Fetch', onSelect: actions.fetch },
+          { kind: 'separator', id: 's-force' },
+          {
+            kind: 'item',
+            id: 'force',
+            label: 'Force push (with lease)…',
+            danger: true,
+            disabled: !state.force,
+            onSelect: () => actions.push(true)
           }
         ]
       }
@@ -205,18 +222,6 @@ export function LocalActions({
           )
         }
         return list
-      }
-      if (id === 'push') {
-        return [
-          {
-            kind: 'item',
-            id: 'force',
-            label: 'Force push (with lease)…',
-            danger: true,
-            disabled: !state.force,
-            onSelect: () => actions.push(true)
-          }
-        ]
       }
       const list: MenuEntry[] = []
       // A click checks the branch out; its other actions open from the hover `⋯` or the Right arrow.
@@ -318,13 +323,28 @@ export function LocalActions({
       return refMenuEntries(items, current?.name ?? null, working, runRefAction)
     }
 
-    const pullCount = state.behind > 0 ? ` ↓${state.behind}` : ''
-    const pushCount = state.ahead > 0 ? ` ↑${state.ahead}` : ''
+    const sync = syncState(state)
+    const syncEnabled =
+      sync.kind === 'pull' ? state.pull.enabled : sync.kind === 'push' ? state.push.enabled : true
+    const syncRun = {
+      pull: () => actions.pull('ff-only'),
+      push: () => actions.push(false),
+      fetch: actions.fetch
+    }[sync.kind]
+    const syncTitle = [
+      titleFor(
+        [sync.kind],
+        sync.kind === 'fetch' ? 'Fetch' : (sync.kind === 'pull' ? state.pull : state.push).title
+      ),
+      updated
+    ]
+      .filter(Boolean)
+      .join(' · ')
 
     return (
       <div
         ref={setRow}
-        className="scroll-hidden scroll-fade flex min-w-0 flex-1 items-center gap-2 overflow-x-auto *:shrink-0"
+        className="flex min-w-0 flex-wrap items-center justify-center gap-1 [&>button]:h-8 [&>button]:rounded-lg [&>button]:bg-transparent [&>button.size-9]:w-8"
         data-fade-start={fade.start || undefined}
         data-fade-end={fade.end || undefined}
       >
@@ -345,58 +365,31 @@ export function LocalActions({
           <Icon name="chevron-down" size="xs" />
         </Button>
         <div
-          className="inline-flex h-9 items-center overflow-hidden rounded-md bg-secondary"
+          className="inline-flex h-8 items-center overflow-hidden rounded-lg"
           role="group"
           aria-label="Sync"
         >
+          <Button
+            icon={{ pull: 'arrow-down', push: 'arrow-up', fetch: 'refresh' }[sync.kind] as IconName}
+            activity={activity([sync.kind])}
+            disabled={working || !syncEnabled}
+            title={syncTitle}
+            aria-label={sync.label}
+            className={SEGMENT}
+            onClick={syncRun}
+          >
+            {compact && sync.kind !== 'fetch'
+              ? (sync.label.split(' ')[1] ?? <span className="sr-only">{sync.label}</span>)
+              : sync.label}
+          </Button>
           <IconButton
-            label="Fetch"
-            title={titleFor(['fetch'], 'Fetch')}
-            icon="refresh"
-            activity={activity(['fetch'])}
+            label="More ways to sync"
+            icon="chevron-down"
             disabled={working}
-            className={SEGMENT_ICON}
-            onClick={actions.fetch}
-          />
-          <Button
-            icon="arrow-down"
-            activity={activity(['pull'])}
-            disabled={working || !state.pull.enabled}
-            title={titleFor(['pull'], state.pull.title)}
-            className={cn(SEGMENT, DIVIDER)}
-            onClick={() => actions.pull('ff-only')}
-          >
-            {compact
-              ? pullCount.trim() || <span className="sr-only">Pull</span>
-              : `Pull${pullCount}`}
-          </Button>
-          <IconButton
-            label="More ways to pull"
-            icon="chevron-down"
-            disabled={working || !state.pull.enabled}
-            className={SEGMENT_CARET}
+            className={cn(SEGMENT_CARET, DIVIDER)}
             aria-haspopup="menu"
-            onClick={(e) => open('pull', e.currentTarget)}
-          />
-          <Button
-            icon="arrow-up"
-            activity={activity(['push'])}
-            disabled={working || !state.push.enabled}
-            title={titleFor(['push'], state.push.title)}
-            className={cn(SEGMENT, DIVIDER)}
-            onClick={() => actions.push(false)}
-          >
-            {compact
-              ? pushCount.trim() || <span className="sr-only">{state.push.label}</span>
-              : `${state.push.label}${pushCount}`}
-          </Button>
-          <IconButton
-            label="More ways to push"
-            icon="chevron-down"
-            disabled={working || !state.force}
-            className={SEGMENT_CARET}
-            aria-haspopup="menu"
-            onClick={(e) => open('push', e.currentTarget)}
+            aria-expanded={menu?.id === 'sync'}
+            onClick={(e) => open('sync', e.currentTarget)}
           />
         </div>
         <Button icon="layers" onClick={onStash}>
@@ -413,26 +406,9 @@ export function LocalActions({
         <span className="sr-only" role="status">
           {status}
         </span>
-        <IconButton
-          label="Terminal (Ctrl+`)"
-          icon="terminal"
-          className="ml-auto size-9"
-          active={terminalOpen}
-          aria-pressed={terminalOpen}
-          onClick={onToggleTerminal}
-        />
-        <IconButton
-          label="Open folder"
-          icon="folder"
-          className="size-9"
-          disabled={working}
-          onClick={actions.openFolder}
-        />
         {menu ? (
           <Menu
-            label={
-              { branch: 'Branches', pull: 'Pull', push: 'Push', more: 'More actions' }[menu.id]
-            }
+            label={{ branch: 'Branches', sync: 'Sync', more: 'More actions' }[menu.id]}
             at={{ x: menu.x, y: menu.y }}
             entries={entriesFor(menu.id)}
             pinned={pinnedFor(menu.id)}

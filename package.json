@@ -1,6 +1,6 @@
 {
   "name": "gitdeck",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "GitDeck - desktop Git client for GitHub and GitLab",
   "packageManager": "pnpm@10.0.0",
@@ -52,6 +52,7 @@
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
+    "highlight.js": "^11.12.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "marked": "^18.3.0",

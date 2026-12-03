@@ -16,6 +16,7 @@ import {
 import { cn } from '@/lib/cn'
 import type {
   AccountType,
+  Contributor,
   CheckoutTarget,
   DiffRequest,
   GraphCommit,
@@ -34,8 +35,9 @@ import {
   type BadgeView,
   type BranchCheck
 } from '../../lib/graphView'
+import { avatarMap } from '../../lib/commitAvatar'
 import { detailPlacement } from '../../lib/splitLayout'
-import { Button, ErrorBanner, Icon, Menu, Modal, Spinner, type MenuEntry } from '../ui'
+import { Button, ErrorBanner, Icon, Menu, Modal, Skeleton, type MenuEntry } from '../ui'
 import { useDiff, useStatus } from '../../state/changesData'
 import { DiffView } from '../repo/DiffView'
 import { ChangesPanel } from './ChangesPanel'
@@ -44,6 +46,10 @@ import { GraphHeader } from './GraphHeader'
 import { GraphRowView } from './GraphRowView'
 
 interface GitGraphProps {
+  /** The repo's host contributors, for author avatars. Absent: every author gets a generated one. */
+  contributors?: Contributor[]
+  /** The connected account: its photo goes on commits made with the repo's `user.email`. */
+  accountAvatar?: string
   /** The linked folder, `null` when the repository is not cloned or linked. */
   path: string | null
   defaultBranch: string
@@ -61,6 +67,8 @@ interface GitGraphProps {
   watchToken: number
   /** Tells the pane that the folder changed, so Info and the branches reload too. */
   onChanged: () => void
+  /** Width in px that a side panel takes on the right (0 when none), to centre a floating bar. */
+  onInset?: (px: number) => void
   /** A narrow pane: no author or date column. */
   narrow: boolean
   /** Split View is on: the detail opens under the graph, as in a narrow pane. */
@@ -106,14 +114,28 @@ export interface GraphMenuOps {
   operationActive: boolean
 }
 
+/** Graph column width before the user drags it: wide enough to show the lane tints. */
+const DEFAULT_GRAPH = 240
+
+// Scroll room after the last row, so it can be lifted above the floating dock.
+// shortcut: fixed at one row; measure the dock if a narrow pane's wrapped actions still cover it.
+const END_SPACE = ROW_HEIGHT
+
 /**
  * The commit graph of one repository. Its layout, pages, scroll position and selected
  * commit all live here, so two panes show two independent graphs.
  */
+/** How long the skeleton covers the graph each time it is shown, loaded or not. */
+const SKELETON_MS = 500
+/** Enough to fill a very tall pane; the overflow is clipped. */
+const SKELETON_ROWS = 80
+
 const EMPTY =
   'col-span-full flex min-h-40 flex-col items-center justify-center gap-2 text-center text-muted-foreground [&_p]:m-0 [&_p]:max-w-[48ch] [&_p]:[overflow-wrap:anywhere]'
 
 export function GitGraph({
+  contributors,
+  accountAvatar,
   path,
   defaultBranch,
   host = null,
@@ -123,6 +145,7 @@ export function GitGraph({
   reloadToken,
   watchToken,
   onChanged,
+  onInset,
   narrow,
   split,
   place,
@@ -153,6 +176,40 @@ export function GitGraph({
     [rows, selectedHash]
   )
   const selected = selectedIndex >= 0 ? rows[selectedIndex].commit : null
+  const grid = useRef<HTMLDivElement>(null)
+  const panelOpen = selected !== null
+  // Reset while hidden, so the first frame back is already the skeleton.
+  const [ready, setReady] = useState(false)
+  if (!visible && ready) setReady(false)
+  useEffect(() => {
+    if (!visible) return
+    const timer = setTimeout(() => setReady(true), SKELETON_MS)
+    return () => clearTimeout(timer)
+  }, [visible])
+  // A hidden element restarts its CSS animations when shown. A panel that was already open
+  // when the tab was left stays still, until the selection changes.
+  const [stillHash, setStillHash] = useState<string | null>(null)
+  if (!visible && stillHash !== selectedHash) setStillHash(selectedHash)
+  else if (stillHash !== null && stillHash !== selectedHash) setStillHash(null)
+  const placement = detailPlacement(split, narrow)
+  useLayoutEffect(() => {
+    const el = grid.current
+    if (!el || !onInset) return
+    const report = (): void => {
+      // A side panel is the grid's second column; the gap sits between the two.
+      const cols = getComputedStyle(el).gridTemplateColumns.split(' ')
+      onInset(
+        cols.length === 2 ? parseFloat(cols[1]) + parseFloat(getComputedStyle(el).columnGap) : 0
+      )
+    }
+    report()
+    const observer = new ResizeObserver(report)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      onInset(0)
+    }
+  }, [onInset, panelOpen, placement])
   const wipSelected = selected?.hash === WIP_HASH
   // The WIP row has no commit behind it, so it has no detail to read.
   const selectedCommit = selected && !wipSelected ? selected : null
@@ -256,7 +313,11 @@ export function GitGraph({
   useEffect(() => {
     const el = viewport.current
     if (handled === 0 || !el || selectedIndex < 0) return
-    el.scrollTop = savedTop.current = scrollToRow(selectedIndex, el.scrollTop, el.clientHeight)
+    el.scrollTop = savedTop.current = scrollToRow(
+      selectedIndex,
+      el.scrollTop,
+      el.clientHeight - END_SPACE
+    )
     // Only when a request lands, not on every later selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handled])
@@ -267,8 +328,13 @@ export function GitGraph({
   // Column widths for this pane; the graph column follows its lane count until dragged.
   const [refsCol, setRefsCol] = useState(180)
   const [graphCol, setGraphCol] = useState<number | null>(null)
-  const graphColWidth = graphCol ?? lanesWidth(lanes)
+  const graphColWidth = graphCol ?? Math.max(lanesWidth(lanes), DEFAULT_GRAPH)
 
+  const selfEmail = status?.email
+  const avatars = useMemo(
+    () => avatarMap(contributors, { email: selfEmail, avatarUrl: accountAvatar }),
+    [contributors, selfEmail, accountAvatar]
+  )
   const select = useCallback((hash: string) => setSelectedHash(hash), [])
   const ghostFor = useCallback(
     (index: number) => laneBranchPill(rows, index, defaultBranch),
@@ -391,7 +457,7 @@ export function GitGraph({
     event.preventDefault()
     setSelectedHash(rows[next].commit.hash)
     const el = viewport.current
-    if (el) el.scrollTop = scrollToRow(next, el.scrollTop, el.clientHeight)
+    if (el) el.scrollTop = scrollToRow(next, el.scrollTop, el.clientHeight - END_SPACE)
   }
 
   if (path === null) {
@@ -403,30 +469,36 @@ export function GitGraph({
     )
   }
 
-  const placement = detailPlacement(split, narrow)
   const firstLoad = rows.length === 0 && (loading || (!done && error === null))
   const emptyRepo = rows.length === 0 && done && error === null
   const failedFirst = rows.length === 0 && error !== null
+  const skeleton = !ready || firstLoad
 
   return (
     <div
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-2"
       data-detail={selected ? 'open' : 'closed'}
       data-narrow={narrow ? 'true' : undefined}
     >
+      {skeleton ? (
+        <div className="absolute inset-0 flex flex-col gap-3.5 overflow-hidden px-2 pt-2">
+          <Skeleton height={28} label="Loading commits" className="flex-none" />
+          {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+            <Skeleton key={i} width={`${90 - ((i * 17) % 40)}%`} className="flex-none" />
+          ))}
+        </div>
+      ) : null}
+      {/* Hidden rather than unmounted, so scroll position and selection survive. */}
       <div
+        ref={grid}
         className={cn(
           'relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3',
           selected && placement === 'side' && 'grid-cols-[minmax(0,1fr)_minmax(280px,360px)]',
-          selected && placement === 'below' && 'grid-rows-[minmax(0,1fr)_minmax(160px,40%)]'
+          selected && placement === 'below' && 'grid-rows-[minmax(0,1fr)_minmax(160px,40%)]',
+          stillHash !== null && '*:animate-none',
+          skeleton && 'invisible'
         )}
       >
-        {firstLoad ? (
-          <div className={EMPTY}>
-            <Spinner label="Loading commits" />
-            <p>Reading the history…</p>
-          </div>
-        ) : null}
         {emptyRepo ? (
           <div className={EMPTY}>
             <Icon name="git-branch" />
@@ -442,7 +514,7 @@ export function GitGraph({
         ) : null}
 
         <div
-          className="flex min-h-0 min-w-0 flex-col gap-2 [[hidden]]:hidden"
+          className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden [[hidden]]:hidden"
           hidden={rows.length === 0}
         >
           <GraphHeader
@@ -468,7 +540,7 @@ export function GitGraph({
             onScroll={onScroll}
             onKeyDown={onKeyDown}
           >
-            <div className="relative" style={{ height: rows.length * ROW_HEIGHT }}>
+            <div className="relative" style={{ height: rows.length * ROW_HEIGHT + END_SPACE }}>
               {drawn.map((row, i) => (
                 <GraphRowView
                   key={row.commit.hash}
@@ -488,6 +560,7 @@ export function GitGraph({
                   onMenu={menuOps ? openMenu : undefined}
                   onActivate={menuOps ? activateBadge : undefined}
                   ghostFor={ghostFor}
+                  avatars={avatars}
                 />
               ))}
             </div>
@@ -510,6 +583,7 @@ export function GitGraph({
             commit={selectedCommit}
             state={detail}
             defaultBranch={defaultBranch}
+            avatars={avatars}
             onClose={() => setSelectedHash(null)}
             onOpenFile={(file) =>
               setDiffFile({ source: 'commit', hash: selectedCommit.hash, path: file })

@@ -217,21 +217,48 @@ function reopened(region: ConflictRegion): string[] {
  * open, markers and all, so a half-done file can be saved.
  */
 export function applyResolutions(parsed: ParsedConflicts, choices: ConflictChoice[]): string {
+  const out = resolvedLines(parsed, choices).map((l) => l.text)
+  return out.join('\n') + (parsed.finalNewline && out.length > 0 ? '\n' : '')
+}
+
+/** Where a line of the result came from. `open` is a region left unresolved, markers and all. */
+export type LineOrigin = 'text' | 'ours' | 'theirs' | 'base' | 'edited' | 'open'
+
+export interface ResolvedLine {
+  text: string
+  origin: LineOrigin
+  /** The conflict the line belongs to, `null` for text outside every conflict. */
+  region: number | null
+}
+
+/** The result's lines, each with its origin, so a preview can colour them. */
+export function resolvedLines(parsed: ParsedConflicts, choices: ConflictChoice[]): ResolvedLine[] {
   const regions = regionsOf(parsed)
   if (choices.length !== regions.length) {
     throw new ConflictParseError(
       `Expected a choice for each of the ${regions.length} conflicts, got ${choices.length}`
     )
   }
-  const out: string[] = []
+  const out: ResolvedLine[] = []
+  const add = (lines: string[], origin: LineOrigin, region: number | null): void => {
+    for (const text of lines) out.push({ text, origin, region })
+  }
   let next = 0
   for (const segment of parsed.segments) {
     if (segment.type === 'text') {
-      out.push(...segment.lines)
+      add(segment.lines, 'text', null)
       continue
     }
+    const region = next
     const choice = choices[next++]
-    out.push(...(choice === null ? reopened(segment) : chosenLines(segment, choice, parsed.eol)))
+    if (choice === null) add(reopened(segment), 'open', region)
+    else if (choice === 'both') {
+      add(segment.ours, 'ours', region)
+      add(segment.theirs, 'theirs', region)
+    } else {
+      const origin = typeof choice === 'object' ? 'edited' : choice
+      add(chosenLines(segment, choice, parsed.eol), origin, region)
+    }
   }
-  return out.join('\n') + (parsed.finalNewline && out.length > 0 ? '\n' : '')
+  return out
 }

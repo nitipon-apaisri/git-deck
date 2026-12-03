@@ -217,6 +217,8 @@ export interface RepoStatus {
   /** Hash of HEAD, `null` before the first commit. */
   head: string | null
   entries: StatusEntry[]
+  /** The repo's `user.email`: its commits by this address are the connected account's own. */
+  email?: string
 }
 
 export type DiffSource = 'worktree' | 'staged' | 'commit'

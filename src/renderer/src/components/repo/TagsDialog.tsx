@@ -355,6 +355,7 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
                     />
                     <IconButton
                       label={`More actions for ${tag.name}`}
+                      aria-haspopup="menu"
                       icon="more"
                       disabled={busy}
                       onClick={(e) => {

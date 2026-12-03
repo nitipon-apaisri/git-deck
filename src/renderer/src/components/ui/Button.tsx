@@ -24,7 +24,7 @@ function ActivityIcon({
       <span
         aria-hidden="true"
         className={cn(
-          'inline-block flex-none animate-spin rounded-full border-2 border-border border-t-(--accent) motion-reduce:animate-none motion-reduce:border-r-(--accent)',
+          'inline-block flex-none animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none motion-reduce:border-r-current',
           size === 'md' ? 'size-(--icon-size)' : 'size-(--icon-size-sm)'
         )}
       />
@@ -51,7 +51,15 @@ const buttonVariants = cva(
         danger:
           'bg-destructive font-medium text-(--window) hover:brightness-110 disabled:hover:brightness-100',
         'danger-ghost': 'bg-transparent px-3 text-(--danger-text) hover:bg-(--danger-bg)',
-        ghost: 'bg-transparent px-3 text-(--accent-text) hover:bg-accent'
+        ghost: 'bg-transparent px-3 text-(--accent-text) hover:bg-accent',
+        // Conflict sides: soft until chosen, then solid.
+        ours: 'bg-(--ours-bg) font-medium text-(--ours-text) hover:brightness-110 disabled:hover:brightness-100',
+        'ours-solid':
+          'bg-(--ours-text) font-medium text-(--window) hover:brightness-110 disabled:hover:brightness-100',
+        theirs:
+          'bg-(--theirs-bg) font-medium text-(--theirs-text) hover:brightness-110 disabled:hover:brightness-100',
+        'theirs-solid':
+          'bg-(--theirs-text) font-medium text-(--window) hover:brightness-110 disabled:hover:brightness-100'
       }
     },
     defaultVariants: { variant: 'default' }

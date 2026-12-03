@@ -8,6 +8,172 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-02: README sync for the 0.4.0 entry (chore/readme-0.4.0)
+
+- **Question:** the README must match the code and the `## 0.4.0` entry in CHANGELOG.md. Which gaps are there? The one-click sync button is not in Features. The x64 cross-build line is missing from Known limits. Does anything else in the entry lack a README line? Does `pnpm format:check` pass?
+- **Options considered:** a Features table row for sync (not chosen: the table would need re-padding, and the Prettier column style could not be checked); a More detail bullet (chosen); Known limits lines for the 0.4.0 Known limits (chosen).
+- **Decision and why:**
+  - Sync button: a new **Sync button** bullet in More detail, after Local clones. Read from `syncState` in `lib/branchView.ts` (behind wins, then ahead or Publish, else Fetch) and from `LocalActions.tsx` (the `⋯` menu entries, the compact label). The bullet does not say the button is disabled on a detached HEAD or with no remote. The code gives a plain Fetch in those cases, which stays enabled.
+  - Known limits: three lines from the 0.4.0 entry that the README did not have. The notarisation line and the manual update check line are already in Install, and are repeated so Known limits matches the entry. The x64 line says the cross-build runs on the `macos-15` job in `.github/workflows/release.yml`.
+  - Features table, Install and Progress: unchanged. Progress stays at 46 of 46. PLAN.md has 0 unticked boxes and 222 ticked, and 0.4.0 is not a phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-02, 117 sessions, 104 subagent runs, 712M total). Its output replaced the intro sentence and table. The table keeps the README's column widths, so only the figures changed. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - CHANGELOG.md and package.json: not edited, as the task asked.
+- **Found, not changed:** `package.json` on `develop` reads `"version": "0.3.0"`, and the top entry of CHANGELOG.md is `## 0.4.0`. The `v0.4.0-rc.1` tag has `"version": "0.4.0-rc.1"`. `tests/changelog.test.ts` is said to fail when the top entry is not the package version (`docs/RELEASING.md`). This must be checked before a release. It is not a README fix, and package.json is out of scope for this sync.
+- **Not done:** `pnpm format:check` was not run. This sync allows only read-only git and `pnpm usage` in Bash, and the task asked for the format check, so the two requests conflict. The caller must run `pnpm format:check` (and `pnpm exec prettier --write README.md` if it fails). No commit, merge or push was made.
+- **Not verified:**
+  - The sync button in a running window. Whether it was checked is not in the repo. Its line is not in the 0.4.0 unchecked list, because the entry does not say it was unchecked.
+  - Whether `macos-15` is an arm64 runner. The arm64 wording comes from CHANGELOG.md, and the workflow file only gives the label.
+  - Whether Force push (with lease) asks for confirmation in the app. The bullet does not say it does.
+  - The Prettier column style of the token table. The widths are the same as before, and only the digits changed.
+
+## 2026-12-02: README sync for menu trigger toggle (fix/menu-toggle-close)
+
+- **Question:** commit 5f8bfd9 makes a menu close when its trigger button is clicked again (`Menu.tsx`, with `aria-haspopup` on new trigger buttons, and `DiffView.tsx` and `TagsDialog.tsx` updated). Does README change? The task also asked for Prettier, which this sync cannot run.
+- **Options considered:** a Known limits line for the unchecked click behaviour; a More detail or Keyboard shortcuts change; no change.
+- **Decision and why:** no change to Features, More detail, Install, Known limits or Progress. The change is a small menu interaction fix, and the README does not describe how menu triggers toggle. CHANGELOG.md has no Unreleased entry for it, and its 0.3.0 entry already says menus were fixed. PLAN.md has no unticked box (all phase boxes read in this run), and this is a fix, not a phase, so Progress stays at 46 of 46.
+- **Decision (token use):** `pnpm usage` ran. Its block replaced the intro sentence and table under Built with Claude Code, unchanged (709M total, 116 sessions and 101 subagent runs). `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** Prettier was not run, and `pnpm format:check` was not run. This sync allows only read-only git and `pnpm usage` in Bash. The token table was pasted as printed, not padded to Prettier's column style, so `format:check` may flag README.md. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check`. No commit, merge or push was made.
+- **Not verified:** the click-to-close behaviour in a running window. `Menu.tsx` was not read in this run, and no test, typecheck or lint was run.
+
+## 2026-12-02: README sync for the Close pane in the dock (feat/pane-close-dock)
+
+- **Question:** commit c2e4e7b moves Split View's "Close pane" button from the pane header into the floating dock, at its right end after a divider. The header row now shows only for archived, fork or description. Which README lines change? The task also says "run Prettier", which conflicts with the sync rule that Bash runs only read-only git and `pnpm usage`.
+- **Options considered:** a More detail Split View bullet change (chosen); a Known limits line for the unchecked placement (chosen); no change to Features, Install or Progress; a line about empty panes keeping their × top-right (not added, see below).
+- **Decision and why:**
+  - More detail, Split View bullet: one sentence says the Close pane button sits at the right end of the repository pane's dock, after a divider. It is only in Split View (`split && onClose` in `RepoPane.tsx`).
+  - Known limits: one line says the dock's Close pane button and the header row's new rule were not checked in a running window. The task said the change was not checked, so this line stops the README from claiming it was.
+  - Features table and Install: unchanged. The Organise row still holds.
+  - Progress: stays at 46 of 46. This branch is not a PLAN.md phase, and `PLAN.md` was not re-read in this run.
+  - Token-use block: `pnpm usage` ran. Its output replaced the intro sentence and table, with the table padded by hand to the README's Prettier column style. Figures: 707M total, 114 sessions and 100 subagent runs. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - Prettier: not run. The sync rule allows only read-only git and `pnpm usage` in Bash, so the padding above was done by hand. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not done:** no commit, merge or push. The empty-pane × (top-right) is in the task, but the diff does not show it and it was not read from the empty-pane code, so the README does not say it.
+- **Not verified:** the dock placement, the divider, the header row's new rule and the Close pane button in a running window. The README text comes from the commit diff and a read of `RepoPane.tsx` lines 380 to 440. No test, typecheck or lint was run.
+
+## 2026-12-02: README sync for the collapsible sidebar (feat/sidebar-rail)
+
+- **Question:** the branch adds a 56px sidebar rail, `Mod+B`, a footer with Add and Refresh all, and eased width and group motion. Which README parts change?
+- **Options considered:** a Features table change; a More detail Sidebar bullet and a Motion change (chosen); a Known limits line (chosen); a Keyboard shortcuts change; a Progress change.
+- **Decision and why:**
+  - Features table: unchanged. The Organise row still holds.
+  - More detail: a **Sidebar** bullet after Scopes, from `Sidebar.tsx`, `SidebarRail.tsx` and `App.tsx`. The Motion bullet now says that rail rows of a group just opened rise in, so the "virtualised rows do not animate" clause has that exception.
+  - Keyboard shortcuts: the `Mod+B` row was already in the branch diff and was kept.
+  - Known limits: the virtualised-rows line names the rail exception, and one new line says the rail, its buttons, `Mod+B`, the footer and the easing were not checked in a running window.
+  - Install: unchanged. Progress stays at 46 of 46. `PLAN.md` has no unticked box (`- [ ]` count is 0), and this branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-02, 114 sessions, 99 subagent runs, 705M total). Its figures replaced the old ones in the existing table, with the padding kept, so the table stays in the README's column style. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** Prettier was not run, and `pnpm format:check` was not run. This sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write` on README.md and this file, then `pnpm format:check`. No commit, merge or push was made.
+- **Noted, not changed:** the Projects section still says the scope switcher is "at the top of the sidebar". It is outside the sections this sync may edit, and this log did not check whether the switcher moved.
+- **Not verified:** the rail, the footer, `Mod+B` and the easing in a running window. The README text comes from the branch diff and the final code of the three files. No test, typecheck or lint was run.
+
+## 2026-12-02: README sync for the dock actions on every tab (feat/dock-tools)
+
+- **Question:** commit 9e8613b moves Terminal, Open folder and Open on host into the floating dock on every repository tab, after a divider. They came from `LocalActions.tsx` and now sit in `RepoPane.tsx`. Which README lines change, and does the "Tabs in the dock" entry above now say something wrong?
+- **Options considered:** a More detail Terminal bullet change (chosen); a Known limits line for the unchecked placement; a change to the "Tabs in the dock" entry.
+- **Decision and why:**
+  - Terminal bullet (More detail): the three buttons sit at the end of the dock on every repository tab, after a divider. Terminal and Open folder need a linked folder. Open on host shows for any non-local repository.
+  - "Tabs in the dock" entry: still holds and was not edited. The new buttons sit outside the collapsing git-actions group, so they do not fade with it. That entry never said the buttons were Graph-only.
+  - Known limits: no line added. The commit message does not say the placement was checked in a running window.
+  - Features table, Install and Progress: unchanged. Progress stays at 46 of 46. No PLAN.md box is unticked (all boxes read in this run), and this change is not a phase.
+  - Token-use block: `pnpm usage` ran and its output replaced the intro sentence and table, with the table padded to the README's Prettier column style. Figures: 697M total, 113 sessions and 98 subagent runs. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** Prettier was not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md DECISIONS` and `pnpm format:check` before committing. No commit, merge or push was made.
+- **Not verified:** the dock placement, the linked-folder rule and the narrow-pane case in a running window. The narrow case is read from `RepoPane.tsx` only: the three buttons are outside the group that hides on a narrow non-Graph tab, so they should still show there.
+
+## 2026-12-02: README sync for the graph's end room (fix/graph-last-row)
+
+- **Question:** commit 8939ef9 adds one row of empty scroll room after the last commit in `GitGraph.tsx` (`END_SPACE = ROW_HEIGHT`), so the last commit can be lifted above the floating dock. Keyboard moves and reveal stop one row above the bottom. Which README lines change?
+- **Options considered:** a Features table change; a Commit graph sentence in More detail (chosen); a Known limits line (chosen); a Keyboard shortcuts table change; a Progress change.
+- **Decision and why:**
+  - Commit graph (More detail): one sentence on the empty row after the last commit, so the last commit can be scrolled above the dock.
+  - Known limits: one line saying the room was not checked in a running window, and that it is a fixed row height, so a narrow Split View pane with wrapped dock actions may still cover the last commit. The keys listed are Up, Down, PageUp, PageDown, Home and End, because `onKeyDown` passes every `moveIndex` key through the same `scrollToRow` call with the reduced height. Read from the diff and that handler only.
+  - Keyboard shortcuts table: unchanged. The keys still select the same commits; only the scroll position differs.
+  - Features table and Install: unchanged. Progress stays at 46 of 46. `PLAN.md` has no unticked box (`- [ ]` count is 0), and this branch is not a PLAN.md phase.
+  - Token-use block: replaced with the output of `pnpm usage` (1 machine, 2026-12-02, 112 sessions, 97 subagent runs, 696M total). The table is padded to the README's Prettier column style, figures unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - CHANGELOG.md: not edited. It has no entry for this branch.
+- **Not done:** `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run it. No commit and no merge were made.
+- **Not verified:** the end room and the reveal in a running window (no display used). The narrow Split View case is the known limit named above. `pnpm format:check` and the tests were not run by this sync.
+
+## 2026-12-02: Tabs in the dock and tab motion (feat/dock-tabs)
+
+- **Question:** can the Graph tab's popover go, and how should switching tabs move?
+- **Decision (agreed with the user):** every tab is an icon in the dock; only a narrow pane (under 760px) keeps the popover on the Graph. The dock width animates, the git actions fade, and one highlight glides to the open tab. The incoming page slides in from its side of the dock order; the old page goes at once. The Graph slides without fading, so it cannot blink again, and its 0.5 s skeleton slides with it. Nothing slides on a repository switch or app start.
+- **Limits:** the highlight assumes 44px tab buttons with a 4px gap. A narrow pane's actions do not animate, because they wrap.
+
+## 2026-12-02: Graph skeleton on every show (feat/graph-skeleton)
+
+- **Question:** the graph's loading spinner ("Reading the history…") showed only after a 0.5 s delay, and only on the first load. Should the graph show a skeleton each time it is shown, or keep the spinner with its delay, as the recommendation had it?
+- **Options considered:** keep the spinner and its 0.5 s delay (the recommendation, per the user's brief); a skeleton that covers the graph for 0.5 s on each show, longer while the first rows load (chosen by the user).
+- **Decision and why:** the user chose the skeleton on every show, over the recommendation. `GitGraph.tsx` covers the graph with `Skeleton` rows (80 rows, clipped) while `!ready || firstLoad`. `ready` resets when the tab or pane is hidden, so each return starts with the skeleton. Rows already on screen stay during a reload (`firstLoad` needs no rows). The spinner, its delay and the `appear-late` keyframe in `shadcn.css` are removed. README: one sentence in the Commit graph bullet and the Known limits line now names the skeleton, not the spinner delay. The recommendation itself is not written in the repo, so this entry does not restate it.
+- **Decision (token use):** `pnpm usage` ran and its block is in the README. The table is padded to the Prettier column style the README uses. The figures are unchanged (691M total, 109 sessions and 95 subagent runs). `docs/token-usage.json` was updated by the script (this machine's entry only). Progress stays at 46 of 46: this branch is not a PLAN.md phase, and the PLAN.md boxes were not recounted in this run.
+- **Not done:** `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run it. No commit was made.
+- **Not verified:** the skeleton in a running window (the user saw a screenshot of an earlier skeleton only). `pnpm format:check` and the tests were not run by this sync. The earlier entries in this file (below line 386) were not searched for a spinner or skeleton decision.
+
+## 2026-12-02: README sync for feat/pill-divider
+
+- **Question:** commit 5d735a8 adds a 1px vertical divider (`h-5 w-px`, `bg-border`) between the git actions and the external actions in the repo pill (`LocalActions.tsx`). Which README lines change?
+- **Options considered:** no change, since the divider is a visual detail; a More detail sentence under Repository overview or Local clones; a Known limits line for the unchecked window.
+- **Decision and why:** no change to Features, More detail, Install, Known limits or Progress. The README does not describe the layout of the repo pill, and the divider is a one-line visual change with no new behaviour. No Known limits line was added, because the diff does not say the divider was checked in a running window. PLAN.md has no unticked boxes (not re-counted in this run), and this is a tweak, not a phase, so Progress stays at 46 of 46.
+- **Decision (token use):** `pnpm usage` ran and printed the block. The intro sentence and table were replaced with its output, with the table padded to the README's Prettier column style. Figures are unchanged (682M total, 108 sessions and 93 subagent runs). `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit and no merge. The caller asked for `pnpm format:check` and a commit as `📝 (docs): sync README` with a `Co-Authored-By: Claude Sonnet 5.5` line. This agent's rules allow only read-only git and `pnpm usage` in Bash, so `pnpm format:check` was not run. The commit and its trailer are left to the caller.
+- **Not verified:** `pnpm format:check` (not run, see above). The divider was read from the one-line diff only, not in a running window.
+
+## 2026-12-02: README sync for fix/graph-header-align
+
+- **Question:** the branch aligns graph rows with the header's horizontal insets, shows a spinner and the blocker reason as the Commit button label, and makes the Button spinner follow the text colour. Which README lines change?
+- **Decision:** no Features, More detail, Install, Known limits or Progress change. The commit button state and the row inset are small visual details that the README does not describe, and CHANGELOG.md has no Unreleased entry for them. No Known limits line was added, since the diff does not say they were checked in a running window (same as the earlier entries). PLAN.md has no unticked boxes, and this is a fix, not a phase, so the Progress line stays at 46 of 46.
+- **Decision (token use):** `pnpm usage` ran and printed the block. The intro sentence and table were replaced with its output. The table is padded to the Prettier column style the README uses (figures unchanged). `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit and no merge. The caller asked for the commit as `📝 (docs): sync README` with a `Co-Authored-By: Claude Sonnet 5.5` line, but this run's environment names Haiku 5.5, and the agent rules say the caller commits. The trailer is left to the caller.
+- **Not verified:** `pnpm format:check` and `pnpm format` were not run, because this sync allows only read-only git and `pnpm usage`. The caller must run them. The commit change was read from `git log develop..HEAD` and `git diff develop...HEAD --stat` only, not in a running window.
+
+## 2026-12-01: README sync for view motion (feat/view-motion)
+
+- **Question:** the branch adds entrance motion (`animate-rise` on the repo pane, the project overview and Home, and the Pull requests tab) and a turning sidebar chevron. Which README lines change?
+- **Decision:** the More detail Appearance bullet gets a short Motion sentence, and Known limits gets one bullet for the motion not checked in a running window, with no exit animations and no motion on virtualised rows. The Features table is not changed, because motion is a detail, not a feature row. Home is counted with the project overview, because both render through `MainPane`'s overview branch. The graph panels' `animate-pane-in` (Changes, commit detail) already exist on develop and are not described as new.
+- **Decision (format):** `pnpm usage` printed its table with `| --- |` separators. Prettier wants aligned columns, so the table is aligned. Only the spacing changed, not the figures. Prettier is the only fix needed: `pnpm format:check` passes after it.
+- **Decision (progress):** no PLAN.md phase covers motion, and PLAN.md has no unticked boxes, so the Progress checklist stays at 46 of 46. The README counts 46 entries, while PLAN.md numbers its phases to 44 (with 14a to 15b split); that mismatch is older and was not changed here.
+- **Gap:** `docs/design-system/README.md` (edited on this branch) says `rise` covers "tabs" and that `pane-in` covers graph panels. The code on this branch only adds `rise` to the Pull requests tab, so the design note is broader than the code. Not changed here, because it is not a README file.
+- **Not verified:** the motion was not checked in a running window (no display used). `pnpm usage` ran on this machine only, and the figures are its output. The commit is not made by this sync.
+
+## 2026-12-01: README sync for scope views (feat/restore-scope-view)
+
+- **Question:** switching scope now saves what was open (repositories and tabs of both panes, Split View, overview or Home) and restores it on return, kept in localStorage (`gitdeck.scopeViews.v1`, `src/renderer/src/lib/scopeView.ts`, `chooseScope` in `App.tsx`). Which README parts change? Does it need a Progress tick?
+- **Decision:** a More detail bullet under Features (**Scopes**), and one Known limits line saying the restore was not checked in a running window. The Features table row was left as it was: the new words would widen the table column, because the Organise row is shorter than the longest row. No Progress change: the feature is not a PLAN.md phase, so no checkbox is ticked and the count stays at 46 of 46. No "Not planned" item shipped. The Built with Claude Code block now holds the `pnpm usage` output, unchanged (654M total, 102 sessions and 85 subagent runs).
+- **Gap:** the `pnpm usage` table is not padded like the rest of the README tables, so `pnpm format:check` may flag README.md. Not run (not an allowed command in this sync).
+- **Commit:** not made by this sync. The caller commits as `📝 (docs): sync README`. The caller's trailer was Sonnet; the repo attribution reminder names Haiku. Left to the caller.
+- **Not verified:** the restore in a running window. `scopeView.ts` and `App.tsx` were read only; `tests/scope-view.test.ts` was not run by this sync.
+
+## 2026-12-01: README sync for the A | B conflict view (feat/conflict-side-colours)
+
+- **Question:** commits 0160e51 and 699241d make a file with conflict regions open in a full-window A | B merge view, with syntax colours, per-conflict checkboxes, an Output pane and a bar. Which README parts change? Does the "Not planned" item "a full-file three-way editor" now count as shipped? Does `pnpm format:check` pass?
+- **Options considered:** a Features table change; a More detail bullet; a Known limits line; a Progress change; running `pnpm exec prettier --write README.md` and `pnpm format:check` as the caller asked.
+- **Decision and why:**
+  - Features table, Resolve row: "Merge conflicts resolved in the app, region by region." became "Side-by-side conflict view, resolved region by region." Both are 54 characters, so the column width is unchanged and the row needs no re-alignment.
+  - More detail: a new **Conflicts** bullet after **Merge**. It names A (ours), B (theirs), syntax colours, the scroll, the per-conflict and per-pane checkboxes, the Output origin letters, the bar and the footer, and the small dialog kept for whole-file conflicts. Read from `MergeView.tsx`, `mergeView.ts` and `ConflictEditor.tsx` on the branch and from the caller's brief.
+  - Known limits: two lines. The first covers per-conflict picking, Output not freely editable, no AI resolve and no external merge tool. The second covers line numbers not staying put in the merge view and no syntax colours in the Diff view. These are the caller's left-out list.
+  - "Not planned: a full-file three-way editor" is left as it is. The view shows the whole file for A and B, with Output below. Output is not freely editable, so it is not clearly a three-way editor. This is a judgement call and the user should decide. Not changed.
+  - Install and Progress: unchanged. This branch is not a PLAN.md phase. The Progress count (46 of 46) was not re-read from PLAN.md in this run.
+  - Token-use block: `pnpm usage` run, output pasted as printed (1 machine, 2026-12-01, 99 sessions, 84 subagent runs, 649M total). `docs/token-usage.json` was updated by the script. Its table is in the script's style, not Prettier's.
+  - Prettier and `pnpm format:check` were not run. The agent rules allow only read-only git and `pnpm usage` in Bash, and the caller's extra commands are outside that. The caller must run `pnpm exec prettier --write README.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - Prettier and `pnpm format:check` were not run, so `format:check` is unknown. The pasted token table is unlikely to match Prettier's column style.
+  - The merge view was checked by the user in a running app ("it works"), as the caller said. It was not re-checked here, and this sync did not read the code in detail.
+  - The syntax colour language count (22) and the 256 KB plain-text limit are from the caller's brief and were not re-read from `highlight.ts` here. They are not in the README text.
+  - No commit was made. The changes are left in the working tree for the caller.
+
+## 2026-11-30: README sync for cherry-picking merge commits (feat/cherry-pick-merge)
+
+- **Question:** the graph menu now offers "Cherry pick commit" on a merge commit, which runs `git cherry-pick -m 1` (first parent). Reverting a merge is still refused. Which README parts change? Where does the commit go, and does the token-use table get refreshed?
+- **Options considered:** a Features table change (the Change row already names cherry-pick); a More detail change to History operations (chosen); a Known limits line (chosen); a Progress change; a CHANGELOG entry (CHANGELOG is for releases, not touched); a `pnpm usage` refresh (chosen, because the rules require it before a merge to `develop`).
+- **Decision and why:**
+  - Features table: unchanged.
+  - More detail: one clause in History operations saying a merge commit is cherry-picked against its first parent.
+  - Known limits: one line on `-m 1`, no parent choice, and reverting a merge still refused.
+  - Install, Progress: unchanged. No PLAN.md box changed on this branch, and the phase count stays at 46 of 46.
+  - Token-use table: `pnpm usage` run, output pasted unchanged. It also updated `docs/token-usage.json` (this machine's entry).
+  - Commit: the brief said to commit, but this agent's brief says not to commit and the README sync section says the caller commits. The change was left uncommitted for the caller. The requested co-author line named Sonnet 5.5, while the attribution reminder in this session named Haiku 5.5. Not resolved here.
+- **Not verified:**
+  - No test, typecheck, lint or format check was run. `pnpm format:check` may flag the token table, because its columns were not re-aligned by Prettier.
+  - The cherry-pick of a merge commit was not run in a window. The claim rests on the diff and its test in `tests/git-merge.test.ts`, which was not run here.
+  - The commit was not written by this agent.
+
 ## 2026-11-29: README sync for the notification bell (feat/clear-notifications)
 
 - **Question:** the bell now has a heading row with "Notifications · N unread", icon-only Mark all read and Clear all, and a 6-second Undo notice after Clear all. Rows show the repo, two lines of event text, an event icon (older items show a repo icon), an unread dot and muted read rows. The empty state says "You're all caught up". Which README parts change, and what is unchecked?
@@ -638,7 +804,7 @@ Newest first. Template:
   - Every stash call carries the entry's index and its commit hash. Git renumbers the list on each push or drop, so a stale index would hit the wrong stash. A mismatch fails with "The stash list changed". Drop is confirmed in main.
   - A stash message goes in as the value of `-m`, so a message such as `--include-untracked` stays text.
   - Cherry-pick and merge return `{ conflicted: true }` when they stop on conflicts and throw for everything else. A run that stops with nothing to resolve (a cherry-pick that became empty) is aborted and reported as "already in the branch". A failed start with no state left (local edits in the way) is a plain error.
-  - Cherry-picking a merge commit is refused and not offered in the menu: it needs `-m <mainline>` and a choice the UI does not have.
+  - Cherry-picking a merge commit runs `git cherry-pick -m 1` (first parent, the branch it was merged into) and is offered like any commit, as "Cherry pick commit". No parent choice yet: `-m 2` needs one. Reverting a merge is still refused.
   - Only one merge or cherry-pick at a time. The state is read from `MERGE_HEAD` and `CHERRY_PICK_HEAD` through `rev-parse --git-path`, so a state left from a past session, another tool, or a conflicting "Pull and merge" shows the same banner on open.
   - Continue stages the files that were conflicted, then runs `commit --no-edit` (merge) or `cherry-pick --continue` with `GIT_EDITOR=true`. It refuses while a conflicted file still holds a `<<<<<<<` or `>>>>>>>` line, so unfixed markers are not committed. Deleted files count as resolved. Abort is confirmed in main and undoes the conflict fixes too.
   - The banner sits in the pane header, not in the graph, so it shows on every tab. Merge entries on a branch or remote badge say which branch they merge into, with a second entry that always makes a merge commit (`--no-ff`). Neither is offered with a detached HEAD.
@@ -1006,9 +1172,82 @@ Each theme saves its own accent (`gitdeck.accent.dark`, `gitdeck.accent.light`).
 
 A click or Enter on a branch row checks it out; its other actions (merge, delete, copy…) open from a hover `⋯` or the Right arrow, so no chevron shows at rest (`onSelect` on a `submenu` entry in `ui/Menu.tsx`). Groups are the current branch, Recent (from `git reflog`, up to 5, `BranchList.recent`), Local, and Remote (origin) holding only branches with no local twin. Left out on purpose: a stash-and-switch prompt for a dirty tree (checkout keeps its current behaviour), a per-branch dirty dot (only repo-wide dirty state exists), and collapsing the Remote group. Not checked visually: there is no display here.
 
+## 2026-12-01, README sync: sidebar Local icon
+
+- **Question:** the branch `fix/sidebar-local-icon` puts the Local folder icon in the sidebar on a 20 px tile, like the host logos. Does the README need a change?
+- **Decision:** no. The change is a visual restyle of one sidebar row. The Features table, More detail, Install, Known limits and the Progress checklist do not describe that icon, and `CHANGELOG.md` has no entry for it. Nothing in the README became wrong, so nothing was edited for it.
+- **Progress:** `PLAN.md` has 222 ticked boxes and no unticked ones, and it lists 46 phase entries. `README.md` says "46 of 46 phases done" and its checklist has the same 46 entries, all ticked. No change.
+- **Token use:** `pnpm usage` ran and printed the block. The table under `## Built with Claude Code` was replaced with that output, unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Gap:** `pnpm format:check` was not run. The sync rules allow only read-only git and `pnpm usage` in this run, so the check is left to the caller. No prose was added, so the risk is in the table only (the printed table uses `| --- | ---: |` spacing, which is as the script printed it).
+- **Not verified:** the icon was not checked in a running window (read from the diff only). `pnpm format:check` was not run.
+
 ## 2026-11-29, README sync: Home layout
 
 - **Question:** the Home profile now uses the Overview card layout (header, full-width Contributions heatmap, two columns, About and Organizations on the right at 320px, one column when narrow). Which README lines change, and how should the commit be made?
 - **Decision:** only the Home row in the Features table and the Home bullet in More detail change. The table row keeps to the same width as before. The Home bullet describes the layout in one sentence. The collapse toggles and stat tiles are not in the README, so nothing is removed. The commit is not made by this sync: the agent role here says the caller commits, and the caller asked for the message `📝 (docs): sync README` with a Sonnet trailer. The repo attribution rule names Haiku, so the trailer is left to the caller.
 - **Gap:** the Features table row was shortened to keep the column width. The new text is one character off the old width, so `prettier --check` may want the padding changed. Not run (not an allowed command here).
 - **Not verified:** the Home layout was not checked in a running window (read from `HomeProfile.tsx` only). `pnpm usage` was not run, so the Built with Claude Code block is unchanged.
+
+## 2026-12-01, Conflict editor: side colours
+
+- **Question:** the Accept buttons all looked the same and the Result preview was plain text. Which colours, and what does the preview show?
+- **Decision:** (the user chose this in a Q&A round) ours is teal and theirs is purple, from the new `--ours*` and `--theirs*` tokens (mark = lane-2 or lane-3, `-text` at 4.5:1 on island and as a fill under `--window`, `-bg` as a soft tint). Red and green are left out: red means destructive, and red and green mean removed and added in diffs. An Accept button is soft until its side is chosen, then solid with `aria-pressed`. "Accept both" and "Accept the ancestor" stay neutral. Side panels use the colour on the border and header only. The card badge takes the chosen side's colour. In the Result preview each line is coloured by where it came from, with a letter in the gutter (O/T/A/E/!) and a legend, so the colour is never the only cue. The preview stays collapsed. The whole-file "Delete the file" is now `danger`.
+- **Not done:** `docs/ui-boards/Conflict*.dc.html` were not redrawn. Not checked visually: no display was used here.
+
+## 2026-12-01, Conflict editor v2: A | B merge view
+
+- **Question:** the user asked for a merge view like GitKraken's instead of the per-conflict cards.
+- **Decision:** (the user chose this in a Q&A round) a file with conflict regions opens in a full-window dialog (`Dialog width="full"`). On top, A (ours, teal) and B (theirs, purple) each show the whole file. They are lined up row for row, with hatched filler rows padding the shorter side of a hunk, and they scroll together. Below is Output, the file as it would be saved, with the origin stripe and letter (A, B, C for the common ancestor, E for edited, ! for unresolved) and a legend. Each hunk has a checkbox on each side: A only is ours, B only is theirs, both is A then B, and none leaves it open. A header checkbox takes a side for every conflict. A bar for the current conflict has ↑ ↓ (also Alt+↑ ↓), Use the ancestor, Edit (a text box above Output, not inline, so a conflict that resolves to no lines can still be edited) and Undo. Output scrolls to the current conflict. Syntax colours come from `highlight.js/lib/core` with 22 languages (a devDependency, bundled by Vite), coloured by new `--syntax-*` tokens. Text over 256 KB is shown plain. Both panes are virtualised with `@tanstack/react-virtual`. Whole-file conflicts and files with no markers left keep the small dialog.
+- **Cost:** the renderer bundle grew by about 224 KB unminified.
+- **Left out:** picking single lines inside a hunk, typing anywhere in Output, AI auto-resolve, opening an external merge tool, syntax colours in the Diff view, a sticky line-number gutter when scrolling sideways, and a drag handle between the panes.
+- **Checked:** the layout in Dark, Light and Warm, in a Vite page that rendered `MergeView` with sample data, using headless Chrome screenshots. Not checked: clicks, scroll sync and the keyboard in the running Electron app.
+
+## 2026-12-01, README sync: Profile toolbar button
+
+- **Question:** the sidebar Home entry moved to the toolbar as a Profile icon button (person icon, no label, right after Preferences). Should the README name the button and the old entry?
+- **Decision:** the Home bullet in More detail now names the toolbar Profile button and drops "Clicking Home". The Features table row is unchanged, since it describes the screen, not where the button is. The Known limits Home line now says the toolbar button was not checked in a running window. The Progress checklist is unchanged (Phase 43 was already ticked, and no PLAN.md box is open). The Built with Claude Code block was replaced with the `pnpm usage` output.
+- **Not verified:** the button and its placement were read from the diff only (`Toolbar.tsx`, `Sidebar.tsx`, `App.tsx`, `Icon.tsx`), not in a running window. `pnpm format:check` was not run by this sync, because the doc-writer command list allows only read-only git and `pnpm usage`. The caller must run it. The table in the usage block was copied as printed, so Prettier may want to re-align it. The caller asked for a `Co-Authored-By: Claude Sonnet 5.5` line, which does not match the model named in this run's environment (Haiku 5.5). The commit is left to the caller.
+
+## 2026-12-01, README sync: one-row repo header
+
+- **Question:** the repo header is now one row (smart sync button, branch picker, terminal toggle and a `···` menu). The Reload summary button and "Updated … ago" label are gone for linked repos. Does the README name any of these, and does it need a Known limits line for the new header?
+- **Decision:** no README text names the removed buttons, the "Updated … ago" label, Open on web or the old sync buttons, so Features and Known limits are unchanged. The Features rows for Change and Local clones still hold (push, pull, fetch and open folder exist, now in the sync button and the `···` menu). No Known limits line was added for the header: the diff does not say the new header was checked in a running window, and no existing line covers it. The Progress checklist is unchanged (no PLAN.md box is open for this work; Phase 40 was already ticked). The Built with Claude Code block was replaced with the `pnpm usage` output, unchanged.
+- **Not verified:** the header was read from the diff only (`RepoHeader.tsx`, `LocalActions.tsx`, `RepoPane.tsx`, `branchView.ts`), not in a running window. `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage`. `docs/token-usage.json` was updated by `pnpm usage` (this machine's entry only). The commit is not made by this sync: the caller commits it. The caller's trailer names Sonnet 5.5, while this run's environment names Haiku 5.5, so the trailer is left to the caller.
+
+## 2026-12-02, README sync: floating pill
+
+- **Question:** the repo pane now has one floating pill at the bottom centre (on the Graph tab: current-tab icon, branch, Publish/sync, Stash, More menu, Terminal, Open folder and Open on host; on other tabs: every tab as an icon). Do the README Features, More detail, Install, Known limits or Progress lines need a change?
+- **Decision:** no content change. The README does not describe the old layouts (no overflow menu contents, no top actions row, no underlined tab strip), so nothing in it became wrong. The Terminal bullet (opened from the Terminal button) still holds. The Change and Local clones rows name the actions, not where they sit. No Known limits line was added for the pill, since the diff does not say it was checked in a running window (same as the one-row header entry above). Progress is unchanged: `PLAN.md` has no unticked boxes and the README says "46 of 46 phases done".
+- **Token use:** `pnpm usage` ran and printed the block. The intro sentence and the table were replaced with its output. The table is padded to the Prettier column style the README already uses (same numbers, only the spacing differs), so `pnpm format:check` can pass. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** the commit and merge are left to the caller. `pnpm format:check` and `pnpm format` were not run, because this sync allows only read-only git and `pnpm usage`. The caller's trailer names Sonnet 5.5, while this run's environment names Haiku 5.5, so the trailer is left to the caller.
+- **Not verified:** the pill, its popovers and the centring on the graph column were read from the diff and `RepoPane.tsx`, `TabSwitcher.tsx` and `LocalActions.tsx` only, not in a running window.
+
+## 2026-12-02, README sync: no-blink fix
+
+- **Question:** the branch removes the entrance animation from the repository pane and the Graph tab, keeps the open graph panel still on return, keeps old rows on screen during a reload, and waits 0.5 s before the first-load spinner. Does the README need a change?
+- **Decision:** the Motion bullet named the repository as an entrance view, which is no longer true, so it now says a repository and the Graph tab do not animate. The Known limits motion line names which parts of the no-blink fix were not checked in a running window. The reload and spinner changes are not named in the README, so no Features line was added. Progress is unchanged: no PLAN.md box is open. The Built with Claude Code block was replaced with the `pnpm usage` output. The table is padded to the Prettier column style, as in earlier syncs, so the numbers are the same and only the spacing differs.
+- **Verified:** in a built app on a throwaway repo, returning to the Graph tab kept the same rows with no fade or spinner, and an outside commit swapped in with no blank frame.
+- **Not verified:** the repo pane without its animation, the open graph panel staying still, and the 0.5 s spinner delay.
+
+## 2026-12-02, README sync: tabs in the dock (feat/dock-tabs)
+
+- **Question:** every tab is now an icon in the floating dock (a pane under 760px keeps the popover on the Graph), the dock width animates, the highlight glides, and a tab slides in by dock order (the Graph without fading). Nothing slides on a repository switch or app start. Overview, Info and Pull requests no longer rise on a tab switch. Do the Motion sentence, the Known limits motion line or any other README line need a change?
+- **Decision:** the Motion bullet in More detail now describes the tab slide, the dock width and highlight, the Graph slide without fade, and the no-animation cases. It drops "Entrance only" and the Pull requests tab from the entrance list, since that tab now slides on a switch. The project overview and Home still ease in when they open, which this branch does not touch. The Known limits motion line now drops the Pull requests tab from the entrance list and adds a line that the tab dock has no running-window check recorded. No Features row or Install line changed: the README does not describe the popover or the old tab strip, as in the floating pill sync. Progress is unchanged: this branch ticks no PLAN.md phase, and the checklist still says 46 of 46. The Built with Claude Code block was replaced with the `pnpm usage` output, numbers unchanged from the run.
+- **Verified:** nothing is recorded as checked in a running window for this branch. The user said "great!" after a result summary but did not say what they checked, so no Known limits line says the dock was checked.
+- **Not verified:** the dock, the highlight glide, the page slide direction and the Graph slide were read from the diff only (`TabSwitcher.tsx`, `RepoPane.tsx`, `tabMotion.ts`, `shadcn.css`). The 760px threshold was read from the earlier narrow-pane entry, not re-read in code. The 44px button and 4px gap assumption in the highlight is in `DECISIONS.md` above and was not checked in the browser.
+- **Not done:** `pnpm format` or `pnpm exec prettier --write` was not run, because this sync allows only read-only git and `pnpm usage`. The table was padded by hand to the Prettier column style, as in earlier syncs. The caller must run the format check. The commit and merge are left to the caller. The caller's trailer names Sonnet 5.5, while this run's environment names Haiku 5.5, so the trailer is left to the caller.
+
+## 2026-12-02: Collapsible sidebar (feat/sidebar-rail)
+
+- **Question:** how the sidebar collapses, and where its buttons sit. The icon rail removed on 2026-11-07 is back in a new form.
+- **Options considered:** hide the sidebar completely; collapse it to a strip of icons and logos (chosen by the user).
+- **Decision and why (final state):**
+  - Collapsed, the sidebar is a 56px rail (`--rail-width`). Each host is its logo, and each repository an initial tile, since repositories have no image. The rail has no labels, filter or Unavailable group, and it ignores the typed filter, which is kept for later.
+  - The expand button is at the top of the rail, and **+** at the bottom. The rail has no refresh button.
+  - The collapse button sits beside the filter field. `Mod+B` does the same. In the terminal `Mod+B` goes to the shell, so it is ignored there. The state is kept in `gitdeck.sidebar`.
+  - Footer: **Add** (+) at the left and **Refresh all** at the right. **Add** opens a menu with **Connect account** and **Open a local repository**. In a project scope it is **Add repositories**. The "updated" time is in the refresh tooltip.
+  - Host rows have no refresh button. A host that failed keeps its retry button on its row.
+  - Motion: the width eases over `--motion-base` (180ms), and the rows of a group opened in the rail rise in. Both are off under reduced motion.
+  - A selected rail tile is filled with `--selection` and has no outline. The keyboard focus ring is unchanged.
+  - Left to the full sidebar: namespace labels, the Unavailable group, row buttons and the filter. A namespace closed in the full sidebar stays closed in the rail.
+- **Not verified:** the rail, `Mod+B`, the footer buttons and the easing were not checked in a running window by this log. The user looked at screenshots of the sidebar but did not say what they checked. No board in `docs/ui-boards/` shows the rail, so that is a gap.

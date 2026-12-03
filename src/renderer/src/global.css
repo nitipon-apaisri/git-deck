@@ -35,6 +35,20 @@ body {
     font: inherit;
     color: inherit;
   }
+  /* Anything clickable shows a pointer; utilities (cursor-default on disabled) still win. */
+  button:not(:disabled),
+  [role='button'],
+  [role='menuitem'],
+  [role='tab'],
+  [role='checkbox'],
+  [role='switch'],
+  [role='option'],
+  summary,
+  select,
+  label[for],
+  a[href] {
+    cursor: pointer;
+  }
 }
 
 @layer base {
@@ -205,4 +219,45 @@ body {
   background: var(--neutral);
   color: var(--text-muted);
   font-size: 12px;
+}
+
+/* highlight.js classes, coloured from the --syntax-* tokens (conflict editor). */
+.hljs-keyword,
+.hljs-built_in,
+.hljs-type,
+.hljs-literal,
+.hljs-selector-tag {
+  color: var(--syntax-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-addition {
+  color: var(--syntax-string);
+}
+.hljs-number {
+  color: var(--syntax-number);
+}
+.hljs-comment,
+.hljs-quote,
+.hljs-meta,
+.hljs-deletion {
+  color: var(--syntax-comment);
+}
+.hljs-comment {
+  font-style: italic;
+}
+.hljs-title,
+.hljs-section,
+.hljs-name {
+  color: var(--syntax-title);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--syntax-attr);
 }

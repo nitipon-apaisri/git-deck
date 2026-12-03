@@ -13,6 +13,8 @@ interface ToolbarProps {
   splitEnabled: boolean
   orientation: Orientation
   onToggleSplit: () => void
+  homeActive: boolean
+  onHome: () => void
   onToggleOrientation: () => void
   onSwap: () => void
   /** The scope selector shows once there is something to select. */
@@ -31,6 +33,8 @@ export function Toolbar({
   splitEnabled,
   orientation,
   onToggleSplit,
+  homeActive,
+  onHome,
   onToggleOrientation,
   onSwap,
   showScope,
@@ -48,7 +52,7 @@ export function Toolbar({
       data-inset={insetTitleBar ? 'true' : undefined}
     >
       {showScope ? (
-        <div className="w-60 min-w-0 mx-8">
+        <div className="w-60 min-w-0 mx-4">
           <ScopeSwitcher
             projects={projects}
             scope={scope}
@@ -83,6 +87,13 @@ export function Toolbar({
         />
         <NotificationBell onOpen={onOpenNotification} />
         <IconButton label="Preferences" icon="sliders" onClick={onOpenPreferences} />
+        <IconButton
+          label="Profile"
+          icon="user"
+          active={homeActive}
+          aria-pressed={homeActive}
+          onClick={onHome}
+        />
       </div>
     </header>
   )

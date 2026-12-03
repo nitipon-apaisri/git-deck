@@ -17,8 +17,10 @@ import {
 import type { AccountRepos } from '../lib/workspaceReducer'
 import { readCollapsed, toggleCollapsed } from '../state/collapsed'
 import { useNow } from '../state/useNow'
+import { cn } from '../lib/cn'
 import { BrandLogo } from './ui/BrandLogo'
 import { RepoFilter } from './RepoFilter'
+import { SidebarRail } from './SidebarRail'
 import { RepoProjectMenu } from './projects/RepoProjectMenu'
 import {
   Button,
@@ -27,6 +29,7 @@ import {
   Icon,
   IconButton,
   Island,
+  Menu,
   Skeleton,
   Spinner,
   TreeRow
@@ -55,6 +58,11 @@ export interface SidebarProjects {
 }
 
 interface SidebarProps {
+  /** Collapsed to the icon rail. */
+  rail: boolean
+  onToggleRail: () => void
+  /** Expands the sidebar and focuses the filter. */
+  onSearch: () => void
   /** The first load of accounts and links is still running. */
   loading: boolean
   /** That first load failed. */
@@ -76,11 +84,16 @@ interface SidebarProps {
   onRefresh: (accountId: string) => void
   onRefreshAll: () => void
   projects: SidebarProjects
-  /** The fixed Home entry above the list. */
-  home: { active: boolean; onOpen: () => void }
 }
 
+/** Collapsing and expanding slides the panel's edge. */
+const WIDTH_MOTION =
+  'transition-[width] duration-(--motion-base) ease-(--ease-out) motion-reduce:transition-none'
+
 export function Sidebar({
+  rail,
+  onToggleRail,
+  onSearch,
   loading,
   loadError,
   onRetryLoad,
@@ -96,14 +109,17 @@ export function Sidebar({
   onRemoveLocal,
   onRefresh,
   onRefreshAll,
-  projects: proj,
-  home
+  projects: proj
 }: SidebarProps) {
   const [query, setQuery] = useState('')
   const [menu, setMenu] = useState<{ repo: Repo; x: number; y: number } | null>(null)
+  /** Where the footer's "Add" menu opens. */
+  const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed)
   const now = useNow()
-  const searching = query.trim() !== ''
+  // The rail has no filter field, so it ignores the typed text and keeps it for later.
+  const filter = rail ? '' : query
+  const searching = filter.trim() !== ''
 
   const { scope, view } = proj
   const nodes = useMemo(() => {
@@ -113,17 +129,17 @@ export function Sidebar({
     // Local repositories lead the list, in a project too when it holds some.
     const withLocal =
       (repos[LOCAL_ACCOUNT_ID]?.length ?? 0) > 0 ? [LOCAL_GROUP, ...accounts] : accounts
-    const tree = buildTree(withLocal, repos, query)
+    const tree = buildTree(withLocal, repos, filter)
     // In a project, a host with none of its repositories would be an empty heading.
     return view ? tree.filter((node) => node.total > 0) : tree
-  }, [accounts, byAccount, query, view])
+  }, [accounts, byAccount, filter, view])
   // Keys the lists cannot show. A search only keeps the ones whose id matches.
   const unavailable = useMemo(
     () =>
       (view?.unavailable ?? []).filter(
-        (key) => !searching || key.toLowerCase().includes(query.trim().toLowerCase())
+        (key) => !searching || key.toLowerCase().includes(filter.trim().toLowerCase())
       ),
-    [view, searching, query]
+    [view, searching, filter]
   )
   const rows = useMemo(
     () => flattenRows(nodes, collapsed, searching, unavailable),
@@ -142,9 +158,9 @@ export function Sidebar({
     if (selectedKey === null) return
     const index = rows.findIndex((r) => r.kind === 'repo' && r.key === selectedKey)
     if (index >= 0) virtual.scrollToIndex(index, { align: 'auto' })
-    // Only a selection change scrolls: not every row change (a search or a collapse).
+    // Only a selection change or expanding scrolls: not every row change (a search or a collapse).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedKey])
+  }, [selectedKey, rail])
 
   function toggle(key: string): void {
     setCollapsed(toggleCollapsed(key))
@@ -163,8 +179,98 @@ export function Sidebar({
 
   const isEmpty = accounts.length === 0 && !hasLocal && !scope
 
+  function openAddMenu(button: HTMLElement): void {
+    const rect = button.getBoundingClientRect()
+    // The button sits at the bottom, so the menu flips above this point.
+    setAddAt({ x: rect.left, y: rect.top - 4 })
+  }
+  const addMenu = addAt ? (
+    <Menu
+      label="Add"
+      at={addAt}
+      entries={[
+        {
+          kind: 'item',
+          id: 'connect',
+          label: 'Connect account',
+          leading: <Icon name="plug" size="sm" />,
+          onSelect: onConnect
+        },
+        {
+          kind: 'item',
+          id: 'open',
+          label: 'Open a local repository',
+          leading: <Icon name="folder" size="sm" />,
+          onSelect: onOpenLocal
+        }
+      ]}
+      onClose={() => setAddAt(null)}
+    />
+  ) : null
+
+  const projectMenu = menu ? (
+    <RepoProjectMenu
+      repo={menu.repo}
+      at={{ x: menu.x, y: menu.y }}
+      projects={proj.projects}
+      scope={scope}
+      onToggle={(projectId, member) => proj.onToggleMember(projectId, menu.repo.key, member)}
+      onNewProject={() => proj.onNewProject([menu.repo.key])}
+      onClose={() => setMenu(null)}
+    />
+  ) : null
+
+  if (rail) {
+    return (
+      <Island
+        as="aside"
+        aria-label="Repositories"
+        className={cn('w-(--rail-width) flex-none', WIDTH_MOTION)}
+      >
+        <SidebarRail
+          ready={!loading && !loadError && !isEmpty}
+          rows={rows}
+          byAccount={byAccount}
+          selectedKey={selectedKey}
+          paneMarks={paneMarks}
+          projects={proj}
+          onSelect={onSelect}
+          onToggle={toggle}
+          onRefresh={onRefresh}
+          onMenu={(repo, x, y) => setMenu({ repo, x, y })}
+          onSearch={onSearch}
+          onAdd={openAddMenu}
+          onExpand={onToggleRail}
+        />
+        {projectMenu}
+        {addMenu}
+      </Island>
+    )
+  }
+
+  const collapseButton = (
+    <IconButton
+      label="Collapse sidebar (Ctrl/Cmd+B)"
+      icon="sidebar"
+      className="size-7"
+      onClick={onToggleRail}
+    />
+  )
+
   return (
-    <Island as="aside" aria-label="Repositories" className="w-(--sidebar-width) flex-none">
+    <Island
+      as="aside"
+      aria-label="Repositories"
+      // The content keeps its full width while the panel opens, so text does not rewrap.
+      className={cn(
+        'w-(--sidebar-width) flex-none [&>div]:min-w-(--sidebar-width) [&>nav]:min-w-(--sidebar-width)',
+        WIDTH_MOTION
+      )}
+    >
+      {/* Without the filter row, the collapse button still needs its place. */}
+      {loading || loadError || isEmpty ? (
+        <div className="flex justify-end px-2.5 pt-2.5">{collapseButton}</div>
+      ) : null}
       {loading ? (
         <SidebarSkeleton />
       ) : loadError ? (
@@ -197,16 +303,12 @@ export function Sidebar({
       ) : (
         <>
           <div className="flex flex-col gap-2 px-2.5 pt-2.5 pb-2">
-            <button
-              type="button"
-              className="flex h-7.5 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2.5 text-left text-foreground transition-[background-color,color] duration-(--motion-fast) ease-out hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:font-medium"
-              aria-pressed={home.active}
-              onClick={home.onOpen}
-            >
-              <Icon name="home" size="sm" />
-              Home
-            </button>
-            <RepoFilter value={query} onChange={setQuery} scoped={scope !== null} />
+            <div className="flex items-center gap-1">
+              <div className="min-w-0 flex-1">
+                <RepoFilter value={query} onChange={setQuery} scoped={scope !== null} />
+              </div>
+              {collapseButton}
+            </div>
             {proj.loadError ? (
               <ErrorBanner onRetry={proj.onRetryLoad}>
                 Could not load your projects: {proj.loadError}
@@ -270,49 +372,33 @@ export function Sidebar({
           </nav>
         </>
       )}
-      {isEmpty ? null : (
-        <div className="flex items-center gap-2 border-t border-border px-2.5 py-2">
-          {scope ? (
-            <Button variant="ghost" icon="plus" onClick={proj.onEditScope}>
-              Add repositories
-            </Button>
-          ) : (
-            <>
-              <Button variant="ghost" icon="plus" onClick={onConnect}>
-                Connect account
-              </Button>
-              <Button
-                variant="ghost"
-                icon="folder"
-                aria-label="Open a local repository"
-                onClick={onOpenLocal}
-              >
-                Open
-              </Button>
-            </>
-          )}
-          <span
-            className="min-w-0 flex-1 truncate text-right text-[12px] text-muted-foreground"
-            title={lastFetched !== null ? `Updated ${timeAgo(lastFetched, now)}` : undefined}
-          >
-            {anyLoading ? 'Updating…' : lastFetched !== null ? timeAgo(lastFetched, now) : ''}
-          </span>
+      {loading || loadError || isEmpty ? null : (
+        <div className="mt-auto flex border-t border-border px-1 py-2">
+          <IconButton
+            label={scope ? 'Add repositories' : 'Add'}
+            icon="plus"
+            aria-haspopup={scope ? undefined : 'menu'}
+            onClick={(e) => (scope ? proj.onEditScope() : openAddMenu(e.currentTarget))}
+          />
           {accounts.length > 0 ? (
-            <IconButton label="Refresh all" icon="refresh" onClick={onRefreshAll} />
+            <IconButton
+              className="ml-auto"
+              label={
+                anyLoading
+                  ? 'Updating…'
+                  : lastFetched !== null
+                    ? `Refresh all (updated ${timeAgo(lastFetched, now)})`
+                    : 'Refresh all'
+              }
+              icon="refresh"
+              activity={anyLoading ? 'busy' : undefined}
+              onClick={onRefreshAll}
+            />
           ) : null}
         </div>
       )}
-      {menu ? (
-        <RepoProjectMenu
-          repo={menu.repo}
-          at={{ x: menu.x, y: menu.y }}
-          projects={proj.projects}
-          scope={scope}
-          onToggle={(projectId, member) => proj.onToggleMember(projectId, menu.repo.key, member)}
-          onNewProject={() => proj.onNewProject([menu.repo.key])}
-          onClose={() => setMenu(null)}
-        />
-      ) : null}
+      {projectMenu}
+      {addMenu}
     </Island>
   )
 }
@@ -356,7 +442,7 @@ function SidebarRow({
         aria-expanded={row.expanded}
         onClick={() => onToggle(row.key)}
       >
-        <Icon name={row.expanded ? 'chevron-down' : 'chevron-right'} size="sm" />
+        <Chevron open={row.expanded} />
         Unavailable ({row.count})
       </button>
     )
@@ -400,7 +486,7 @@ function SidebarRow({
         level="namespace"
         expanded={row.expanded}
         onClick={() => onToggle(row.key)}
-        leading={<Icon name={row.expanded ? 'chevron-down' : 'chevron-right'} size="sm" />}
+        leading={<Chevron open={row.expanded} />}
       >
         {row.node.name}
       </TreeRow>
@@ -517,8 +603,10 @@ function HostRow({ node, expanded, searching, state, onToggle, onRefresh }: Host
         onClick={onToggle}
         leading={
           <>
-            <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size="sm" />
-            <Icon name="folder" size="sm" />
+            <Chevron open={expanded} />
+            <span className="grid size-5 flex-none place-items-center rounded-sm bg-secondary">
+              <Icon name="folder" />
+            </span>
           </>
         }
         trailing={<span>{searching ? node.matched : node.total}</span>}
@@ -538,7 +626,7 @@ function HostRow({ node, expanded, searching, state, onToggle, onRefresh }: Host
       onClick={onToggle}
       leading={
         <>
-          <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size="sm" />
+          <Chevron open={expanded} />
           <HostTile tile={tile} host={host} brand={account.type} />
         </>
       }
@@ -550,14 +638,6 @@ function HostRow({ node, expanded, searching, state, onToggle, onRefresh }: Host
               label={`Could not load repositories: ${state.error} Retry`}
               icon="alert"
               className="size-6 text-warning"
-              onClick={onRefresh}
-            />
-          ) : null}
-          {!state?.loading && !state?.error ? (
-            <IconButton
-              label={`Refresh ${account.label}`}
-              icon="refresh"
-              className="size-6"
               onClick={onRefresh}
             />
           ) : null}
@@ -586,5 +666,19 @@ function SidebarSkeleton() {
         </div>
       ))}
     </div>
+  )
+}
+
+/** One chevron that turns, so a group opening or closing eases instead of swapping icons. */
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex transition-transform duration-(--motion-fast) ease-(--ease-out) motion-reduce:transition-none',
+        open && 'rotate-90'
+      )}
+    >
+      <Icon name="chevron-right" size="sm" />
+    </span>
   )
 }
