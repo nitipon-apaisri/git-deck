@@ -8,6 +8,20 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-03: README sync before merging fix/ref-pill-select
+
+- **Question:** commit e937c31 adds `select-none` to the ref pills in `RefPills.tsx`, so a double-click checkout no longer selects the name. Does the README change? And the styling line in Architecture said "CSS Modules", while `CLAUDE.md` and `package.json` say shadcn/ui and Tailwind. Which is right?
+- **Options considered:** a Features or More detail line on double-click checkout (not chosen); no change for the fix; correct the styling line.
+- **Decision and why:**
+  - No change to Features, Install, Known limits or Progress. The diff is one class on the pill, a small interaction fix. It is not a feature and it is not in `CHANGELOG.md` (there is no Unreleased entry). This follows the earlier menu-toggle sync.
+  - Styling line corrected: shadcn/ui on Tailwind, colours from `tokens.css` through `var(--…)`, `shadcn.css` maps the shadcn names, no hex in components. Checked in `src/renderer/src/main.tsx` (imports `tokens.css` and `shadcn.css`), `package.json` (`tailwindcss`, `@radix-ui/*`, `class-variance-authority`, `tailwind-merge`) and the Tailwind classes in `RefPills.tsx`.
+  - Progress stays at 46 of 46. PLAN.md has no unticked box in the whole file, and this is a fix, not a phase.
+  - Token-use block: `pnpm usage` ran on 2026-12-03 (1 machine, 118 sessions, 106 subagent runs, 717M total). Its output replaced the intro sentence and table, unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Checks:** `pnpm format:check` and `pnpm test` (690 pass) were run after the sync, before the commit.
+- **Not verified:**
+  - Whether any CSS Module files remain in `src/renderer`. The directory was not listed, so the styling line says what the entry point and `package.json` show, not that no CSS Module exists.
+  - The double-click checkout behaviour in a running window. No display was used.
+
 ## 2026-12-02: README sync for the 0.4.0 entry (chore/readme-0.4.0)
 
 - **Question:** the README must match the code and the `## 0.4.0` entry in CHANGELOG.md. Which gaps are there? The one-click sync button is not in Features. The x64 cross-build line is missing from Known limits. Does anything else in the entry lack a README line? Does `pnpm format:check` pass?

@@ -163,7 +163,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - **Pure code is kept apart from Electron.** Anything that does not need Electron does not import it, so it runs under `tsx` in plain tests. The renderer's logic (graph paging, split state, project rows, sorting) is in `renderer/src/lib` as pure functions; React hooks are in `renderer/src/state`.
 - **The graph** is laid out by a stateful lane-assignment class (`src/shared/graph-layout.ts`) that accepts pages as they load. Rows are SVG, drawn only for the visible range.
 - **Panes are independent.** There is no global "current repository". Each pane owns its tab, summary, graph and scroll, so two can sit side by side.
-- **Styling** is CSS Modules with design tokens (`docs/design-system/tokens.css`). Components use `var(--…)` only, never a hex value. The theme is a `data-theme` attribute on `<html>`.
+- **Styling** is shadcn/ui components on Tailwind CSS. Colours come from the tokens in `docs/design-system/tokens.css` (copied to `src/renderer/src/tokens.css`), used as `var(--…)`, and `shadcn.css` maps the shadcn names onto them. No hex values in components. The theme is a `data-theme` attribute on `<html>`.
 - The only runtime dependencies are `react`, `react-dom` and `node-pty` (the one native module, for the integrated terminal). Fonts, UI libraries and build tools are dev dependencies.
 
 </details>
@@ -234,15 +234,15 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-02 (117 sessions and 104 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-03 (118 sessions and 106 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
-| Output      |    4.29M |
-| Fresh input |    14.3K |
-| Cache write |   19.36M |
-| Cache read  |     688M |
-| **Total**   | **712M** |
+| Output      |    4.32M |
+| Fresh input |    14.4K |
+| Cache write |   19.67M |
+| Cache read  |     693M |
+| **Total**   | **717M** |
 
 Most of the total is cache reads, which are billed at a much lower rate, so the total is not a measure of cost. This is a snapshot, refreshed on each README sync.
 
