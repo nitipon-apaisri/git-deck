@@ -455,6 +455,13 @@ test('repos.fetch does not resurrect the cache of an account removed meanwhile',
   assert.equal(r.store.getCachedRepos('acc1'), null)
 })
 
+test('profile.wrapped reads one account, like profile.get', async () => {
+  const r = await rig({ seed: true })
+  await assert.rejects(r.api.profile.get('ghost'), /Account not found/)
+  await assert.rejects(r.api.profile.wrapped('ghost'), /Account not found/)
+  assert.equal((await r.api.profile.wrapped('acc1')).username, 'octo')
+})
+
 test('summary.fetch needs a cached repo, dedupes and caches', async () => {
   const r = await rig()
   await assert.rejects(r.api.summary.fetch('acc1:404'), /Repository not found/)

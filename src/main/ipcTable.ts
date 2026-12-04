@@ -53,6 +53,7 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     repoActivity: ([key, refresh]) => api.repo.activity(key as string, refresh as boolean),
     repoTags: ([key, refresh]) => api.repo.tags(key as string, refresh as boolean),
     profileGet: ([id]) => api.profile.get(id as string),
+    profileWrapped: ([id]) => api.profile.wrapped(id as string),
     changesList: ([key]) => api.changes.list(key as string),
     changesChecks: ([key, ref]) => api.changes.checks(key as string, ref as string),
     changesCreate: ([key, input]) =>

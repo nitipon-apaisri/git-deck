@@ -1111,6 +1111,10 @@ export function createService(deps: ServiceDeps): {
       get: guard(async (accountId) => {
         const account = requireAccount(accountId)
         return makeProvider(account, requireToken(account)).getProfile()
+      }),
+      wrapped: guard(async (accountId) => {
+        const account = requireAccount(accountId)
+        return makeProvider(account, requireToken(account)).wrapped(new Date())
       })
     },
     changes: {

@@ -53,7 +53,8 @@ const api: Api = {
     tags: (repoKey, refresh) => call(IPC.repoTags, repoKey, refresh)
   },
   profile: {
-    get: (accountId) => call(IPC.profileGet, accountId)
+    get: (accountId) => call(IPC.profileGet, accountId),
+    wrapped: (accountId) => call(IPC.profileWrapped, accountId)
   },
   changes: {
     list: (repoKey) => call(IPC.changesList, repoKey),
