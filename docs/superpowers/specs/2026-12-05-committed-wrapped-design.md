@@ -48,6 +48,8 @@ direct posting to social networks.
 
 - "Committed <year>" top left.
 - Total commits, weight 700 (a deliberate exception to the 400–600 rule).
+- On GitLab accounts the line under the total reads "commits this year · estimated", on screen and
+  in the saved image.
 - Heatmap of commits per day, with no month labels.
 - Longest streak, average streak, busiest day, busiest month.
 - Top languages: logo only, no names or percentages, most used first. The name is the logo's
@@ -101,7 +103,8 @@ fail, leave that row out.
    its name instead, so the card never shows an unidentifiable mark.
 2. The card ignores the accent preset and stays orange, so the branch never matches the blue line.
 3. Rendering as SVG, so the screen and the saved file share one layout.
-4. The estimate and private-work notes sit in the dialog, not on the card or the image.
+4. The longer estimate explanation and the private-work note sit in the dialog, not on the card or
+   the image.
 5. A long username is shortened with an ellipsis.
 
 ## Left to the builder
