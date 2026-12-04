@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { topLanguages, wrappedStats, yearDays } from '../src/shared/wrapped'
+import {
+  footerLayout,
+  languageSlots,
+  topLanguages,
+  wrappedStats,
+  yearDays
+} from '../src/shared/wrapped'
 
 const at = (iso: string): Date => new Date(`${iso}T12:00:00Z`)
 
@@ -47,4 +53,33 @@ test('topLanguages weights shares by commits and reads only the 5 busiest repos'
   ]
   assert.deepEqual(topLanguages(repos), ['TypeScript', 'Shell', 'Go'])
   assert.deepEqual(topLanguages([{ commits: 3, languages: {} }]), [])
+})
+
+test('footer: logo and name are centred, a long name is cut', () => {
+  assert.deepEqual(footerLayout('ab'), { text: 'ab', x: 198, textX: 224 })
+  const long = footerLayout('x'.repeat(60))
+  assert.equal(long.text.length, 28)
+  assert.ok(long.text.endsWith('…') && long.x >= 64)
+})
+
+test('language slots stay inside the card', () => {
+  const slots = languageSlots(
+    ['Jupyter Notebook', 'Objective-C++', 'Common Workflow Language'],
+    () => false
+  )
+  const last = slots[slots.length - 1]
+  assert.ok(last.x + last.width <= 408)
+  assert.equal(slots.length, 3)
+})
+
+test('language slots: logos keep their size, Go is wider, text is not cut when it fits', () => {
+  const slots = languageSlots(['Go', 'CSS', 'Nix'], (name) => name !== 'Nix')
+  assert.deepEqual(
+    slots.map((s) => [s.x, s.width, s.logo, s.text]),
+    [
+      [72, 40, true, 'Go'],
+      [132, 28, true, 'CSS'],
+      [180, 27, false, 'Nix']
+    ]
+  )
 })

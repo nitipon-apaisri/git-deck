@@ -101,3 +101,36 @@ export function topLanguages(
     .slice(0, 3)
     .map(([name]) => name)
 }
+
+// Layout of the 440 wide card. Text is monospaced there, 9 units per character at 15px.
+const CHAR = 9
+
+export function footerLayout(username: string): { text: string; x: number; textX: number } {
+  const text = username.length > 28 ? `${username.slice(0, 27)}…` : username
+  const logo = 18 + 8
+  const x = (440 - logo - text.length * CHAR) / 2
+  return { text, x, textX: x + logo }
+}
+
+/** The language row, x 72 to 408: a logo where there is one, else the name, shortened to fit. */
+export function languageSlots(
+  names: readonly string[],
+  hasLogo: (name: string) => boolean
+): { name: string; logo: boolean; x: number; width: number; text: string }[] {
+  const slots = names.map((name) => ({ name, logo: hasLogo(name), text: name }))
+  const width = (s: (typeof slots)[number]): number =>
+    s.logo ? (s.name === 'Go' ? 40 : 28) : s.text.length * CHAR
+  const used = (): number => slots.reduce((sum, s) => sum + width(s), 20 * (slots.length - 1))
+  while (used() > 336) {
+    const longest = slots
+      .filter((s) => !s.logo)
+      .reduce((a, b) => (b.text.length > a.text.length ? b : a))
+    longest.text = `${longest.text.replace(/…$/, '').slice(0, -1)}…`
+  }
+  let x = 72
+  return slots.map((s) => {
+    const slot = { ...s, x, width: width(s) }
+    x += slot.width + 20
+    return slot
+  })
+}
