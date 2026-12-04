@@ -39,7 +39,7 @@ test('wrappedStats with no commits', () => {
 })
 
 test('topLanguages weights shares by commits and reads only the 5 busiest repos', () => {
-  const repos = [
+  const repos: Parameters<typeof topLanguages>[0] = [
     { commits: 100, languages: { TypeScript: 900, CSS: 100 } },
     { commits: 50, languages: { Go: 10 } },
     ...Array.from({ length: 3 }, () => ({ commits: 20, languages: { Shell: 1 } })),
