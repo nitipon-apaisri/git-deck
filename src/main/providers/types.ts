@@ -9,6 +9,7 @@ import type {
   RepoSummary,
   VerifiedUser
 } from '../../shared/types'
+import type { WrappedData } from '../../shared/wrapped'
 
 export type { VerifiedUser }
 
@@ -18,6 +19,8 @@ export interface GitProvider {
   listRepos(): Promise<Repo[]>
   /** The Home profile. Never throws for a single failed piece; throws when every piece failed. */
   getProfile(): Promise<ProfileInfo>
+  /** Commits per day since 1 January of `today`'s year. Throws when any count is missing. */
+  wrapped(today: Date): Promise<WrappedData>
   /** Never throws for a single failed piece: it becomes null or empty. */
   getSummary(repo: Repo): Promise<RepoSummary>
   /** The most recently updated pull/merge requests, any state. */
