@@ -8,6 +8,26 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-05: README sync for the Committed card (feat/committed-wrapped)
+
+- **Question:** the branch adds a "Committed <year>" button in the Home profile header. It opens a dialog with one account's commits since 1 January: total, heatmap, longest and average streak, busiest day and month, and up to three languages. Save as image writes a PNG. No repository names. Which README parts change, and what is unchecked?
+- **Options considered:** a Features table change on the Home row (not chosen: the row would need re-padding to the column width, and the Prettier style could not be checked here); a More detail sentence in the Home bullet (chosen); Known limits lines (chosen); a Progress change; a CHANGELOG entry (not chosen: CHANGELOG has no Unreleased entry and the 0.4.0 entry is not edited by a README sync).
+- **Decision and why:**
+  - More detail, Home bullet: one set of sentences on the button, the card's contents, the no-repository-names rule, the dark card with the orange accent, Save as image, and the GitLab estimate and GitHub notes. Read from `HomeProfile.tsx` (the `Committed` button), `WrappedDialog.tsx` (the notes and Save as image), `WrappedCard.tsx` and `shared/wrapped.ts` (contents, languages up to three, the logo or name rule, the estimated and restricted flags).
+  - Known limits: two lines. The first says the button, dialog, card and Save as image were not checked in a running window, and that nobody has seen the card or a saved PNG. The second says the GitLab figures are estimates from push events, and gives the GitHub limits (private contributions, the 100-repositories-per-quarter streaks and busiest day). The GitHub limit is shown in the dialog only when the data reports it, so the line says "can".
+  - Features table: unchanged. The Home row still holds, and the card is described in More detail.
+  - Install: unchanged. No package.json or script change is in the branch diff.
+  - Progress: stays at 46 of 46. PLAN.md has no unticked box (every box in its 894 lines was read in this run), and the card is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-04, 121 sessions, 109 subagent runs, 733M total). Its output replaced the intro sentence and table, unchanged, as the README sync rule says. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:**
+  - `pnpm exec prettier --write` was not run on README.md or this file. This sync allows only read-only git and `pnpm usage` in Bash. The pasted token table is not in Prettier's column style, so `pnpm format:check` may flag README.md. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check`.
+  - No commit, push or merge was made. The caller commits as `📝 (docs): sync README`.
+- **Not verified:**
+  - The card, the dialog, the button, the PNG and the notes in a running window. No display was used.
+  - The GitHub notes: whether a given account sees them depends on the data, and the code path that sets `restricted` and `partial` was read from `shared/wrapped.ts` and `WrappedDialog.tsx` only, not from the GitHub provider.
+  - The language logo rule (a logo where one exists, else the name) and the top-three count were read from the code, not run.
+  - Tests for the branch (`tests/wrapped.test.ts`, `tests/wrapped-providers.test.ts`, `tests/service.test.ts`) and typecheck and lint were not run by this sync.
+
 ## 2026-12-03: README sync before merging fix/ref-pill-select
 
 - **Question:** commit e937c31 adds `select-none` to the ref pills in `RefPills.tsx`, so a double-click checkout no longer selects the name. Does the README change? And the styling line in Architecture said "CSS Modules", while `CLAUDE.md` and `package.json` say shadcn/ui and Tailwind. Which is right?
