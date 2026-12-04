@@ -48,9 +48,10 @@ direct posting to social networks.
 
 - "Committed <year>" top left.
 - Total commits, weight 700 (a deliberate exception to the 400–600 rule).
-- Heatmap of commits per day, with month labels.
+- Heatmap of commits per day, with no month labels.
 - Longest streak, average streak, busiest day, busiest month.
-- Top languages: logo and name, no percentages, most used first.
+- Top languages: logo only, no names or percentages, most used first. The name is the logo's
+  accessible label.
 - Bottom centre: host mark, then the username, in `font-mono`.
 - Thick (4px) blue main line down the left with an orange branch carrying a dot per stat.
 - Inter elsewhere. No GitDeck logo or name.
@@ -96,7 +97,8 @@ fail, leave that row out.
 
 ## Calls I made (check these)
 
-1. Language logos: about 20 common languages bundled from svgl.app; others get a coloured dot.
+1. Language logos: about 20 common languages bundled from svgl.app; a language without a logo shows
+   its name instead, so the card never shows an unidentifiable mark.
 2. The card ignores the accent preset and stays orange, so the branch never matches the blue line.
 3. Rendering as SVG, so the screen and the saved file share one layout.
 4. The estimate and private-work notes sit in the dialog, not on the card or the image.
