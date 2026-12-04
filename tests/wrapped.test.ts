@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
   footerLayout,
@@ -90,4 +91,36 @@ test('inlineVars replaces every token reference', () => {
     n === '--island' ? ' #111111' : '#222222'
   )
   assert.equal(out, '<rect fill="#111111" stroke="#222222"/>')
+})
+
+test('the card stays dark orange whatever theme the app is in', () => {
+  const css = readFileSync('src/renderer/src/appearance.css', 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    ''
+  )
+  for (const theme of ['dark', 'light', 'warm']) {
+    // <html data-theme={theme}> > <div data-theme="dark"> > <svg data-accent-dot="orange">
+    const ancestors = [theme, 'dark']
+    const matches = (selector: string): boolean => {
+      const parts = selector.trim().split(/\s+/)
+      if (parts.pop() !== "[data-accent-dot='orange']") return false
+      let from = 0
+      return parts.every((part) => {
+        const at = ancestors.findIndex(
+          (t, i) => i >= from && (part === '[data-theme]' || part === `[data-theme='${t}']`)
+        )
+        from = at + 1
+        return at >= 0
+      })
+    }
+    let best = { weight: 0, accent: '' }
+    for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      for (const selector of selectors.split(',').filter(matches)) {
+        const weight = selector.split('[').length - 1
+        const accent = /--accent:\s*(#\w+)/.exec(body)?.[1] ?? ''
+        if (weight >= best.weight) best = { weight, accent }
+      }
+    }
+    assert.equal(best.accent, '#f0903c', `app theme ${theme}`)
+  }
 })
