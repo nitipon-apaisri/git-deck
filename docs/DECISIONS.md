@@ -1272,3 +1272,14 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Decision:** one sentence added to the History operations bullet in More detail, saying the Create tag button or the tag's row shows a spinner while a tag is created, pushed or deleted. The Features table, Install, Known limits and Progress are unchanged. Known limits gets no spinner line, because the spinner has no recorded running-window check either way. Progress is unchanged: no PLAN.md phase is open, and the checklist still says 46 of 46. Install was checked against the `package.json` scripts and matches. The Built with Claude Code block was replaced with the `pnpm usage` output, and the table was padded to the Prettier column style, as in earlier syncs, so the numbers are the same and only the spacing differs.
 - **Verified:** `TagsDialog.tsx` was read in full (the only file in the branch diff, 42 insertions and 16 deletions). The Create tag label and `activity` prop, the `busyTag` spinner and the `Creating…` and `Creating and pushing…` labels are all in that file.
 - **Not verified:** the spinners were not seen in a running window. The `activity` prop on `Button` was not read in `components/ui/`, so how it draws the spinner was not checked. `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage`. The commit is left to the caller.
+
+## 2026-12-05: Committed year-in-review card (feat/committed-wrapped)
+
+- **Question:** how the "Committed <year>" card is drawn, counted and saved. Design: `docs/superpowers/specs/2026-12-05-committed-wrapped-design.md`.
+- **Decision and why:**
+  - The card is one SVG, used on screen and for the PNG, so both share one layout. The image gets embedded fonts, data-URI logos and token values written in, because an SVG loaded as an image sees no app CSS.
+  - The total is weight 700, a deliberate exception to the 400–600 rule. Past 5 characters it shrinks to stay on the card.
+  - Colours come from tokens but are pinned to the dark theme and the orange accent, whatever the app is set to. The heatmap is the accent at four opacities, since the dark heat tokens are blue.
+  - Language logos come from svgl.app. A language without one shows its name.
+  - GitHub counts come from `contributionsCollection`, one query per quarter. GitLab counts come from push events, so they are labelled "estimated" on the card.
+  - `inlineVars` sits in `src/shared/wrapped.ts` and the image code beside the card, because `tsconfig.node.json` type-checks `renderer/src/lib` without DOM types.

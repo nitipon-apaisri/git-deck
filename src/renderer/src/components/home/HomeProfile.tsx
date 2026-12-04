@@ -21,6 +21,7 @@ import {
   type IconName
 } from '../ui'
 import { cn } from '@/lib/cn'
+import { WrappedDialog } from './WrappedDialog'
 
 const EVENT_ICONS: Record<EventKind, IconName> = {
   push: 'arrow-up',
@@ -153,6 +154,8 @@ function ProfileBody({
           </div>
           {profile.bio ? <p className="m-0 max-w-140">{profile.bio}</p> : null}
         </div>
+        {/* Keyed, so switching accounts closes the dialog. */}
+        <Committed key={account.id} accountId={account.id} />
       </header>
 
       <Card title="Contributions" sub="Last 12 months" note={heatmapNote}>
@@ -303,6 +306,18 @@ function ProfileBody({
         Profile data is read with your account token, which stays encrypted in your OS keychain.
       </p>
     </div>
+  )
+}
+
+function Committed({ accountId }: { accountId: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="ghost" onClick={() => setOpen(true)}>
+        Committed {new Date().getUTCFullYear()}
+      </Button>
+      {open ? <WrappedDialog accountId={accountId} onClose={() => setOpen(false)} /> : null}
+    </>
   )
 }
 
