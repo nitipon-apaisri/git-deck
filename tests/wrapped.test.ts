@@ -51,10 +51,10 @@ test('wrappedStats: the earlier of two equal longest streaks wins, a streak can 
 })
 
 test('streakText and monthText', () => {
-  assert.equal(streakText(27, '2026-03-03', '2026-03-29'), '27 days (3 Mar - 29 Mar)')
-  assert.equal(streakText(1, '2026-09-05', '2026-09-05'), '1 day (5 Sep)')
-  assert.equal(streakText(0, null, null), '0 days')
-  assert.equal(monthText('May', 12345), 'May (12,345)')
+  assert.equal(streakText(27, '2026-03-03', '2026-03-29'), '27 Days (03/03 - 29/03)')
+  assert.equal(streakText(1, '2026-09-05', '2026-09-05'), '1 Day (05/09)')
+  assert.equal(streakText(0, null, null), '0 Days')
+  assert.equal(monthText('May', 12345), 'May - 12,345 committed')
   assert.equal(monthText(null, 0), '—')
 })
 

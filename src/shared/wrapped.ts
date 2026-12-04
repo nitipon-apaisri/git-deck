@@ -98,10 +98,10 @@ export function wrappedStats(days: readonly DayCount[]): {
   }
 }
 
-export const dayCount = (n: number): string => `${n} ${n === 1 ? 'day' : 'days'}`
+export const dayCount = (n: number): string => `${n} ${n === 1 ? 'Day' : 'Days'}`
 
-const shortDate = (date: string): string =>
-  `${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3)}`
+/** DD/MM */
+const shortDate = (date: string): string => `${date.slice(8)}/${date.slice(5, 7)}`
 
 export function streakText(length: number, from: string | null, to: string | null): string {
   if (!from || !to) return dayCount(length)
@@ -110,7 +110,7 @@ export function streakText(length: number, from: string | null, to: string | nul
 }
 
 export const monthText = (month: string | null, total: number): string =>
-  month ? `${month} (${total.toLocaleString('en-US')})` : '—'
+  month ? `${month} - ${total.toLocaleString('en-US')} committed` : '—'
 
 /** Each repository's language shares, weighted by your commits there; the 5 busiest repositories. */
 export function topLanguages(
