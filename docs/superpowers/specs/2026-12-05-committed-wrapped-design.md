@@ -95,7 +95,11 @@ fail, leave that row out.
 - "Save as image" serialises that SVG, draws it on a canvas at 2x and downloads a PNG. Fonts and
   logos must be embedded as data URIs and token colours resolved to values, or they are lost in the
   file.
-- Colours come from tokens, pinned to the dark theme and the default orange accent.
+- Colours come from tokens, pinned to the dark theme and the orange accent preset. The heatmap
+  uses the accent at four opacities, because the dark theme's heat tokens are blue. It draws the
+  whole year, with days after today empty.
+- If GitHub's daily entries add up to less than its total, the dialog says streaks and busiest day
+  are partial.
 
 ## Calls I made (check these)
 
