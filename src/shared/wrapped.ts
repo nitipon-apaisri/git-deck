@@ -134,3 +134,8 @@ export function languageSlots(
     return slot
   })
 }
+
+/** Writes token values into markup that will be read without the app's stylesheets. */
+export function inlineVars(svg: string, lookup: (name: string) => string): string {
+  return svg.replace(/var\((--[\w-]+)\)/g, (_, name: string) => lookup(name).trim())
+}

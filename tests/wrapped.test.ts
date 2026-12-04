@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   footerLayout,
+  inlineVars,
   languageSlots,
   topLanguages,
   wrappedStats,
@@ -82,4 +83,11 @@ test('language slots: logos keep their size, Go is wider, text is not cut when i
       [180, 27, false, 'Nix']
     ]
   )
+})
+
+test('inlineVars replaces every token reference', () => {
+  const out = inlineVars('<rect fill="var(--island)" stroke="var(--accent)"/>', (n) =>
+    n === '--island' ? ' #111111' : '#222222'
+  )
+  assert.equal(out, '<rect fill="#111111" stroke="#222222"/>')
 })
