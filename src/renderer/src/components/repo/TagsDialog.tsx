@@ -14,6 +14,7 @@ import {
   Icon,
   IconButton,
   Menu,
+  Spinner,
   Textarea,
   TextInput,
   type MenuEntry
@@ -104,6 +105,10 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
   const [name, setName] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  // The tag whose row shows a spinner while its action runs.
+  const [busyTag, setBusyTag] = useState<string | null>(null)
+  // Only create runs without a tag, so no row spinner means the create is the one running.
+  const creating = busy && busyTag === null
   const [problem, setProblem] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -137,8 +142,13 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
     }
   }, [path, version])
 
-  async function act(work: () => Promise<unknown>, done?: string): Promise<boolean> {
+  async function act(
+    work: () => Promise<unknown>,
+    done?: string,
+    tagName?: string
+  ): Promise<boolean> {
     setBusy(true)
+    setBusyTag(tagName ?? null)
     setProblem(null)
     setNote(null)
     try {
@@ -151,6 +161,7 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
       return false
     } finally {
       setBusy(false)
+      setBusyTag(null)
       reload()
       onChanged()
     }
@@ -208,7 +219,8 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
       label: 'Delete locally',
       danger: true,
       leading: <Icon name="trash" size="sm" />,
-      onSelect: () => void act(() => window.api.local.deleteTag(path, tag.name))
+      onSelect: () =>
+        void act(() => window.api.local.deleteTag(path, tag.name), undefined, tag.name)
     },
     {
       kind: 'item',
@@ -219,7 +231,8 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
       onSelect: () =>
         void act(
           () => window.api.local.deleteRemoteTag(path, tag.name),
-          `Deleted ${tag.name} on the remote.`
+          `Deleted ${tag.name} on the remote.`,
+          tag.name
         )
     }
   ]
@@ -265,8 +278,14 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
             )}
           </Field>
           <div className="flex flex-wrap items-center gap-4">
-            <Button variant="primary" icon="tag" type="submit" disabled={busy || !name.trim()}>
-              Create tag
+            <Button
+              variant="primary"
+              icon="tag"
+              type="submit"
+              activity={creating ? 'busy' : undefined}
+              disabled={busy || !name.trim()}
+            >
+              {creating ? (pushAfter ? 'Creating and pushing…' : 'Creating…') : 'Create tag'}
             </Button>
             <label className="flex cursor-pointer items-center gap-2 text-[13px]">
               <input
@@ -349,20 +368,27 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
                       onClick={() =>
                         void act(
                           () => window.api.local.pushTag(path, tag.name),
-                          `Pushed ${tag.name}.`
+                          `Pushed ${tag.name}.`,
+                          tag.name
                         )
                       }
                     />
-                    <IconButton
-                      label={`More actions for ${tag.name}`}
-                      aria-haspopup="menu"
-                      icon="more"
-                      disabled={busy}
-                      onClick={(e) => {
-                        const r = e.currentTarget.getBoundingClientRect()
-                        setMenu({ tag, x: r.left, y: r.bottom + 4 })
-                      }}
-                    />
+                    {busyTag === tag.name ? (
+                      <span className="flex h-8 w-8 items-center justify-center">
+                        <Spinner label={`Working on ${tag.name}`} />
+                      </span>
+                    ) : (
+                      <IconButton
+                        label={`More actions for ${tag.name}`}
+                        aria-haspopup="menu"
+                        icon="more"
+                        disabled={busy}
+                        onClick={(e) => {
+                          const r = e.currentTarget.getBoundingClientRect()
+                          setMenu({ tag, x: r.left, y: r.bottom + 4 })
+                        }}
+                      />
+                    )}
                   </li>
                 )
               })}
