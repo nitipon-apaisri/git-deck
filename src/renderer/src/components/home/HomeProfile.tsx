@@ -313,7 +313,7 @@ function Committed({ account }: { account: Account }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)}>
+      <Button variant="soft" icon="bar-chart" onClick={() => setOpen(true)}>
         Committed {new Date().getUTCFullYear()}
       </Button>
       {open ? (
