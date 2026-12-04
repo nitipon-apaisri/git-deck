@@ -25,7 +25,7 @@ const languageLogo = (name: string): string | undefined =>
   FILES[`../../assets/logos/lang/${SLUGS[name] ?? name.toLowerCase()}.svg`]
 
 const HEAT_OPACITY = [1, 0.3, 0.5, 0.75, 1]
-const ROW_LABELS = ['Longest streak', 'Average streak', 'Busiest day', 'Busiest month']
+const ROW_LABELS = ['Longest streak', 'Busiest month', 'Average streak', 'Busiest day']
 const muted = 'var(--text-muted)'
 
 /**
@@ -45,9 +45,9 @@ export function WrappedCard({
   const stats = wrappedStats(data.days)
   const values = [
     streakText(stats.longest, stats.longestFrom, stats.longestTo),
+    monthText(stats.busiestMonth, stats.busiestMonthTotal),
     dayCount(stats.average),
-    stats.busiestDay ?? '—',
-    monthText(stats.busiestMonth, stats.busiestMonthTotal)
+    stats.busiestDay ?? '—'
   ]
   const total = data.total.toLocaleString('en-US')
   const caption = `commits this year${data.estimated ? ' · estimated' : ''}`

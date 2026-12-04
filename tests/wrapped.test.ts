@@ -36,7 +36,7 @@ test('wrappedStats: streaks cross months, a single day counts as 1', () => {
     longestFrom: '2026-01-30',
     longestTo: '2026-02-01',
     average: 2,
-    busiestDay: 'Thursday',
+    busiestDay: 'THURSDAY',
     busiestMonth: 'February',
     busiestMonthTotal: 10
   })
@@ -51,10 +51,10 @@ test('wrappedStats: the earlier of two equal longest streaks wins, a streak can 
 })
 
 test('streakText and monthText', () => {
-  assert.equal(streakText(27, '2026-03-03', '2026-03-29'), '27 Days (03/03 - 29/03)')
-  assert.equal(streakText(1, '2026-09-05', '2026-09-05'), '1 Day (05/09)')
-  assert.equal(streakText(0, null, null), '0 Days')
-  assert.equal(monthText('May', 12345), 'May - 12,345 committed')
+  assert.equal(streakText(27, '2026-03-03', '2026-03-29'), '27 DAYS [ 03/03 - 29/03 ]')
+  assert.equal(streakText(1, '2026-09-05', '2026-09-05'), '1 DAY [ 05/09 ]')
+  assert.equal(streakText(0, null, null), '0 DAYS')
+  assert.equal(monthText('May', 12345), 'MAY [ 12,345 committed ]')
   assert.equal(monthText(null, 0), '—')
 })
 

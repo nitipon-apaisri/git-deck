@@ -23,7 +23,7 @@ export interface WrappedData {
   partial: boolean
 }
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
 const MONTHS = [
   'January',
   'February',
@@ -98,7 +98,7 @@ export function wrappedStats(days: readonly DayCount[]): {
   }
 }
 
-export const dayCount = (n: number): string => `${n} ${n === 1 ? 'Day' : 'Days'}`
+export const dayCount = (n: number): string => `${n} ${n === 1 ? 'DAY' : 'DAYS'}`
 
 /** DD/MM */
 const shortDate = (date: string): string => `${date.slice(8)}/${date.slice(5, 7)}`
@@ -106,11 +106,11 @@ const shortDate = (date: string): string => `${date.slice(8)}/${date.slice(5, 7)
 export function streakText(length: number, from: string | null, to: string | null): string {
   if (!from || !to) return dayCount(length)
   const range = from === to ? shortDate(from) : `${shortDate(from)} - ${shortDate(to)}`
-  return `${dayCount(length)} (${range})`
+  return `${dayCount(length).toUpperCase()} [ ${range} ]`
 }
 
 export const monthText = (month: string | null, total: number): string =>
-  month ? `${month} - ${total.toLocaleString('en-US')} committed` : '—'
+  month ? `${month.toUpperCase()} [ ${total.toLocaleString('en-US')} committed ]` : '—'
 
 /** Each repository's language shares, weighted by your commits there; the 5 busiest repositories. */
 export function topLanguages(
