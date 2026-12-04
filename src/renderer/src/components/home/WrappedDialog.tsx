@@ -8,11 +8,20 @@ import { saveCardPng } from './wrappedImage'
 const NOTES = {
   estimated: 'GitLab figures are estimated from your push events.',
   restricted: 'Some private contributions are not included.',
-  partial: 'Streaks and busiest day cover your 100 most active repositories per quarter.'
+  partial:
+    'Streaks, busiest day and busiest month cover your 100 most active repositories per quarter.'
 } as const
 
 /** The "Committed <year>" card of one account, read fresh each time it opens. */
-export function WrappedDialog({ accountId, onClose }: { accountId: string; onClose: () => void }) {
+export function WrappedDialog({
+  accountId,
+  selfHosted,
+  onClose
+}: {
+  accountId: string
+  selfHosted: boolean
+  onClose: () => void
+}) {
   const [data, setData] = useState<WrappedData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -83,7 +92,7 @@ export function WrappedDialog({ accountId, onClose }: { accountId: string; onClo
       ) : !shown ? (
         <p className="m-0 py-4 text-center text-muted-foreground">No commits yet this year.</p>
       ) : (
-        <WrappedCard ref={card} data={shown} />
+        <WrappedCard ref={card} data={shown} selfHosted={selfHosted} />
       )}
       {saveError ? <ErrorBanner>Could not save the image: {saveError}</ErrorBanner> : null}
       {data

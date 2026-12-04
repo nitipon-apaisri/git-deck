@@ -51,17 +51,29 @@ export function yearDays(today: Date, counts: ReadonlyMap<string, number>): DayC
 
 export function wrappedStats(days: readonly DayCount[]): {
   longest: number
+  /** The longest streak's first and last day; the earlier one of equal streaks. */
+  longestFrom: string | null
+  longestTo: string | null
   average: number
   busiestDay: string | null
   busiestMonth: string | null
+  busiestMonthTotal: number
 } {
   const streaks: number[] = []
   const weekdays = WEEKDAYS.map(() => 0)
   const months = MONTHS.map(() => 0)
   let run = 0
-  for (const { date, count } of days) {
+  let longest = 0
+  let longestFrom: string | null = null
+  let longestTo: string | null = null
+  for (const [i, { date, count }] of days.entries()) {
     if (count > 0) {
       run++
+      if (run > longest) {
+        longest = run
+        longestFrom = days[i - run + 1].date
+        longestTo = date
+      }
       const d = new Date(`${date}T00:00:00Z`)
       weekdays[d.getUTCDay()] += count
       months[d.getUTCMonth()] += count
@@ -76,12 +88,29 @@ export function wrappedStats(days: readonly DayCount[]): {
     streaks.length ? names[sums.indexOf(Math.max(...sums))] : null
   const mean = streaks.reduce((a, b) => a + b, 0) / (streaks.length || 1)
   return {
-    longest: Math.max(0, ...streaks),
+    longest,
+    longestFrom,
+    longestTo,
     average: Math.round(mean * 10) / 10,
     busiestDay: busiest(weekdays, WEEKDAYS),
-    busiestMonth: busiest(months, MONTHS)
+    busiestMonth: busiest(months, MONTHS),
+    busiestMonthTotal: Math.max(...months)
   }
 }
+
+export const dayCount = (n: number): string => `${n} ${n === 1 ? 'day' : 'days'}`
+
+const shortDate = (date: string): string =>
+  `${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3)}`
+
+export function streakText(length: number, from: string | null, to: string | null): string {
+  if (!from || !to) return dayCount(length)
+  const range = from === to ? shortDate(from) : `${shortDate(from)} - ${shortDate(to)}`
+  return `${dayCount(length)} (${range})`
+}
+
+export const monthText = (month: string | null, total: number): string =>
+  month ? `${month} (${total.toLocaleString('en-US')})` : '—'
 
 /** Each repository's language shares, weighted by your commits there; the 5 busiest repositories. */
 export function topLanguages(
@@ -105,11 +134,21 @@ export function topLanguages(
 // Layout of the 440 wide card. Text is monospaced there, 9 units per character at 15px.
 const CHAR = 9
 
-export function footerLayout(username: string): { text: string; x: number; textX: number } {
-  const text = username.length > 28 ? `${username.slice(0, 27)}…` : username
+/** Width of the "Self-hosted" badge after the username. */
+export const BADGE = 85
+
+export function footerLayout(
+  username: string,
+  selfHosted = false
+): { text: string; x: number; textX: number; badgeX: number | null } {
+  // The badge takes room, so the name is cut sooner to stay clear of the timeline.
+  const limit = selfHosted ? 21 : 28
+  const text = username.length > limit ? `${username.slice(0, limit - 1)}…` : username
   const logo = 18 + 8
-  const x = (440 - logo - text.length * CHAR) / 2
-  return { text, x, textX: x + logo }
+  const name = text.length * CHAR
+  const x = (440 - logo - name - (selfHosted ? 8 + BADGE : 0)) / 2
+  const textX = x + logo
+  return { text, x, textX, badgeX: selfHosted ? textX + name + 8 : null }
 }
 
 /** The language row, x 72 to 408: a logo where there is one, else the name, shortened to fit. */

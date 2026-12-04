@@ -51,10 +51,11 @@ direct posting to social networks.
 - On GitLab accounts the line under the total reads "commits this year · estimated", on screen and
   in the saved image.
 - Heatmap of commits per day, with no month labels.
-- Longest streak, average streak, busiest day, busiest month.
+- Longest streak with its dates, average streak, busiest day, busiest month with its commit count.
 - Top languages: logo only, no names or percentages, most used first. The name is the logo's
   accessible label.
-- Bottom centre: host mark, then the username, in `font-mono`.
+- Bottom centre: host mark, then the username, in `font-mono`. A self-hosted account (GitHub
+  Enterprise or self-hosted GitLab) adds a "Self-hosted" badge; the host name is not shown.
 - Thick (4px) blue main line down the left with an orange branch carrying a dot per stat.
 - Inter elsewhere. No GitDeck logo or name.
 

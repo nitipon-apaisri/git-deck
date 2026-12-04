@@ -155,7 +155,7 @@ function ProfileBody({
           {profile.bio ? <p className="m-0 max-w-140">{profile.bio}</p> : null}
         </div>
         {/* Keyed, so switching accounts closes the dialog. */}
-        <Committed key={account.id} accountId={account.id} />
+        <Committed key={account.id} account={account} />
       </header>
 
       <Card title="Contributions" sub="Last 12 months" note={heatmapNote}>
@@ -309,14 +309,20 @@ function ProfileBody({
   )
 }
 
-function Committed({ accountId }: { accountId: string }) {
+function Committed({ account }: { account: Account }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <Button variant="ghost" onClick={() => setOpen(true)}>
         Committed {new Date().getUTCFullYear()}
       </Button>
-      {open ? <WrappedDialog accountId={accountId} onClose={() => setOpen(false)} /> : null}
+      {open ? (
+        <WrappedDialog
+          accountId={account.id}
+          selfHosted={hostTileOf(account.type, account.baseUrl).host === 'selfhosted'}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
     </>
   )
 }

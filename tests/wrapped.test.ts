@@ -5,6 +5,8 @@ import {
   footerLayout,
   inlineVars,
   languageSlots,
+  monthText,
+  streakText,
   topLanguages,
   wrappedStats,
   yearDays
@@ -31,18 +33,40 @@ test('wrappedStats: streaks cross months, a single day counts as 1', () => {
   )
   assert.deepEqual(wrappedStats(days), {
     longest: 3,
+    longestFrom: '2026-01-30',
+    longestTo: '2026-02-01',
     average: 2,
     busiestDay: 'Thursday',
-    busiestMonth: 'February'
+    busiestMonth: 'February',
+    busiestMonthTotal: 10
   })
+})
+
+test('wrappedStats: the earlier of two equal longest streaks wins, a streak can end today', () => {
+  const dates = ['2026-01-02', '2026-01-03', '2026-01-05', '2026-01-06']
+  const stats = wrappedStats(yearDays(at('2026-01-06'), new Map(dates.map((d) => [d, 1]))))
+  assert.deepEqual([stats.longestFrom, stats.longestTo], ['2026-01-02', '2026-01-03'])
+  const today = wrappedStats(yearDays(at('2026-01-02'), new Map([['2026-01-02', 1]])))
+  assert.deepEqual([today.longestFrom, today.longestTo], ['2026-01-02', '2026-01-02'])
+})
+
+test('streakText and monthText', () => {
+  assert.equal(streakText(27, '2026-03-03', '2026-03-29'), '27 days (3 Mar - 29 Mar)')
+  assert.equal(streakText(1, '2026-09-05', '2026-09-05'), '1 day (5 Sep)')
+  assert.equal(streakText(0, null, null), '0 days')
+  assert.equal(monthText('May', 12345), 'May (12,345)')
+  assert.equal(monthText(null, 0), '—')
 })
 
 test('wrappedStats with no commits', () => {
   assert.deepEqual(wrappedStats(yearDays(at('2026-01-03'), new Map())), {
     longest: 0,
+    longestFrom: null,
+    longestTo: null,
     average: 0,
     busiestDay: null,
-    busiestMonth: null
+    busiestMonth: null,
+    busiestMonthTotal: 0
   })
 })
 
@@ -58,10 +82,17 @@ test('topLanguages weights shares by commits and reads only the 5 busiest repos'
 })
 
 test('footer: logo and name are centred, a long name is cut', () => {
-  assert.deepEqual(footerLayout('ab'), { text: 'ab', x: 198, textX: 224 })
+  assert.deepEqual(footerLayout('ab'), { text: 'ab', x: 198, textX: 224, badgeX: null })
   const long = footerLayout('x'.repeat(60))
   assert.equal(long.text.length, 28)
   assert.ok(long.text.endsWith('…') && long.x >= 64)
+})
+
+test('footer with the self-hosted badge: shorter name, still centred and on the card', () => {
+  assert.deepEqual(footerLayout('ab', true), { text: 'ab', x: 151.5, textX: 177.5, badgeX: 203.5 })
+  const long = footerLayout('x'.repeat(60), true)
+  assert.equal(long.text.length, 21)
+  assert.ok(long.x >= 64)
 })
 
 test('language slots stay inside the card', () => {

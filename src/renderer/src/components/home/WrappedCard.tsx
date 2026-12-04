@@ -1,7 +1,11 @@
 import type { Ref } from 'react'
 import {
+  BADGE,
+  dayCount,
   footerLayout,
   languageSlots,
+  monthText,
+  streakText,
   wrappedStats,
   yearDays,
   type WrappedData
@@ -23,24 +27,31 @@ const languageLogo = (name: string): string | undefined =>
 const HEAT_OPACITY = [1, 0.3, 0.5, 0.75, 1]
 const ROW_LABELS = ['Longest streak', 'Average streak', 'Busiest day', 'Busiest month']
 const muted = 'var(--text-muted)'
-const days_ = (n: number): string => `${n} ${n === 1 ? 'day' : 'days'}`
 
 /**
  * The "Committed <year>" card as one SVG: the screen and the saved image share it. It is always
  * dark with the orange accent. Fonts are named literally, so the app's font setting cannot move
  * the layout, which is measured in Inter and JetBrains Mono.
  */
-export function WrappedCard({ data, ref }: { data: WrappedData; ref?: Ref<SVGSVGElement> }) {
+export function WrappedCard({
+  data,
+  selfHosted,
+  ref
+}: {
+  data: WrappedData
+  selfHosted: boolean
+  ref?: Ref<SVGSVGElement>
+}) {
   const stats = wrappedStats(data.days)
   const values = [
-    days_(stats.longest),
-    days_(stats.average),
+    streakText(stats.longest, stats.longestFrom, stats.longestTo),
+    dayCount(stats.average),
     stats.busiestDay ?? '—',
-    stats.busiestMonth ?? '—'
+    monthText(stats.busiestMonth, stats.busiestMonthTotal)
   ]
   const total = data.total.toLocaleString('en-US')
   const caption = `commits this year${data.estimated ? ' · estimated' : ''}`
-  const footer = footerLayout(data.username)
+  const footer = footerLayout(data.username, selfHosted)
   const slots = languageSlots(data.languages, (name) => !!languageLogo(name))
 
   // The whole year in week columns, Sunday on top; days after today stay empty.
@@ -52,7 +63,7 @@ export function WrappedCard({ data, ref }: { data: WrappedData; ref?: Ref<SVGSVG
   const cell = pitch * 0.75
 
   const label = [
-    `Committed ${data.year} by ${data.username}: ${total} ${caption}.`,
+    `Committed ${data.year} by ${data.username}${selfHosted ? ' (self-hosted)' : ''}: ${total} ${caption}.`,
     ...ROW_LABELS.map((name, i) => `${name} ${values[i]}.`),
     ...(data.languages.length ? [`Top languages: ${data.languages.join(', ')}.`] : [])
   ].join(' ')
@@ -172,6 +183,19 @@ export function WrappedCard({ data, ref }: { data: WrappedData; ref?: Ref<SVGSVG
         >
           {footer.text}
         </text>
+        {footer.badgeX === null ? null : (
+          <g fontSize={11} fill={muted}>
+            <rect x={footer.badgeX} y={697} width={BADGE} height={18} rx={4} fill="var(--hover)" />
+            <text
+              x={footer.badgeX + BADGE / 2}
+              y={710}
+              textAnchor="middle"
+              fontFamily="'JetBrains Mono', ui-monospace, monospace"
+            >
+              Self-hosted
+            </text>
+          </g>
+        )}
       </svg>
     </div>
   )
