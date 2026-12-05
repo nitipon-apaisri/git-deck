@@ -60,6 +60,8 @@ interface DialogProps {
   /** Keeps the title for screen readers only; the close button floats over the body. */
   hideTitle?: boolean
   description?: string
+  /** Icon buttons left of the close button. */
+  headerActions?: ReactNode
   /** 520 for most dialogs, 560 for the project dialog, 960 for a diff, `full` for a merge view. */
   width?: 520 | 560 | 960 | 'full'
   onClose: () => void
@@ -75,6 +77,7 @@ export function Dialog({
   title,
   hideTitle,
   description,
+  headerActions,
   width = 520,
   onClose,
   children,
@@ -106,12 +109,15 @@ export function Dialog({
             </DialogPrimitive.Description>
           ) : null}
         </div>
+        {headerActions}
         <IconButton label="Close" icon="x" onClick={onClose} />
       </header>
       <div
         className={cn(
           'flex min-h-0 flex-1 flex-col gap-4 px-6 pb-4',
           hideTitle ? 'pt-4' : 'pt-1',
+          // Clear of the floating header buttons, which are wider than the close button alone.
+          hideTitle && headerActions && 'pt-12',
           // A full dialog's content scrolls inside itself.
           width === 'full' ? 'overflow-hidden' : 'overflow-y-auto'
         )}
