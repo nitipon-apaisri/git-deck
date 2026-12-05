@@ -7,7 +7,6 @@ import { WrappedCard } from './WrappedCard'
 import { saveCardPng } from './wrappedImage'
 
 const NOTES = {
-  estimated: 'GitLab figures are estimated from your push events.',
   restricted: 'Some private contributions are not included.',
   partial:
     'Streaks, busiest day and busiest month cover your 100 most active repositories per quarter.'

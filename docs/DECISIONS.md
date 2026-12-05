@@ -1319,5 +1319,5 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - The total is weight 700, a deliberate exception to the 400–600 rule. Past 5 characters it shrinks to stay on the card.
   - Colours come from tokens but are pinned to the dark theme and the orange accent, whatever the app is set to. The heatmap is the accent at four opacities, since the dark heat tokens are blue.
   - Language logos come from svgl.app. A language without one shows its name.
-  - GitHub counts come from `contributionsCollection`, one query per quarter. GitLab counts come from push events, so they are labelled "estimated" on the card.
+  - GitHub counts come from `contributionsCollection`, one query per quarter. GitLab counts come from push events, so they are estimates. The card and dialog do not label them (the user removed the label and note, 2026-12-05).
   - `inlineVars` sits in `src/shared/wrapped.ts` and the image code beside the card, because `tsconfig.node.json` type-checks `renderer/src/lib` without DOM types.
