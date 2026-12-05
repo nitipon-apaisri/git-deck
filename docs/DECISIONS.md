@@ -8,6 +8,21 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-06: README sync for the dimmed inactive panes (feat/split-focus-dim)
+
+- **Question:** commit 82f31b7 changes `SplitView.tsx` so an inactive pane dims to 70% opacity with a short fade, in place of the accent outline on the active pane. Which README parts change?
+- **Options considered:** a More detail sentence in the Split View bullet (chosen); a Known limits line for the unchecked look (not chosen: the diff does not say it was checked or not checked in a running window); a Features table change (not chosen: the Organise row still holds); no change.
+- **Decision and why:**
+  - Split View bullet (More detail): one sentence says the pane you are not using dims to 70% opacity with a short fade. Read from `SplitView.tsx` (`opacity-70` on `[data-pane][data-active=false]` when `data-multi=true`, `duration-120`).
+  - The README never described the old accent outline, so nothing was removed.
+  - Features table, Install, Known limits: unchanged. Progress stays at 46 of 46. PLAN.md has no unticked box (every box in its 894 lines was read in this run), and this change is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran. Its output replaced the intro sentence, table and closing sentence, unchanged, as the README sync rule says. Figures: 743M total, 125 sessions and 111 subagent runs. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit, merge or push. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The pasted token table is in the script's style, not Prettier's column style, so `format:check` may flag README.md. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - The dimming and the fade in a running window. No display was used.
+  - The diff was read from `git diff develop...HEAD --stat` (one file, 3 insertions, 3 deletions) and the final `SplitView.tsx`, not the full `git diff`, because this sync allows only that read-only git. The old outline code was not read.
+  - Tests, typecheck and lint were not run.
+
 ## 2026-12-05: README sync before merging feat/hide-repo-names
 
 - **Question:** the branch adds an eye button in the Home profile header that hides repository names as `******` in repository tiles and Recent activity (kept in localStorage, shared by accounts). It also makes the Committed button's bars grow on appear, hover and focus, moves Save as image to a download icon beside close, and drops the estimate and source notes from the Committed and Contributions cards. Which README parts change?
