@@ -28,7 +28,6 @@ export function WrappedDialog({
   const [saving, setSaving] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const card = useRef<SVGSVGElement>(null)
-  const year = data?.year ?? new Date().getUTCFullYear()
 
   useEffect(() => {
     let cancelled = false
@@ -62,7 +61,7 @@ export function WrappedDialog({
 
   return (
     <Dialog
-      title={`Committed ${year}`}
+      title=""
       width={520}
       onClose={onClose}
       actions={

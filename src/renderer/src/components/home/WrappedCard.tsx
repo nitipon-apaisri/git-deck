@@ -98,7 +98,10 @@ export function WrappedCard({
         ))}
 
         <text x={72} y={55} fontSize={15} fontWeight={600}>
-          Committed {data.year}
+          Committed {data.year}{' '}
+          <tspan fontStyle="italic" fontSize={12} fontWeight={400} fill={muted}>
+            (01/01 - current)
+          </tspan>
         </text>
         {/* Shrinks past 5 characters, so a very large total stays on the card. */}
         <text x={72} y={182} fontSize={Math.min(100, 560 / total.length)} fontWeight={700}>
