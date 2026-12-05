@@ -52,6 +52,7 @@ const buttonVariants = cva(
           'bg-destructive font-medium text-(--window) hover:brightness-110 disabled:hover:brightness-100',
         'danger-ghost': 'bg-transparent px-3 text-(--danger-text) hover:bg-(--danger-bg)',
         ghost: 'bg-transparent px-3 text-(--accent-text) hover:bg-accent',
+        soft: 'bg-(--selection) font-medium text-(--accent-text) hover:brightness-110 disabled:hover:brightness-100',
         // Conflict sides: soft until chosen, then solid.
         ours: 'bg-(--ours-bg) font-medium text-(--ours-text) hover:brightness-110 disabled:hover:brightness-100',
         'ours-solid':

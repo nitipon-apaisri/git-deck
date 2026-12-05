@@ -18,6 +18,7 @@ import {
 import { Store, type TokenCrypto } from '../src/main/store'
 import { setInsecureHosts, verifyResultFor } from '../src/main/tls'
 import type { Account, AccountInput, ProfileInfo, Repo, RepoSummary } from '../src/shared/types'
+import type { WrappedData } from '../src/shared/wrapped'
 import { branchyRepo, emptyRepo, git, tempDir } from './helpers'
 
 // The service runs real git, which needs an identity and no user config.
@@ -66,6 +67,18 @@ const repo = (id: string, name: string, extra: Partial<Repo> = {}): Repo => ({
   fork: false,
   ...extra
 })
+
+const wrapped: WrappedData = {
+  year: 2026,
+  username: 'octo',
+  host: 'github',
+  total: 0,
+  days: [],
+  languages: [],
+  estimated: false,
+  restricted: false,
+  partial: false
+}
 
 const profile: ProfileInfo = {
   username: 'octo',
@@ -158,6 +171,7 @@ async function rig(opts: { seed?: boolean } = { seed: true }): Promise<Rig> {
     },
     getChecks: async () => ({ state: 'none', items: [] }),
     getProfile: async () => profile,
+    wrapped: async () => wrapped,
     readme: async () => {
       count('readme')
       return { name: 'README.md', markdown: '# From host', truncated: false }
@@ -363,6 +377,7 @@ test('accounts.add refuses when secure storage is unavailable', async () => {
       },
       getChecks: async () => ({ state: 'none', items: [] }),
       getProfile: async () => profile,
+      wrapped: async () => wrapped,
       readme: async () => null,
       activity: async () => ({ days: [], truncated: false, computing: false }),
       latestTags: async () => []
@@ -438,6 +453,13 @@ test('repos.fetch does not resurrect the cache of an account removed meanwhile',
   gate.resolve()
   await assert.rejects(pending, /Account not found/)
   assert.equal(r.store.getCachedRepos('acc1'), null)
+})
+
+test('profile.wrapped reads one account, like profile.get', async () => {
+  const r = await rig({ seed: true })
+  await assert.rejects(r.api.profile.get('ghost'), /Account not found/)
+  await assert.rejects(r.api.profile.wrapped('ghost'), /Account not found/)
+  assert.equal((await r.api.profile.wrapped('acc1')).username, 'octo')
 })
 
 test('summary.fetch needs a cached repo, dedupes and caches', async () => {

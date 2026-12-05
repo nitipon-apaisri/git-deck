@@ -8,6 +8,44 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-05: README sync for the Committed card title and streak dates (feat/committed-wrapped)
+
+- **Question:** commits after efdc42e (2a395fe, 89f8355, 389f9cf, 6f06ca7) change the Committed card: the title shows the range "(01/01 - current)", streak dates are DD/MM, the rows are reordered and their labels capitalised, the dialog has no visible heading, and the button has a soft style with an icon. Which README parts change?
+- **Options considered:** a Features table change (not chosen: the Home row still holds); a More detail change to the Home bullet (chosen); a Known limits change (chosen); a Progress change (not chosen); a CHANGELOG entry (not chosen: CHANGELOG.md has no entry for the card).
+- **Decision and why:**
+  - More detail, Home bullet: the card's title range and DD/MM streak dates are named. Read from `WrappedCard.tsx` (the title `(01/01 - current)`, `ROW_LABELS`) and `shared/wrapped.ts` (`shortDate`, `streakText`). The row order and capitals are not written in the README, which describes contents, not layout.
+  - Known limits: the Committed line now lists the title range and the DD/MM dates among the things not checked in a running window.
+  - Button style, dialog heading, "Days" capitals: not described. The README does not describe button styling or the dialog's heading, and the change is visual only.
+  - Features table, Install: unchanged. No package.json or script change is in the diff.
+  - Progress: stays at 46 of 46. `PLAN.md` has 0 unticked boxes and 222 ticked (counted with grep in this run). The card is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-05, 124 sessions, 110 subagent runs, 737M total). Its output replaced the intro sentence and table. The table is padded to the README's column style, figures unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit, merge or push. Prettier was not run and `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - The title range, DD/MM dates, row order and button style in a running window. No display was used.
+  - Whether the title range "current" reads as today's date. The code uses the literal word, and the date is not computed in the README.
+  - The `Days` capitalisation and the removed dialog heading were read from the diff only.
+  - Tests (`tests/wrapped.test.ts`, `tests/wrapped-providers.test.ts`, `tests/service.test.ts`), typecheck and lint were not run by this sync.
+
+## 2026-12-05: README sync for the Committed card (feat/committed-wrapped)
+
+- **Question:** the branch adds a "Committed <year>" button in the Home profile header. It opens a dialog with one account's commits since 1 January: total, heatmap, longest and average streak, busiest day and month, and up to three languages. Save as image writes a PNG. No repository names. Which README parts change, and what is unchecked?
+- **Options considered:** a Features table change on the Home row (not chosen: the row would need re-padding to the column width, and the Prettier style could not be checked here); a More detail sentence in the Home bullet (chosen); Known limits lines (chosen); a Progress change; a CHANGELOG entry (not chosen: CHANGELOG has no Unreleased entry and the 0.4.0 entry is not edited by a README sync).
+- **Decision and why:**
+  - More detail, Home bullet: one set of sentences on the button, the card's contents, the no-repository-names rule, the dark card with the orange accent, Save as image, and the GitLab estimate and GitHub notes. Read from `HomeProfile.tsx` (the `Committed` button), `WrappedDialog.tsx` (the notes and Save as image), `WrappedCard.tsx` and `shared/wrapped.ts` (contents, languages up to three, the logo or name rule, the estimated and restricted flags).
+  - Known limits: two lines. The first says the button, dialog, card and Save as image were not checked in a running window, and that nobody has seen the card or a saved PNG. The second says the GitLab figures are estimates from push events, and gives the GitHub limits (private contributions, the 100-repositories-per-quarter streaks and busiest day). The GitHub limit is shown in the dialog only when the data reports it, so the line says "can".
+  - Features table: unchanged. The Home row still holds, and the card is described in More detail.
+  - Install: unchanged. No package.json or script change is in the branch diff.
+  - Progress: stays at 46 of 46. PLAN.md has no unticked box (every box in its 894 lines was read in this run), and the card is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-04, 121 sessions, 109 subagent runs, 733M total). Its output replaced the intro sentence and table, unchanged, as the README sync rule says. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:**
+  - `pnpm exec prettier --write` was not run on README.md or this file. This sync allows only read-only git and `pnpm usage` in Bash. The pasted token table is not in Prettier's column style, so `pnpm format:check` may flag README.md. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check`.
+  - No commit, push or merge was made. The caller commits as `📝 (docs): sync README`.
+- **Not verified:**
+  - The card, the dialog, the button, the PNG and the notes in a running window. No display was used.
+  - The GitHub notes: whether a given account sees them depends on the data, and the code path that sets `restricted` and `partial` was read from `shared/wrapped.ts` and `WrappedDialog.tsx` only, not from the GitHub provider.
+  - The language logo rule (a logo where one exists, else the name) and the top-three count were read from the code, not run.
+  - Tests for the branch (`tests/wrapped.test.ts`, `tests/wrapped-providers.test.ts`, `tests/service.test.ts`) and typecheck and lint were not run by this sync.
+
 ## 2026-12-03: README sync before merging fix/ref-pill-select
 
 - **Question:** commit e937c31 adds `select-none` to the ref pills in `RefPills.tsx`, so a double-click checkout no longer selects the name. Does the README change? And the styling line in Architecture said "CSS Modules", while `CLAUDE.md` and `package.json` say shadcn/ui and Tailwind. Which is right?
@@ -1272,3 +1310,14 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Decision:** one sentence added to the History operations bullet in More detail, saying the Create tag button or the tag's row shows a spinner while a tag is created, pushed or deleted. The Features table, Install, Known limits and Progress are unchanged. Known limits gets no spinner line, because the spinner has no recorded running-window check either way. Progress is unchanged: no PLAN.md phase is open, and the checklist still says 46 of 46. Install was checked against the `package.json` scripts and matches. The Built with Claude Code block was replaced with the `pnpm usage` output, and the table was padded to the Prettier column style, as in earlier syncs, so the numbers are the same and only the spacing differs.
 - **Verified:** `TagsDialog.tsx` was read in full (the only file in the branch diff, 42 insertions and 16 deletions). The Create tag label and `activity` prop, the `busyTag` spinner and the `Creating…` and `Creating and pushing…` labels are all in that file.
 - **Not verified:** the spinners were not seen in a running window. The `activity` prop on `Button` was not read in `components/ui/`, so how it draws the spinner was not checked. `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage`. The commit is left to the caller.
+
+## 2026-12-05: Committed year-in-review card (feat/committed-wrapped)
+
+- **Question:** how the "Committed <year>" card is drawn, counted and saved. Design: `docs/superpowers/specs/2026-12-05-committed-wrapped-design.md`.
+- **Decision and why:**
+  - The card is one SVG, used on screen and for the PNG, so both share one layout. The image gets embedded fonts, data-URI logos and token values written in, because an SVG loaded as an image sees no app CSS.
+  - The total is weight 700, a deliberate exception to the 400–600 rule. Past 5 characters it shrinks to stay on the card.
+  - Colours come from tokens but are pinned to the dark theme and the orange accent, whatever the app is set to. The heatmap is the accent at four opacities, since the dark heat tokens are blue.
+  - Language logos come from svgl.app. A language without one shows its name.
+  - GitHub counts come from `contributionsCollection`, one query per quarter. GitLab counts come from push events, so they are labelled "estimated" on the card.
+  - `inlineVars` sits in `src/shared/wrapped.ts` and the image code beside the card, because `tsconfig.node.json` type-checks `renderer/src/lib` without DOM types.

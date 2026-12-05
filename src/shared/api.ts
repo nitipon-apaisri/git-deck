@@ -1,5 +1,6 @@
 // The only surface the renderer can reach. It sends keys and ids, never URLs or
 // arbitrary paths: the main process looks the repo up in its own cache.
+import type { WrappedData } from './wrapped'
 import type { InboxItem } from './inbox'
 import type {
   UpdateCheck,
@@ -124,6 +125,8 @@ export interface Api {
   /** The Home profile of one account, read with its token. Nothing is cached. */
   profile: {
     get(accountId: string): Promise<ProfileInfo>
+    /** Commits since 1 January for the "Committed <year>" card. Nothing is cached. */
+    wrapped(accountId: string): Promise<WrappedData>
   }
   /** Read-only pull/merge requests and CI. Empty for a local-only repository. */
   changes: {
@@ -359,6 +362,7 @@ export const IPC = {
   repoActivity: 'repo:activity',
   repoTags: 'repo:tags',
   profileGet: 'profile:get',
+  profileWrapped: 'profile:wrapped',
   changesList: 'changes:list',
   changesChecks: 'changes:checks',
   changesCreate: 'changes:create',
