@@ -8,6 +8,24 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-05: README sync for the Committed card title and streak dates (feat/committed-wrapped)
+
+- **Question:** commits after efdc42e (2a395fe, 89f8355, 389f9cf, 6f06ca7) change the Committed card: the title shows the range "(01/01 - current)", streak dates are DD/MM, the rows are reordered and their labels capitalised, the dialog has no visible heading, and the button has a soft style with an icon. Which README parts change?
+- **Options considered:** a Features table change (not chosen: the Home row still holds); a More detail change to the Home bullet (chosen); a Known limits change (chosen); a Progress change (not chosen); a CHANGELOG entry (not chosen: CHANGELOG.md has no entry for the card).
+- **Decision and why:**
+  - More detail, Home bullet: the card's title range and DD/MM streak dates are named. Read from `WrappedCard.tsx` (the title `(01/01 - current)`, `ROW_LABELS`) and `shared/wrapped.ts` (`shortDate`, `streakText`). The row order and capitals are not written in the README, which describes contents, not layout.
+  - Known limits: the Committed line now lists the title range and the DD/MM dates among the things not checked in a running window.
+  - Button style, dialog heading, "Days" capitals: not described. The README does not describe button styling or the dialog's heading, and the change is visual only.
+  - Features table, Install: unchanged. No package.json or script change is in the diff.
+  - Progress: stays at 46 of 46. `PLAN.md` has 0 unticked boxes and 222 ticked (counted with grep in this run). The card is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-05, 124 sessions, 110 subagent runs, 737M total). Its output replaced the intro sentence and table. The table is padded to the README's column style, figures unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit, merge or push. Prettier was not run and `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - The title range, DD/MM dates, row order and button style in a running window. No display was used.
+  - Whether the title range "current" reads as today's date. The code uses the literal word, and the date is not computed in the README.
+  - The `Days` capitalisation and the removed dialog heading were read from the diff only.
+  - Tests (`tests/wrapped.test.ts`, `tests/wrapped-providers.test.ts`, `tests/service.test.ts`), typecheck and lint were not run by this sync.
+
 ## 2026-12-05: README sync for the Committed card (feat/committed-wrapped)
 
 - **Question:** the branch adds a "Committed <year>" button in the Home profile header. It opens a dialog with one account's commits since 1 January: total, heatmap, longest and average streak, busiest day and month, and up to three languages. Save as image writes a PNG. No repository names. Which README parts change, and what is unchecked?
