@@ -143,11 +143,6 @@ function ProfileBody({
     return Number.isNaN(t) ? '' : timeAgo(t, now)
   }
   const name = profile.name || profile.username
-  const heatmapNote = profile.heatmap
-    ? profile.heatmap.source === 'events'
-      ? 'Counted from events'
-      : `From ${account.host}`
-    : null
 
   return (
     <div ref={ref} className="flex flex-col gap-4">
@@ -172,7 +167,7 @@ function ProfileBody({
         />
       </header>
 
-      <Card title="Contributions" sub="Last 12 months" note={heatmapNote}>
+      <Card title="Contributions" sub="Last 12 months">
         {profile.heatmap ? (
           <div className={cn('flex gap-6', narrow ? 'flex-col' : 'items-stretch')}>
             <div className="flex min-w-0 flex-auto flex-col gap-2">
@@ -365,17 +360,7 @@ function Committed({ account }: { account: Account }) {
   )
 }
 
-function Card({
-  title,
-  sub,
-  note,
-  children
-}: {
-  title: string
-  sub?: string
-  note?: string | null
-  children: ReactNode
-}) {
+function Card({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   const id = useId()
   return (
     <section className={CARD} aria-labelledby={id}>
@@ -384,7 +369,6 @@ function Card({
           {title}
           {sub ? <span className={cn(MUTED, 'ml-2 font-normal')}>{sub}</span> : null}
         </h2>
-        {note ? <span className={MUTED}>{note}</span> : null}
       </div>
       {children}
     </section>
