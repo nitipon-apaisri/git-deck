@@ -342,10 +342,7 @@ function Committed({ account }: { account: Account }) {
     <>
       <Button
         variant="soft"
-        className={cn(
-          'border border-(--accent)/40 hover:border-(--accent) focus-visible:border-(--accent)',
-          growing && GROWING_BARS
-        )}
+        className={growing ? GROWING_BARS : undefined}
         onClick={() => setOpen(true)}
         onPointerEnter={grow}
         onFocus={grow}
