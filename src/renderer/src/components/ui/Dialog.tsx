@@ -60,6 +60,8 @@ interface DialogProps {
   /** Keeps the title for screen readers only; the close button floats over the body. */
   hideTitle?: boolean
   description?: string
+  /** Icon buttons left of the close button. */
+  headerActions?: ReactNode
   /** 520 for most dialogs, 560 for the project dialog, 960 for a diff, `full` for a merge view. */
   width?: 520 | 560 | 960 | 'full'
   onClose: () => void
@@ -75,6 +77,7 @@ export function Dialog({
   title,
   hideTitle,
   description,
+  headerActions,
   width = 520,
   onClose,
   children,
@@ -106,6 +109,7 @@ export function Dialog({
             </DialogPrimitive.Description>
           ) : null}
         </div>
+        {headerActions}
         <IconButton label="Close" icon="x" onClick={onClose} />
       </header>
       <div

@@ -8,6 +8,27 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-05: README sync before merging feat/hide-repo-names
+
+- **Question:** the branch adds an eye button in the Home profile header that hides repository names as `******` in repository tiles and Recent activity (kept in localStorage, shared by accounts). It also makes the Committed button's bars grow on appear, hover and focus, moves Save as image to a download icon beside close, and drops the estimate and source notes from the Committed and Contributions cards. Which README parts change?
+- **Options considered:** a Features table change on the Home row (not chosen: the row would need re-padding to the column width, and the Prettier style could not be checked here); a More detail change to the Home bullet and the Motion bullet (chosen); Known limits lines (chosen); a Progress change (not chosen); a CHANGELOG entry (not chosen: CHANGELOG.md has no Unreleased entry for this branch).
+- **Decision and why:**
+  - Home bullet (More detail): one sentence for the eye button, what it hides, that the choice is remembered across restarts and shared by all accounts, and what still shows names. Read from `HomeProfile.tsx` (`HIDE_NAMES_KEY`, `repoName`, the IconButton after `Committed`) and `state/storage.ts` (localStorage).
+  - Save as image: the sentence now says it is a download icon beside the dialog's close button. Read from `WrappedDialog.tsx` (`IconButton` with `icon="download"` in `headerActions`) and `Dialog.tsx` (`IconButton` for close).
+  - Motion bullet: the bars are an exception to "nothing animates at app start". The `Committed` button is mounted with `growing` true, so its bars grow when Home shows, which can be at start. The sentence was changed to say so. Read from `HomeProfile.tsx` (`GROWING_BARS`, `growing`) and `shadcn.css` (`bar-grow`).
+  - No GitLab estimate line changed. The Home bullet already says neither the card nor the dialog labels GitLab figures as estimated, and `WrappedDialog.tsx` has no estimate note (`NOTES` has only `restricted` and `partial`). The Known limits line that says the GitLab figures are estimates from push events is a fact about the data, so it stays.
+  - Contributions card: the README has no line about a source note on that card, so nothing was removed. The GitLab heatmap sentence describes how the heatmap is counted, not a card note, and it stays.
+  - Known limits: the Committed line now names Save as image as the download icon beside close. One new line says the eye button and the bar animation were not checked in a running window.
+  - Features table, Install and Progress: unchanged. Progress stays at 46 of 46. PLAN.md has no unticked box (every box in its 894 lines was read in this run), and this branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-05, 125 sessions, 111 subagent runs, 742M total). Its output replaced the intro sentence, table and closing sentence, unchanged, as the README sync rule says. The table is not padded to Prettier's column style. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit, merge or push. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - The eye button, the `******` names, the remembered choice and the bar animation in a running window. No display was used.
+  - Whether the eye button's choice survives a restart. The code writes localStorage through `writeStored`, and the README says "remembered across restarts" from that. Not run.
+  - Whether a repository name can still show in the Home profile somewhere else. Only `HomeProfile.tsx` was read.
+  - The Save as image download icon and the removed source and estimate notes were read from the code, not seen.
+  - The diff was read from the file contents and `git diff develop...HEAD --stat`, not the full `git diff develop..HEAD`, because this sync allows only that read-only git. Tests, typecheck and lint were not run.
+
 ## 2026-12-05: README sync for the Committed card title and streak dates (feat/committed-wrapped)
 
 - **Question:** commits after efdc42e (2a395fe, 89f8355, 389f9cf, 6f06ca7) change the Committed card: the title shows the range "(01/01 - current)", streak dates are DD/MM, the rows are reordered and their labels capitalised, the dialog has no visible heading, and the button has a soft style with an icon. Which README parts change?
@@ -1319,5 +1340,5 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - The total is weight 700, a deliberate exception to the 400–600 rule. Past 5 characters it shrinks to stay on the card.
   - Colours come from tokens but are pinned to the dark theme and the orange accent, whatever the app is set to. The heatmap is the accent at four opacities, since the dark heat tokens are blue.
   - Language logos come from svgl.app. A language without one shows its name.
-  - GitHub counts come from `contributionsCollection`, one query per quarter. GitLab counts come from push events, so they are labelled "estimated" on the card.
+  - GitHub counts come from `contributionsCollection`, one query per quarter. GitLab counts come from push events, so they are estimates. The card and dialog do not label them (the user removed the label and note, 2026-12-05).
   - `inlineVars` sits in `src/shared/wrapped.ts` and the image code beside the card, because `tsconfig.node.json` type-checks `renderer/src/lib` without DOM types.

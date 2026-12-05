@@ -50,7 +50,7 @@ export function WrappedCard({
     stats.busiestDay ?? '—'
   ]
   const total = data.total.toLocaleString('en-US')
-  const caption = `commits this year${data.estimated ? ' · estimated' : ''}`
+  const caption = 'commits this year'
   const footer = footerLayout(data.username, selfHosted)
   const slots = languageSlots(data.languages, (name) => !!languageLogo(name))
 

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { WrappedData } from '@shared/wrapped'
 import { errorMessage } from '../../lib/errors'
-import { Button, Dialog, ErrorBanner, Spinner } from '../ui'
+import type { ButtonActivity } from '../../lib/operationView'
+import { Dialog, ErrorBanner, IconButton, Spinner } from '../ui'
 import { WrappedCard } from './WrappedCard'
 import { saveCardPng } from './wrappedImage'
 
 const NOTES = {
-  estimated: 'GitLab figures are estimated from your push events.',
   restricted: 'Some private contributions are not included.',
   partial:
     'Streaks, busiest day and busiest month cover your 100 most active repositories per quarter.'
@@ -25,7 +25,7 @@ export function WrappedDialog({
   const [data, setData] = useState<WrappedData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [saving, setSaving] = useState<ButtonActivity>('idle')
   const [attempt, setAttempt] = useState(0)
   const card = useRef<SVGSVGElement>(null)
 
@@ -48,14 +48,14 @@ export function WrappedDialog({
 
   async function save(): Promise<void> {
     if (!card.current || !shown) return
-    setSaving(true)
+    setSaving('busy')
     setSaveError(null)
     try {
       await saveCardPng(card.current, `committed-${shown.year}-${shown.username}.png`)
+      setSaving('success')
     } catch (err) {
       setSaveError(errorMessage(err))
-    } finally {
-      setSaving(false)
+      setSaving('error')
     }
   }
 
@@ -65,19 +65,18 @@ export function WrappedDialog({
       hideTitle
       width={520}
       onClose={onClose}
-      actions={
-        <Button
-          variant="primary"
-          activity={saving ? 'busy' : undefined}
-          disabled={!shown || saving}
+      headerActions={
+        <IconButton
+          label="Save as image"
+          icon="download"
+          activity={saving}
+          disabled={!shown || saving === 'busy'}
           onClick={() => void save()}
-        >
-          Save as image
-        </Button>
+        />
       }
     >
       {error ? (
-        // Clear of the floating close button.
+        // Clear of the floating header buttons.
         <div className="pt-8">
           <ErrorBanner
             onRetry={() => {

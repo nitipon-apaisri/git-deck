@@ -126,7 +126,7 @@ export function IconButton({
     <button
       type={type}
       className={cn(
-        'inline-grid flex-none cursor-pointer place-items-center border-0 p-0 transition-[background-color,color,transform] duration-(--motion-fast) ease-(--ease-out) active:scale-[0.97] disabled:cursor-default disabled:opacity-45 disabled:active:scale-100',
+        'inline-grid flex-none cursor-pointer place-items-center border-0 p-0 transition-[background-color,color,transform] duration-(--motion-fast) ease-out active:scale-[0.97] disabled:cursor-default disabled:opacity-45 disabled:active:scale-100',
         size === 'rail' ? 'size-9 rounded-lg' : 'size-8 rounded-md',
         active
           ? 'bg-card text-(--accent)'
