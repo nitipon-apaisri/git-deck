@@ -116,8 +116,6 @@ export function Dialog({
         className={cn(
           'flex min-h-0 flex-1 flex-col gap-4 px-6 pb-4',
           hideTitle ? 'pt-4' : 'pt-1',
-          // Clear of the floating header buttons, which are wider than the close button alone.
-          hideTitle && headerActions && 'pt-12',
           // A full dialog's content scrolls inside itself.
           width === 'full' ? 'overflow-hidden' : 'overflow-y-auto'
         )}
