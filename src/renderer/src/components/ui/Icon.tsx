@@ -319,7 +319,14 @@ const SHAPES = {
   bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" />,
   plug: <path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" />,
   activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,
-  'bar-chart': <path d="M5 20v-9M12 20V4M19 20v-6" />,
+  // One path per bar, so a caller can animate them apart.
+  'bar-chart': (
+    <>
+      <path d="M5 20v-9" />
+      <path d="M12 20V4" />
+      <path d="M19 20v-6" />
+    </>
+  ),
   smartphone: (
     <>
       <rect x="7" y="2.5" width="10" height="19" rx="2.2" />

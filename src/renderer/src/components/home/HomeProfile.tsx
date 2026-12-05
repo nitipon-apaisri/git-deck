@@ -16,6 +16,7 @@ import {
   Heatmap,
   HostTile,
   Icon,
+  IconButton,
   Skeleton,
   Spinner,
   type IconName
@@ -37,6 +38,8 @@ const EVENT_ICONS: Record<EventKind, IconName> = {
 }
 
 const ACCOUNT_KEY = 'gitdeck.homeAccount'
+const HIDE_NAMES_KEY = 'gitdeck.hideRepoNames'
+const HIDDEN_NAME = '******'
 
 interface HomeProfileProps {
   accounts: Account[]
@@ -125,6 +128,12 @@ function ProfileBody({
   onOpenRepo: (repoKey: string) => void
 }) {
   const now = useNow()
+  const [hideNames, setHideNames] = useState(() => readStored(HIDE_NAMES_KEY) === '1')
+  const repoName = (name: string): string => (hideNames ? HIDDEN_NAME : name)
+  const toggleNames = (): void => {
+    setHideNames(!hideNames)
+    writeStored(HIDE_NAMES_KEY, hideNames ? '0' : '1')
+  }
   const { ref, width } = useElementSize<HTMLDivElement>()
   const narrow = isNarrow(width)
   const noun = profile.heatmap?.source === 'events' ? 'event' : 'contribution'
@@ -156,6 +165,11 @@ function ProfileBody({
         </div>
         {/* Keyed, so switching accounts closes the dialog. */}
         <Committed key={account.id} account={account} />
+        <IconButton
+          label={hideNames ? 'Show repository names' : 'Hide repository names'}
+          icon={hideNames ? 'eye-off' : 'eye'}
+          onClick={toggleNames}
+        />
       </header>
 
       <Card title="Contributions" sub="Last 12 months" note={heatmapNote}>
@@ -202,7 +216,9 @@ function ProfileBody({
                     <>
                       <span className="flex min-w-0 items-center gap-2">
                         <Icon name="repo" size="sm" />
-                        <span className="min-w-0 flex-1 truncate font-medium">{r.fullName}</span>
+                        <span className="min-w-0 flex-1 truncate font-medium">
+                          {repoName(r.fullName)}
+                        </span>
                         <span className="flex-none text-[12px] leading-4 text-muted-foreground">
                           {ago(r.updatedAt)}
                         </span>
@@ -257,7 +273,9 @@ function ProfileBody({
                       <span className="flex min-w-0 items-baseline gap-2">
                         <span className="flex-none">{e.text}</span>
                         {e.repo ? (
-                          <span className="min-w-0 truncate text-muted-foreground">{e.repo}</span>
+                          <span className="min-w-0 truncate text-muted-foreground">
+                            {repoName(e.repo)}
+                          </span>
                         ) : null}
                       </span>
                       {e.detail ? (
@@ -309,11 +327,34 @@ function ProfileBody({
   )
 }
 
+// Each bar of the chart icon rises from its foot, one after another.
+const GROWING_BARS = cn(
+  '[&_path]:origin-bottom [&_path]:[transform-box:fill-box] [&_path]:motion-safe:animate-bar-grow',
+  '[&_path:nth-child(2)]:[animation-delay:90ms] [&_path:nth-child(3)]:[animation-delay:180ms]'
+)
+
 function Committed({ account }: { account: Account }) {
   const [open, setOpen] = useState(false)
+  // The bars grow once on mount, then again on each hover or keyboard focus.
+  const [growing, setGrowing] = useState(true)
+  const grow = (): void => setGrowing(true)
   return (
     <>
-      <Button variant="soft" icon="bar-chart" onClick={() => setOpen(true)}>
+      <Button
+        variant="soft"
+        className={cn(
+          'border border-(--accent)/40 hover:border-(--accent) focus-visible:border-(--accent)',
+          growing && GROWING_BARS
+        )}
+        onClick={() => setOpen(true)}
+        onPointerEnter={grow}
+        onFocus={grow}
+        // The last bar ends last.
+        onAnimationEnd={(e) => {
+          if ((e.target as Element).matches(':last-child')) setGrowing(false)
+        }}
+      >
+        <Icon name="bar-chart" size="sm" />
         Committed {new Date().getUTCFullYear()}
       </Button>
       {open ? (

@@ -66,6 +66,13 @@
   /* Transform only: the graph slides without fading, so it cannot blink. */
   --animate-slide-in-right: slide-in-right 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   --animate-slide-in-left: slide-in-left 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  /* The Committed button's chart bars. */
+  --animate-bar-grow: bar-grow 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  @keyframes bar-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
   @keyframes slide-in-right {
     from {
       transform: translateX(12px);
