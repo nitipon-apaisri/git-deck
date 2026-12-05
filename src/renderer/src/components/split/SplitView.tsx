@@ -87,9 +87,9 @@ export function SplitView({
       className={[
         'group/split grid min-h-0 min-w-0 flex-1 [grid-template:minmax(0,1fr)/minmax(0,1fr)]',
         'data-[dragging=true]:select-none data-[dragging=true]:data-[orientation=horizontal]:cursor-col-resize data-[dragging=true]:data-[orientation=vertical]:cursor-row-resize',
-        // Every pane keeps room for the active outline, and shows it only in split view.
-        '*:data-pane:min-h-0 *:data-pane:min-w-0 *:data-pane:outline-2 *:data-pane:-outline-offset-2 *:data-pane:outline-transparent',
-        'data-[multi=true]:[&>[data-pane][data-active=true]]:outline-(--accent)'
+        // Inactive panes dim in split view, so the active pane stands out.
+        '*:data-pane:min-h-0 *:data-pane:min-w-0 *:data-pane:transition-opacity *:data-pane:duration-120',
+        'data-[multi=true]:[&>[data-pane][data-active=false]]:opacity-70'
       ].join(' ')}
       data-multi={enabled}
       data-orientation={orientation}
