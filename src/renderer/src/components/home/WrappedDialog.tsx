@@ -61,7 +61,8 @@ export function WrappedDialog({
 
   return (
     <Dialog
-      title=""
+      title="Committed"
+      hideTitle
       width={520}
       onClose={onClose}
       actions={
@@ -76,14 +77,17 @@ export function WrappedDialog({
       }
     >
       {error ? (
-        <ErrorBanner
-          onRetry={() => {
-            setError(null)
-            setAttempt((n) => n + 1)
-          }}
-        >
-          Could not load your commits: {error}
-        </ErrorBanner>
+        // Clear of the floating close button.
+        <div className="pt-8">
+          <ErrorBanner
+            onRetry={() => {
+              setError(null)
+              setAttempt((n) => n + 1)
+            }}
+          >
+            Could not load your commits: {error}
+          </ErrorBanner>
+        </div>
       ) : !data ? (
         <div className="flex justify-center py-8">
           <Spinner label="Counting your commits" />
