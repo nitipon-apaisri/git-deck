@@ -12,6 +12,7 @@ import {
   type TagRow,
   type TagTab
 } from '../../lib/historyView'
+import { readStored, writeStored } from '../../state/storage'
 import { useNow } from '../../state/useNow'
 import {
   Button,
@@ -22,6 +23,7 @@ import {
   IconButton,
   Menu,
   Spinner,
+  SwitchOption,
   Tabs,
   panelId,
   tabId,
@@ -41,6 +43,7 @@ interface TagsDialogProps {
 }
 
 const FORM_ID = 'tag-form'
+const PUSH_KEY = 'gitdeck.tagPush'
 /** The search box only earns its room once the list is long. */
 const SEARCH_FROM = 8
 const NOTE_MS = 4000
@@ -119,12 +122,15 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
   const [tab, setTab] = useState<TagTab>('all')
   const [name, setName] = useState('')
   const [message, setMessage] = useState('')
-  const [messageOpen, setMessageOpen] = useState(false)
+  // The last choice, app-wide; off whenever the repository has no remote.
+  const [pushChoice, setPushChoice] = useState(() => readStored(PUSH_KEY) !== 'off')
   const [busy, setBusy] = useState(false)
   // The tag whose row shows a spinner while its action runs.
   const [busyTag, setBusyTag] = useState<string | null>(null)
-  // Which create button is running, so only that one shows its activity.
-  const [creating, setCreating] = useState<'create' | 'push' | null>(null)
+  // Only create runs without a tag, so no row spinner means the create is the one running.
+  const creating = busy && busyTag === null
+  // While the remote is still being read, the choice stands; with no remote it is off.
+  const push = pushChoice && remote !== null
   const [problem, setProblem] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -206,18 +212,13 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
     event.preventDefault()
     const tagName = name.trim()
     if (!tagName || busy) return
-    // Enter submits through the first button, the plain Create.
-    const submitter = (event.nativeEvent as SubmitEvent).submitter
-    const push = submitter?.dataset.push === 'true'
     setFieldError(null)
     setBusy(true)
-    setCreating(push ? 'push' : 'create')
     setProblem(null)
     try {
       await window.api.local.createTag(path, tagName, startHash, message.trim() || null)
       setName('')
       setMessage('')
-      setMessageOpen(false)
       setNote(`Created ${tagName}.`)
       if (push) {
         try {
@@ -232,7 +233,6 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
       setFieldError(errorMessage(err))
     } finally {
       setBusy(false)
-      setCreating(null)
       reload()
       onChanged()
     }
@@ -426,68 +426,59 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
       onClose={onClose}
     >
       <div className="flex flex-col gap-4">
-        <form id={FORM_ID} className="flex flex-col gap-2" onSubmit={(e) => void create(e)}>
+        <form id={FORM_ID} className="flex flex-col gap-3" onSubmit={(e) => void create(e)}>
           <Field label="Tag name" error={fieldError}>
             {(control) => (
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <TextInput
-                    {...control}
-                    data-autofocus
-                    value={name}
-                    placeholder="v1.2.0"
-                    spellCheck={false}
-                    autoComplete="off"
-                    disabled={busy}
-                    onChange={(e) => {
-                      setName(e.target.value)
-                      setFieldError(null)
-                    }}
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  data-push="false"
-                  activity={creating === 'create' ? 'busy' : undefined}
-                  disabled={busy || !name.trim()}
-                >
-                  {creating === 'create' ? 'Creating…' : 'Create'}
-                </Button>
-                <Button
-                  variant="primary"
-                  icon="arrow-up"
-                  type="submit"
-                  data-push="true"
-                  activity={creating === 'push' ? 'busy' : undefined}
-                  disabled={busy || !name.trim() || remote === null}
-                  title={remote === null ? 'This repository has no remote' : undefined}
-                >
-                  {creating === 'push' ? 'Creating and pushing…' : 'Create and push'}
-                </Button>
-              </div>
+              <TextInput
+                {...control}
+                data-autofocus
+                className="w-full"
+                value={name}
+                placeholder="v1.2.0"
+                spellCheck={false}
+                autoComplete="off"
+                disabled={busy}
+                onChange={(e) => {
+                  setName(e.target.value)
+                  setFieldError(null)
+                }}
+              />
             )}
           </Field>
-          {messageOpen ? (
-            <Field label="Message" hint="With a message the tag is annotated.">
-              {(control) => (
-                <Textarea
-                  {...control}
-                  value={message}
-                  maxLength={5000}
-                  disabled={busy}
-                  onChange={(e) => setMessage(e.target.value)}
-                />
-              )}
-            </Field>
-          ) : (
-            <button
-              type="button"
-              className={cn(MORE_CLASS, 'self-start')}
-              onClick={() => setMessageOpen(true)}
+          <Field label="Message (optional, annotates the tag)">
+            {(control) => (
+              <Textarea
+                {...control}
+                rows={3}
+                value={message}
+                maxLength={5000}
+                disabled={busy}
+                onChange={(e) => setMessage(e.target.value)}
+              />
+            )}
+          </Field>
+          <div className="flex items-center justify-between gap-4">
+            <SwitchOption
+              bare
+              label="Push to remote"
+              checked={push}
+              disabled={busy || remote === null}
+              title={remote === null ? 'This repository has no remote' : undefined}
+              onChange={(on) => {
+                setPushChoice(on)
+                writeStored(PUSH_KEY, on ? 'on' : 'off')
+              }}
+            />
+            <Button
+              variant="primary"
+              icon="tag"
+              type="submit"
+              activity={creating ? 'busy' : undefined}
+              disabled={busy || !name.trim()}
             >
-              Add message
-            </button>
-          )}
+              {creating ? (push ? 'Creating and pushing…' : 'Creating…') : 'Create tag'}
+            </Button>
+          </div>
         </form>
 
         {problem ? <ErrorBanner onDismiss={() => setProblem(null)}>{problem}</ErrorBanner> : null}
