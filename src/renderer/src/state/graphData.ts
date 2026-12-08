@@ -166,5 +166,9 @@ export function useSelectionInfo(
     // `key` holds the hashes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
-  return state.key === key && key !== null ? state : { info: null, error: null }
+  if (key === null) return { info: null, error: null }
+  if (state.key === key) return state
+  // A refresh of the same selection (fetch, file watch) keeps the last answer on screen, so the panel does not blink.
+  const selection = key.slice(0, key.lastIndexOf('\n'))
+  return state.key?.startsWith(`${selection}\n`) ? state : { info: null, error: null }
 }
