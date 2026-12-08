@@ -107,7 +107,7 @@ export function MultiCommitPanel({
 }
 
 const TOGGLE =
-  'h-7 cursor-pointer rounded-md border-0 bg-transparent px-2.5 text-[12px] text-foreground transition-[background-color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:font-medium'
+  'flex h-7 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2.5 not-first:border-l not-first:border-border text-[12px] text-foreground transition-[background-color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:font-medium'
 const ROW = 'flex min-h-6.5 min-w-0 items-center gap-2 text-[12px]'
 /** Indent per tree level, in px. */
 const STEP = 14
@@ -128,7 +128,7 @@ function KindCounts({ counts }: { counts: ReturnType<typeof kindCounts> }) {
       {(['modified', 'added', 'deleted', 'renamed'] as const)
         .filter((k) => counts[k] > 0)
         .map((k) => (
-          <span key={k} className={LETTER_STYLE[k]} title={`${counts[k]} ${k}`}>
+          <span key={k} className={LETTER_STYLE[k]}>
             {rowLetter(k)} {counts[k]}
           </span>
         ))}
@@ -186,28 +186,34 @@ function ChangedFiles({ files }: { files: TouchedFile[] }) {
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <h4 className="m-0 min-w-0 flex-1 text-[12px] leading-4.5 font-semibold text-muted-foreground">
-          {fileCountsText(files)}
-        </h4>
-        <div className="flex flex-none gap-0.5" role="group" aria-label="File view">
+      <h4 className="m-0 flex text-[13px] leading-5 font-semibold" title={fileCountsText(files)}>
+        <span className="sr-only">{fileCountsText(files)}</span>
+        <span aria-hidden className="flex">
+          <KindCounts counts={kindCounts(files)} />
+        </span>
+      </h4>
+      <div
+        className="flex self-start overflow-hidden rounded-md border border-border"
+        role="group"
+        aria-label="File view"
+      >
+        {(
+          [
+            ['path', 'Path', 'list'],
+            ['tree', 'Tree', 'folder']
+          ] as const
+        ).map(([value, label, icon]) => (
           <button
+            key={value}
             type="button"
             className={TOGGLE}
-            aria-pressed={view === 'path'}
-            onClick={() => setView('path')}
+            aria-pressed={view === value}
+            onClick={() => setView(value)}
           >
-            Path
+            <Icon name={icon} size="sm" />
+            {label}
           </button>
-          <button
-            type="button"
-            className={TOGGLE}
-            aria-pressed={view === 'tree'}
-            onClick={() => setView('tree')}
-          >
-            Tree
-          </button>
-        </div>
+        ))}
       </div>
       {view === 'tree' && allPaths.length > 0 ? (
         <Button
