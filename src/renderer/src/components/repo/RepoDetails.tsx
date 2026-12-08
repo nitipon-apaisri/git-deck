@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import type { LocalRemote, StashEntry, TagEntry, WorktreeEntry } from '@shared/types'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '../../lib/errors'
 import { readCollapsed, toggleCollapsed } from '../../state/collapsed'
-import { Icon, IconButton, type IconName, TreeRow } from '../ui'
+import { Icon, IconButton, type IconName, Menu, type MenuEntry, TreeRow } from '../ui'
 
 export type DetailsDialog = 'remotes' | 'tags' | 'worktrees' | 'stash'
 
@@ -19,6 +19,8 @@ interface RepoDetailsProps {
   onRevealCommit: (hash: string) => void
   onOpenDialog: (dialog: DetailsDialog) => void
   onOpenWorktree: (folder: string) => void
+  /** Runs a git action from a row's menu; the pane reports a failure under `failure` and refreshes. */
+  onRun: (failure: string, work: () => Promise<unknown>) => void
 }
 
 interface Lists {
@@ -41,8 +43,15 @@ export function RepoDetails({
   reloadToken,
   onRevealCommit,
   onOpenDialog,
-  onOpenWorktree
+  onOpenWorktree,
+  onRun
 }: RepoDetailsProps) {
+  const [menu, setMenu] = useState<{
+    label: string
+    x: number
+    y: number
+    entries: MenuEntry[]
+  } | null>(null)
   const [lists, setLists] = useState<Lists | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed)
@@ -66,6 +75,115 @@ export function RepoDetails({
       cancelled = true
     }
   }, [path, reloadToken])
+
+  const openMenu =
+    (label: string, entries: () => MenuEntry[]) =>
+    (event: MouseEvent): void => {
+      event.preventDefault()
+      setMenu({ label, x: event.clientX, y: event.clientY, entries: entries() })
+    }
+  const item = (
+    id: string,
+    label: string,
+    icon: IconName,
+    onSelect: () => void,
+    extra?: { danger?: boolean; disabled?: boolean }
+  ): MenuEntry => ({
+    kind: 'item',
+    id,
+    label,
+    leading: <Icon name={icon} size="sm" />,
+    onSelect,
+    ...extra
+  })
+  const copy = (id: string, label: string, text: string): MenuEntry =>
+    item(id, label, 'copy', () => void navigator.clipboard.writeText(text))
+  const sep: MenuEntry = { kind: 'separator', id: 'sep' }
+  const hasRemote = (lists?.remotes.length ?? 0) > 0
+  const api = window.api.local
+
+  const tagMenu = (t: TagEntry): MenuEntry[] => [
+    item('reveal', 'Show in graph', 'git-graph', () => onRevealCommit(t.hash)),
+    ...(hasRemote
+      ? [
+          item('push', 'Push to remote', 'arrow-up', () =>
+            onRun(`Could not push ${t.name}`, () => api.pushTag(path, t.name))
+          )
+        ]
+      : []),
+    copy('copy', 'Copy name', t.name),
+    sep,
+    item(
+      'delete',
+      'Delete tag',
+      'trash',
+      () => onRun(`Could not delete ${t.name}`, () => api.deleteTag(path, t.name)),
+      { danger: true }
+    ),
+    // shortcut: offered whenever a remote exists, since checking the remote's tags needs the network; the main process reports a missing tag.
+    ...(hasRemote
+      ? [
+          item(
+            'delete-remote',
+            'Delete from remote',
+            'trash',
+            () =>
+              onRun(`Could not delete ${t.name} on the remote`, () =>
+                api.deleteRemoteTag(path, t.name)
+              ),
+            { danger: true }
+          )
+        ]
+      : [])
+  ]
+  const remoteMenu = (r: LocalRemote): MenuEntry[] => [
+    copy('copy', 'Copy URL', r.url),
+    item('rename', 'Rename…', 'edit', () => onOpenDialog('remotes')),
+    sep,
+    item(
+      'remove',
+      'Remove remote',
+      'trash',
+      () => onRun(`Could not remove ${r.name}`, () => api.removeRemote(path, r.name)),
+      { danger: true }
+    )
+  ]
+  const stashMenu = (s: StashEntry): MenuEntry[] => [
+    item('apply', 'Apply', 'download', () =>
+      onRun('Could not apply the stash', () => api.stashApply(path, s.index, s.hash))
+    ),
+    item('pop', 'Pop', 'arrow-up', () =>
+      onRun('Could not pop the stash', () => api.stashPop(path, s.index, s.hash))
+    ),
+    copy('copy', 'Copy message', s.message),
+    sep,
+    item(
+      'drop',
+      'Drop stash',
+      'trash',
+      () => onRun('Could not drop the stash', () => api.stashDrop(path, s.index, s.hash)),
+      { danger: true }
+    )
+  ]
+  const worktreeMenu = (w: WorktreeEntry): MenuEntry[] => [
+    item('open', 'Open', 'folder', () => onOpenWorktree(w.path)),
+    item('lock', w.locked === null ? 'Lock' : 'Unlock', 'lock', () =>
+      onRun('Could not change the lock', () => api.worktreeLock(path, w.path, w.locked === null))
+    ),
+    copy('copy', 'Copy path', w.path),
+    sep,
+    // A worktree with changes fails here; the Worktrees dialog offers "Remove anyway".
+    item(
+      'remove',
+      'Remove worktree',
+      'trash',
+      () => onRun('Could not remove the worktree', () => api.worktreeRemove(path, w.path, false)),
+      {
+        danger: true,
+        disabled: w.locked !== null || w.prunable !== null
+      }
+    )
+  ]
 
   const key = (part: string): string => `details:${paneNumber}:${part}`
   const isOpen = (part: string): boolean => !collapsed.has(key(part))
@@ -92,6 +210,7 @@ export function RepoDetails({
             level="repo-flat"
             title={`${r.url}\nOpen the Remotes dialog`}
             onClick={() => onOpenDialog('remotes')}
+            onContextMenu={openMenu(`Actions for ${r.name}`, () => remoteMenu(r))}
           >
             {r.name} <span className="font-mono text-[12px] text-muted-foreground">{r.url}</span>
           </TreeRow>
@@ -111,6 +230,7 @@ export function RepoDetails({
             level="repo-flat"
             title={`${t.message ?? t.name}\nShow in the graph`}
             onClick={() => onRevealCommit(t.hash)}
+            onContextMenu={openMenu(`Actions for ${t.name}`, () => tagMenu(t))}
           >
             {t.name}{' '}
             <span className="font-mono text-[12px] text-muted-foreground">
@@ -133,6 +253,7 @@ export function RepoDetails({
             level="repo-flat"
             title={`${w.path}\nOpen this worktree`}
             onClick={() => onOpenWorktree(w.path)}
+            onContextMenu={openMenu('Worktree actions', () => worktreeMenu(w))}
           >
             {w.path.split(/[\\/]/).pop()}{' '}
             <span className="font-mono text-[12px] text-muted-foreground">
@@ -155,12 +276,21 @@ export function RepoDetails({
             level="repo-flat"
             title={`${s.message}\nOpen the Stash dialog`}
             onClick={() => onOpenDialog('stash')}
+            onContextMenu={openMenu('Stash actions', () => stashMenu(s))}
           >
             <span className="font-mono text-[12px]">stash@{`{${s.index}}`}</span>{' '}
             <span className="text-muted-foreground">{s.message}</span>
           </TreeRow>
         ))}
       </Section>
+      {menu ? (
+        <Menu
+          label={menu.label}
+          at={{ x: menu.x, y: menu.y }}
+          entries={menu.entries}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
     </>
   )
 

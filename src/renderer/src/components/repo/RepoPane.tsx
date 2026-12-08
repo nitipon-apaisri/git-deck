@@ -244,6 +244,17 @@ export function RepoPane({
     }
   }
 
+  /** A sidebar details menu action; deletes confirm in the main process and resolve `false` when declined. */
+  async function runDetail(failure: string, work: () => Promise<unknown>): Promise<void> {
+    try {
+      await work()
+    } catch (err) {
+      pushToast({ repo: repo.fullName, action: failure, message: errorMessage(err) })
+    } finally {
+      actions.refresh()
+    }
+  }
+
   async function openWeb(): Promise<void> {
     setWebError(null)
     try {
@@ -610,6 +621,7 @@ export function RepoPane({
               onRevealCommit={commands.reveal}
               onOpenDialog={openDialog}
               onOpenWorktree={(folder) => void openWorktree(linkedPath, folder)}
+              onRun={(failure, work) => void runDetail(failure, work)}
             />,
             detailsSlot
           )
