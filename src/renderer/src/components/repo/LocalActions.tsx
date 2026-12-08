@@ -18,7 +18,6 @@ import {
   activityLabel,
   activityWaitTitle,
   buttonActivity,
-  stashButtonLabel,
   type ActivityKind
 } from '../../lib/operationView'
 import type { LocalActions as Actions } from '../../state/useLocalActions'
@@ -34,8 +33,6 @@ interface LocalActionsProps {
   onRenameBranch: (from: string) => void
   /** A merge, cherry-pick, revert or rebase is waiting, so no second one starts. */
   operationActive: boolean
-  stashCount: number
-  onStash: () => void
   onBranches: () => void
   /** A narrow pane: the sync button shows only its count. */
   compact?: boolean
@@ -83,8 +80,6 @@ export function LocalActions({
   onNewBranch,
   onRenameBranch,
   operationActive,
-  stashCount,
-  onStash,
   onBranches,
   compact = false,
   updated
@@ -167,7 +162,7 @@ export function LocalActions({
         ]
       }
       if (id === 'more') {
-        // Tags, remotes and worktrees live in the sidebar's details panel.
+        // Tags, remotes, worktrees and stashes live in the sidebar's details panel; unlink is on the dock.
         const list: MenuEntry[] = []
         if (hidden.all.length > 0) {
           list.push({
@@ -178,21 +173,6 @@ export function LocalActions({
             keepOpen: true,
             onSelect: () => hidden.setShowHidden(!hidden.showHidden)
           })
-        }
-        if (repo.accountId !== 'local') {
-          list.push(
-            { kind: 'separator', id: 's-unlink' },
-            {
-              kind: 'item',
-              id: 'unlink',
-              label: 'Unlink folder',
-              leading: <Icon name="link" size="sm" />,
-              trailing: 'nothing is deleted',
-              danger: true,
-              disabled: working,
-              onSelect: actions.unlink
-            }
-          )
         }
         return list
       }
@@ -365,11 +345,17 @@ export function LocalActions({
             onClick={(e) => open('sync', e.currentTarget)}
           />
         </div>
-        <Button icon="layers" onClick={onStash}>
-          {stashButtonLabel(stashCount)}
-        </Button>
-        {/* Nothing left in it for a local repository with no hidden refs. */}
-        {hidden.all.length > 0 || repo.accountId !== 'local' ? (
+        {repo.accountId !== 'local' ? (
+          <IconButton
+            label="Unlink folder (nothing is deleted)"
+            icon="unlink"
+            disabled={working}
+            className="size-9 hover:bg-(--danger-bg) hover:text-(--danger-text)"
+            onClick={actions.unlink}
+          />
+        ) : null}
+        {/* Only "Show hidden" is left in it. */}
+        {hidden.all.length > 0 ? (
           <IconButton
             label="More repository actions"
             icon="more"

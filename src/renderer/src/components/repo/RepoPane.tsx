@@ -399,8 +399,6 @@ export function RepoPane({
                   }
                   onRenameBranch={(from) => setNameRequest({ kind: 'rename', from })}
                   operationActive={operation !== null}
-                  stashCount={stashes.length}
-                  onStash={() => setStashOpen(true)}
                   updated={isLocal ? undefined : status}
                   onBranches={() => setBranchesOpen(true)}
                 />
