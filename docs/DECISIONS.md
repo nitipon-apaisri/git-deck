@@ -8,6 +8,24 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-08: Remotes dialog: "in use", duplicate URL and inline remove (feat/remotes-dialog-icons)
+
+- **Question:** commit 9d150e3 redesigns the Remotes dialog. Three calls need a record: what "in use" means, whether a duplicate URL blocks the add, and whether remove still asks first.
+- **Options considered:** "in use" as the remote of the current branch's upstream (chosen), or as any remote with a tracking branch; a duplicate URL that blocks the add, or one that only warns (chosen); remove with a confirm dialog, or an inline confirm in the row (chosen).
+- **Decision and why:**
+  - "In use" is the remote named by the current branch's upstream. The dialog reads `upstreamRemote(upstream, names)` from `historyView.ts`, with the upstream from the current branch in `BranchList`.
+  - A duplicate URL warns and does not block. The warning reads "Same URL as <name>." The https, ssh and scp forms are compared loosely. A repeated URL can be a deliberate second name, so the add is still allowed.
+  - Remove asks inline. The row shows "Remove <name>? Its remote branches go too." with Remove (danger) and Cancel. The dialog does not open a second confirm.
+  - README: the History operations bullet now names the in-use mark and the duplicate-URL warning. Features table, Install, Known limits and Progress are unchanged. Progress stays at 46 of 46, because this branch is not a PLAN.md phase.
+  - The token-use block was replaced with `pnpm usage` output. Only the date changed (2026-12-05 to 2026-12-08). The figures are the same.
+- **Not done:** Prettier was not run on README.md or this file. This sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm -s exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing. No commit, push or merge was made.
+- **Not verified:**
+  - The dialog in a running window. No display was used, and the commit does not say it was checked.
+  - `sameUrlRemote` and `remoteFormProblem` in `historyView.ts` were not read in this run, so the loose URL comparison is the commit's description, not checked code.
+  - The previous remove behaviour. The diff was not read in full, only the final `RemotesDialog.tsx`.
+  - `tests/history-view.test.ts` was not run. Tests, typecheck and lint were not run by this sync.
+  - Whether a Known limits line is needed for the new dialog. The commit does not say it was checked or not, so no line was added.
+
 ## 2026-12-06: README sync for the dimmed inactive panes (feat/split-focus-dim)
 
 - **Question:** commit 82f31b7 changes `SplitView.tsx` so an inactive pane dims to 70% opacity with a short fade, in place of the accent outline on the active pane. Which README parts change?
