@@ -8,6 +8,29 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-08: README sync for feat/sidebar-repo-details
+
+- **Question:** the branch adds a repository details panel under the sidebar list (Remotes, Tags, Worktrees and Stashes, one block per pane in Split View, a draggable divider). It adds row menus for tags, remotes, stashes and worktrees. It moves Tags, Remotes and Worktrees out of the More menu, takes the Stash button out of the dock, and makes Unlink a danger icon behind a divider with a confirm. Which README parts change, and which calls are unclear?
+- **Options considered:** a Features table change on the Organise or Change row (not chosen: the cells would need re-padding to the column width, and Prettier could not be run); a sentence in the Sidebar bullet of More detail (chosen); a row in the keyboard table for the details divider (not chosen: the table would need re-padding for every row); a sentence in the Local clones bullet for Unlink (chosen); Known limits bullets (chosen); a Progress change (not chosen); a CHANGELOG entry (not chosen: CHANGELOG.md has no entry for this branch and was not edited).
+- **Decision and why:**
+  - Sidebar bullet (More detail): the panel, its four sections and gear buttons, the rule that it shows only when the open repository has a linked folder (`showDetails`, read from the prop comment in `Sidebar.tsx`), the row clicks, the row menus, the Split View blocks, and the divider. The divider reads from `RepoDetails.tsx` (`DetailsGrip` in `Sidebar.tsx`): arrow keys move 5 points, Home or Enter or double-click reset to 70/30 (`DEFAULT_RATIO`, `clampRatio` in `lib/detailsSplit.ts`, range 30 to 85). The split is saved with `writeStored`.
+  - Worktrees bullet: the dialog opens from the gear button beside Worktrees, not from the `…` menu. In `LocalActions.tsx` the More menu's Tags, Remotes and Worktrees entries were removed, and only "Show hidden" is left in it.
+  - Local clones bullet: Unlink is a danger icon in the dock behind a divider. It asks first. Read from `LocalActions.tsx`. The README had no line on where Unlink sits, so this is a new sentence.
+  - Known limits: three bullets for the unchecked panel, the tag menu's Push and Delete from remote entries (shown for every tag when a remote exists, from the comment at `RepoDetails.tsx` line 123), and the worktree menu's remove (its comment at line 175 says the Worktrees dialog offers "Remove anyway").
+  - The dock's Stash button is not in the README, so nothing was removed for it.
+  - Keyboard shortcuts table: no row for the details divider keys. The keys are in the Sidebar bullet instead.
+  - Features table, Install and Progress: unchanged. Progress stays at 46 of 46. A search of PLAN.md for unticked `- [ ]` boxes found none, and this branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran. Its output replaced the intro sentence, table and closing sentence, unchanged. The figures and the date match the block that was already in README.md. The table is in the script's style, not Prettier's column style.
+  - Commit: the task asked for a commit. The agent rules say the caller commits, so this sync did not commit. The caller commits README.md, docs/DECISIONS.md and docs/token-usage.json as `📝 (docs): sync README`.
+- **Not done:** no commit, push or merge. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm format` and `pnpm format:check` before committing. The pasted token table may not match Prettier's column style.
+- **Not verified:**
+  - The panel, its divider and its menus in a running window. No display was used.
+  - That the split survives a restart. The code writes it with `writeStored`, which was not read.
+  - The "Remove anyway" label in the Worktrees dialog, and the text of the Unlink confirm. Those files were not read.
+  - The `showDetails` value that `App.tsx` passes in. Not read.
+  - Tests (including `tests/sidebar-details.test.ts`), typecheck and lint were not run.
+  - The branch diff was read for `Sidebar.tsx` and `LocalActions.tsx` only, plus the full `RepoDetails.tsx` file. The other changed files were not read.
+
 ## 2026-12-08: Remotes dialog: "in use", duplicate URL and inline remove (feat/remotes-dialog-icons)
 
 - **Question:** commit 9d150e3 redesigns the Remotes dialog. Three calls need a record: what "in use" means, whether a duplicate URL blocks the add, and whether remove still asks first.
