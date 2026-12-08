@@ -15,6 +15,7 @@ import type {
   Visibility
 } from '../../shared/types'
 import { capReadme, countDates, fillDays, MAX_TAGS } from '../../shared/overview'
+import { topLanguages, yearDays, type WrappedData } from '../../shared/wrapped'
 import { MAX_CONTRIBUTORS, MAX_LANGUAGES, type GitProvider, type VerifiedUser } from './types'
 import { encodePath, ok, percent, required, sameOrigin, throwIfAllFailed } from './util'
 
@@ -72,6 +73,40 @@ const PROFILE_QUERY = `query {
       weeks { contributionDays { date contributionCount } } } }
   }
 }`
+
+interface GhYear {
+  totalCommitContributions: number
+  restrictedContributionsCount: number
+  commitContributionsByRepository: {
+    repository: {
+      id: string
+      languages: { edges: { size: number; node: { name: string } }[] } | null
+    }
+    contributions: { nodes: { occurredAt: string; commitCount: number }[] }
+  }[]
+}
+
+// One query per quarter: a repository then has at most 92 daily entries, inside one page of 100.
+const WRAPPED_QUERY = `query($from: DateTime!, $to: DateTime!) {
+  viewer {
+    contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions
+      restrictedContributionsCount
+      commitContributionsByRepository(maxRepositories: 100) {
+        repository { id languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
+          edges { size node { name } } } }
+        contributions(first: 100) { nodes { occurredAt commitCount } }
+      }
+    }
+  }
+}`
+
+const QUARTERS = [
+  ['01-01', '03-31'],
+  ['04-01', '06-30'],
+  ['07-01', '09-30'],
+  ['10-01', '12-31']
+]
 
 /** One short line for a public event. The repository is a separate field. */
 export function eventText(e: GhEvent): string {
@@ -257,18 +292,77 @@ export class GitHubProvider implements GitProvider {
     return { username: user.login, avatarUrl: user.avatar_url }
   }
 
+  /** github.com: api.github.com/graphql; Enterprise: <origin>/api/graphql (root is .../api/v3). */
+  private get graphqlUrl(): string {
+    return `${this.root.replace(/\/v3$/, '')}/graphql`
+  }
+
+  private async contributions(from: string, to: string): Promise<GhYear> {
+    const body = await postJson<{
+      data?: { viewer?: { contributionsCollection?: GhYear } }
+      errors?: { message?: string }[]
+    }>(this.graphqlUrl, this.headers, { query: WRAPPED_QUERY, variables: { from, to } })
+    const year = body?.data?.viewer?.contributionsCollection
+    // GraphQL answers 200 for a refused query: without this a weak token would show 0 commits.
+    if (body?.errors?.length || !year) {
+      const why = body?.errors?.[0]?.message?.slice(0, 300)
+      throw new HttpError(0, `GitHub did not return your commits${why ? `: ${why}` : ''}`)
+    }
+    return year
+  }
+
+  async wrapped(today: Date): Promise<WrappedData> {
+    const user = required(await getJson<GhUser>(`${this.root}/user`, this.headers), 'GitHub')
+    const year = today.getUTCFullYear()
+    const now = today.toISOString().slice(5, 10)
+    const quarters = await Promise.all(
+      QUARTERS.filter(([start]) => start <= now).map(([start, end]) =>
+        this.contributions(`${year}-${start}T00:00:00Z`, `${year}-${end}T23:59:59Z`)
+      )
+    )
+    const counts = new Map<string, number>()
+    const repos = new Map<string, { commits: number; languages: Record<string, number> }>()
+    for (const q of quarters) {
+      for (const { repository, contributions } of q.commitContributionsByRepository) {
+        const repo = repos.get(repository.id) ?? {
+          commits: 0,
+          languages: Object.fromEntries(
+            (repository.languages?.edges ?? []).map((e) => [e.node.name, e.size])
+          )
+        }
+        repos.set(repository.id, repo)
+        for (const { occurredAt, commitCount } of contributions.nodes) {
+          const day = occurredAt.slice(0, 10)
+          counts.set(day, (counts.get(day) ?? 0) + commitCount)
+          repo.commits += commitCount
+        }
+      }
+    }
+    const days = yearDays(today, counts)
+    const total = quarters.reduce((n, q) => n + q.totalCommitContributions, 0)
+    return {
+      year,
+      username: user.login,
+      host: 'github',
+      total,
+      days,
+      languages: topLanguages([...repos.values()]),
+      estimated: false,
+      restricted: quarters.some((q) => q.restrictedContributionsCount > 0),
+      partial: days.reduce((n, d) => n + d.count, 0) < total
+    }
+  }
+
   async getProfile(): Promise<ProfileInfo> {
     const h = this.headers
     const user = required(await getJson<GhUser>(`${this.root}/user`, h), 'GitHub')
-    // github.com: api.github.com/graphql; Enterprise: <origin>/api/graphql (root is .../api/v3).
-    const graphql = `${this.root.replace(/\/v3$/, '')}/graphql`
     const settled = await Promise.allSettled([
       getJson<{ login: string; avatar_url?: string }[]>(`${this.root}/user/orgs?per_page=30`, h),
       getJson<GhEvent[]>(
         `${this.root}/users/${encodeURIComponent(user.login)}/events?per_page=30`,
         h
       ),
-      postJson<GhGraphql>(graphql, h, { query: PROFILE_QUERY }),
+      postJson<GhGraphql>(this.graphqlUrl, h, { query: PROFILE_QUERY }),
       getJson<GhRepo[]>(`${this.root}/user/repos?per_page=6&sort=pushed`, h)
     ])
     throwIfAllFailed(settled)

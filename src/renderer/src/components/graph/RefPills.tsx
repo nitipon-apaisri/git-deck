@@ -44,7 +44,7 @@ const LANE_SOLID = 'bg-(--pill) text-(--on-primary) border-(--pill)'
 /** Tags and a detached HEAD keep their own colours; every branch follows its lane. */
 const laneColoured = (p: RefPill) => !p.tag && p.kind !== 'head'
 const PILL =
-  'inline-flex h-5 min-w-0 items-center gap-1 rounded-(--radius-xs) border border-transparent px-1.5 text-[11.5px] leading-4 whitespace-nowrap'
+  'inline-flex select-none h-5 min-w-0 items-center gap-1 rounded-(--radius-xs) border border-transparent px-1.5 text-[11.5px] leading-4 whitespace-nowrap'
 // Below this column width a pill keeps only its icons.
 const NAME = 'min-w-0 truncate @max-[140px]:hidden'
 

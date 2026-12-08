@@ -79,10 +79,6 @@ export function stashTitle(entry: Pick<StashEntry, 'message'>): string {
   return entry.message.trim() || '(no message)'
 }
 
-export function stashButtonLabel(count: number): string {
-  return count > 0 ? `Stash · ${count}` : 'Stash'
-}
-
 /** "Bisect: testing a1b2c3d" or the result. */
 export function bisectTitle(state: BisectState): string {
   if (state.result) return `Bisect found the first bad commit (${state.result.hash.slice(0, 7)})`

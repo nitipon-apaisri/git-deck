@@ -29,6 +29,12 @@ export function Modal({ onClose, className, label, children }: ModalProps) {
           aria-label={label}
           aria-describedby={undefined}
           onInteractOutside={(event) => event.preventDefault()}
+          // An inline editor marked `data-escape-local` takes Escape to cancel itself instead.
+          onEscapeKeyDown={(event) => {
+            if (event.target instanceof Element && event.target.closest('[data-escape-local]')) {
+              event.preventDefault()
+            }
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             // Not if something else took focus meanwhile, such as the next dialog.
@@ -57,7 +63,11 @@ export const ModalTitle = DialogPrimitive.Title
 
 interface DialogProps {
   title: string
+  /** Keeps the title for screen readers only; the close button floats over the body. */
+  hideTitle?: boolean
   description?: string
+  /** Icon buttons left of the close button. */
+  headerActions?: ReactNode
   /** 520 for most dialogs, 560 for the project dialog, 960 for a diff, `full` for a merge view. */
   width?: 520 | 560 | 960 | 'full'
   onClose: () => void
@@ -71,7 +81,9 @@ interface DialogProps {
 /** A titled dialog with a close button, a scrolling body and an optional action footer. */
 export function Dialog({
   title,
+  hideTitle,
   description,
+  headerActions,
   width = 520,
   onClose,
   children,
@@ -87,8 +99,13 @@ export function Dialog({
         width === 'full' && 'h-[calc(100vh-96px)] w-[calc(100vw-48px)] max-h-none'
       )}
     >
-      <header className="flex items-start gap-3 px-6 pt-5 pb-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <header
+        className={cn(
+          'flex items-start gap-3',
+          hideTitle ? 'absolute top-3 right-3 z-10' : 'px-6 pt-5 pb-3'
+        )}
+      >
+        <div className={cn('flex min-w-0 flex-1 flex-col gap-0.5', hideTitle && 'sr-only')}>
           <DialogPrimitive.Title className="m-0 text-[17px] leading-6 font-semibold">
             {title}
           </DialogPrimitive.Title>
@@ -98,11 +115,13 @@ export function Dialog({
             </DialogPrimitive.Description>
           ) : null}
         </div>
+        {headerActions}
         <IconButton label="Close" icon="x" onClick={onClose} />
       </header>
       <div
         className={cn(
-          'flex min-h-0 flex-1 flex-col gap-4 px-6 pt-1 pb-4',
+          'flex min-h-0 flex-1 flex-col gap-4 px-6 pb-4',
+          hideTitle ? 'pt-4' : 'pt-1',
           // A full dialog's content scrolls inside itself.
           width === 'full' ? 'overflow-hidden' : 'overflow-y-auto'
         )}

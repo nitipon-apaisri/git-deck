@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Account, Project, Repo } from '@shared/types'
 import { timeAgo } from '../lib/format'
@@ -16,6 +16,8 @@ import {
 } from '../lib/sidebarTree'
 import type { AccountRepos } from '../lib/workspaceReducer'
 import { readCollapsed, toggleCollapsed } from '../state/collapsed'
+import { readStored, writeStored } from '../state/storage'
+import { clampRatio, DEFAULT_RATIO, DETAILS_RATIO_KEY, parseRatio } from '../lib/detailsSplit'
 import { useNow } from '../state/useNow'
 import { cn } from '../lib/cn'
 import { BrandLogo } from './ui/BrandLogo'
@@ -75,6 +77,10 @@ interface SidebarProps {
   selectedKey: string | null
   /** repo key -> the pane (1 or 2) that shows it. Empty when split view is off. */
   paneMarks: Record<string, 1 | 2>
+  /** A shown pane has a local folder: give the bottom of the sidebar to its details. */
+  showDetails: boolean
+  /** Hands each pane its place in the details panel. */
+  onDetailsSlot: (pane: 0 | 1, el: HTMLElement | null) => void
   onSelect: (repoKey: string) => void
   onOpenInSplit: (repoKey: string) => void
   onConnect: () => void
@@ -102,6 +108,8 @@ export function Sidebar({
   links,
   selectedKey,
   paneMarks,
+  showDetails,
+  onDetailsSlot,
   onSelect,
   onOpenInSplit,
   onConnect,
@@ -116,6 +124,22 @@ export function Sidebar({
   /** Where the footer's "Add" menu opens. */
   const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed)
+  /** The repo list's share of the height, in percent, when the details panel shows. */
+  const [ratio, setRatio] = useState(() => parseRatio(readStored(DETAILS_RATIO_KEY)))
+  // Stable refs: a new callback each render would hand the slot back and forth forever.
+  const slotRefs = useMemo(
+    () =>
+      [
+        (el: HTMLElement | null) => onDetailsSlot(0, el),
+        (el: HTMLElement | null) => onDetailsSlot(1, el)
+      ] as const,
+    [onDetailsSlot]
+  )
+  const saveRatio = (value: number): void => {
+    const next = clampRatio(value)
+    setRatio(next)
+    writeStored(DETAILS_RATIO_KEY, String(next))
+  }
   const now = useNow()
   // The rail has no filter field, so it ignores the typed text and keeps it for later.
   const filter = rail ? '' : query
@@ -329,47 +353,61 @@ export function Sidebar({
               </button>
             ) : null}
           </div>
-          <nav
-            ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto pb-2"
-            aria-label="Accounts and repositories"
-          >
-            <div className="relative w-full" style={{ height: virtual.getTotalSize() }}>
-              {virtual.getVirtualItems().map((item) => (
-                <div
-                  key={item.key}
-                  className="absolute top-0 left-0 w-full"
-                  style={{ height: item.size, transform: `translateY(${item.start}px)` }}
-                >
-                  <SidebarRow
-                    row={rows[item.index]}
-                    searching={searching}
-                    byAccount={byAccount}
-                    links={links}
-                    selectedKey={selectedKey}
-                    paneMarks={paneMarks}
-                    onSelect={onSelect}
-                    onOpenInSplit={onOpenInSplit}
-                    onToggle={toggle}
-                    onRefresh={onRefresh}
-                    onMenu={(repo, x, y) => setMenu({ repo, x, y })}
-                    onRemoveLocal={onRemoveLocal}
-                    onRemoveUnavailable={proj.onRemoveUnavailable}
-                  />
-                </div>
-              ))}
+          <div className="flex min-h-0 flex-1 flex-col">
+            <nav
+              ref={scrollRef}
+              className="min-h-0 overflow-y-auto pb-2"
+              style={{ flex: `${showDetails ? ratio : 100} 1 0` }}
+              aria-label="Accounts and repositories"
+            >
+              <div className="relative w-full" style={{ height: virtual.getTotalSize() }}>
+                {virtual.getVirtualItems().map((item) => (
+                  <div
+                    key={item.key}
+                    className="absolute top-0 left-0 w-full"
+                    style={{ height: item.size, transform: `translateY(${item.start}px)` }}
+                  >
+                    <SidebarRow
+                      row={rows[item.index]}
+                      searching={searching}
+                      byAccount={byAccount}
+                      links={links}
+                      selectedKey={selectedKey}
+                      paneMarks={paneMarks}
+                      onSelect={onSelect}
+                      onOpenInSplit={onOpenInSplit}
+                      onToggle={toggle}
+                      onRefresh={onRefresh}
+                      onMenu={(repo, x, y) => setMenu({ repo, x, y })}
+                      onRemoveLocal={onRemoveLocal}
+                      onRemoveUnavailable={proj.onRemoveUnavailable}
+                    />
+                  </div>
+                ))}
+              </div>
+              {scope && !searching && scope.repoKeys.length === 0 ? (
+                <p className="m-0 px-4 py-3 text-muted-foreground">
+                  This project has no repositories yet.
+                </p>
+              ) : null}
+              {searching && nodes.length === 0 && unavailable.length === 0 ? (
+                <p className="m-0 px-4 py-3 text-muted-foreground">
+                  No repositories match “{query.trim()}”{scope ? ' in this project' : ''}.
+                </p>
+              ) : null}
+            </nav>
+            <div className={showDetails ? 'contents' : 'hidden'}>
+              <DetailsGrip ratio={ratio} onChange={saveRatio} />
+              <section
+                aria-label="Repository details"
+                className="min-h-0 overflow-y-auto pt-1 pb-2"
+                style={{ flex: `${100 - ratio} 1 0` }}
+              >
+                <div ref={slotRefs[0]} />
+                <div ref={slotRefs[1]} />
+              </section>
             </div>
-            {scope && !searching && scope.repoKeys.length === 0 ? (
-              <p className="m-0 px-4 py-3 text-muted-foreground">
-                This project has no repositories yet.
-              </p>
-            ) : null}
-            {searching && nodes.length === 0 && unavailable.length === 0 ? (
-              <p className="m-0 px-4 py-3 text-muted-foreground">
-                No repositories match “{query.trim()}”{scope ? ' in this project' : ''}.
-              </p>
-            ) : null}
-          </nav>
+          </div>
         </>
       )}
       {loading || loadError || isEmpty ? null : (
@@ -665,6 +703,46 @@ function SidebarSkeleton() {
           ))}
         </div>
       ))}
+    </div>
+  )
+}
+
+/** The line between the repo list and the details panel. Drag, arrow keys, double-click resets. */
+function DetailsGrip({ ratio, onChange }: { ratio: number; onChange: (value: number) => void }) {
+  function startDrag(event: ReactPointerEvent<HTMLDivElement>): void {
+    event.preventDefault()
+    const box = event.currentTarget.parentElement?.parentElement?.getBoundingClientRect()
+    if (!box || box.height === 0) return
+    const move = (e: PointerEvent): void => onChange(((e.clientY - box.top) / box.height) * 100)
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Resize repository details"
+      aria-valuenow={ratio}
+      aria-valuemin={30}
+      aria-valuemax={85}
+      tabIndex={0}
+      title="Drag to resize. Double-click to reset."
+      className="group/grip flex h-2.25 flex-none cursor-row-resize touch-none items-center px-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--focus-ring)"
+      onPointerDown={startDrag}
+      onDoubleClick={() => onChange(DEFAULT_RATIO)}
+      onKeyDown={(e) => {
+        const step = e.key === 'ArrowUp' ? -5 : e.key === 'ArrowDown' ? 5 : 0
+        if (step !== 0) onChange(ratio + step)
+        else if (e.key === 'Home' || e.key === 'Enter') onChange(DEFAULT_RATIO)
+        else return
+        e.preventDefault()
+      }}
+    >
+      <span className="h-px flex-1 bg-border group-hover/grip:h-0.5 group-hover/grip:bg-(--border-strong) group-focus-visible/grip:h-0.5 group-focus-visible/grip:bg-(--border-strong)" />
     </div>
   )
 }

@@ -16,11 +16,13 @@ import {
   Heatmap,
   HostTile,
   Icon,
+  IconButton,
   Skeleton,
   Spinner,
   type IconName
 } from '../ui'
 import { cn } from '@/lib/cn'
+import { WrappedDialog } from './WrappedDialog'
 
 const EVENT_ICONS: Record<EventKind, IconName> = {
   push: 'arrow-up',
@@ -36,6 +38,8 @@ const EVENT_ICONS: Record<EventKind, IconName> = {
 }
 
 const ACCOUNT_KEY = 'gitdeck.homeAccount'
+const HIDE_NAMES_KEY = 'gitdeck.hideRepoNames'
+const HIDDEN_NAME = '******'
 
 interface HomeProfileProps {
   accounts: Account[]
@@ -124,6 +128,12 @@ function ProfileBody({
   onOpenRepo: (repoKey: string) => void
 }) {
   const now = useNow()
+  const [hideNames, setHideNames] = useState(() => readStored(HIDE_NAMES_KEY) === '1')
+  const repoName = (name: string): string => (hideNames ? HIDDEN_NAME : name)
+  const toggleNames = (): void => {
+    setHideNames(!hideNames)
+    writeStored(HIDE_NAMES_KEY, hideNames ? '0' : '1')
+  }
   const { ref, width } = useElementSize<HTMLDivElement>()
   const narrow = isNarrow(width)
   const noun = profile.heatmap?.source === 'events' ? 'event' : 'contribution'
@@ -133,11 +143,6 @@ function ProfileBody({
     return Number.isNaN(t) ? '' : timeAgo(t, now)
   }
   const name = profile.name || profile.username
-  const heatmapNote = profile.heatmap
-    ? profile.heatmap.source === 'events'
-      ? 'Counted from events'
-      : `From ${account.host}`
-    : null
 
   return (
     <div ref={ref} className="flex flex-col gap-4">
@@ -153,9 +158,16 @@ function ProfileBody({
           </div>
           {profile.bio ? <p className="m-0 max-w-140">{profile.bio}</p> : null}
         </div>
+        {/* Keyed, so switching accounts closes the dialog. */}
+        <Committed key={account.id} account={account} />
+        <IconButton
+          label={hideNames ? 'Show repository names' : 'Hide repository names'}
+          icon={hideNames ? 'eye-off' : 'eye'}
+          onClick={toggleNames}
+        />
       </header>
 
-      <Card title="Contributions" sub="Last 12 months" note={heatmapNote}>
+      <Card title="Contributions" sub="Last 12 months">
         {profile.heatmap ? (
           <div className={cn('flex gap-6', narrow ? 'flex-col' : 'items-stretch')}>
             <div className="flex min-w-0 flex-auto flex-col gap-2">
@@ -199,7 +211,9 @@ function ProfileBody({
                     <>
                       <span className="flex min-w-0 items-center gap-2">
                         <Icon name="repo" size="sm" />
-                        <span className="min-w-0 flex-1 truncate font-medium">{r.fullName}</span>
+                        <span className="min-w-0 flex-1 truncate font-medium">
+                          {repoName(r.fullName)}
+                        </span>
                         <span className="flex-none text-[12px] leading-4 text-muted-foreground">
                           {ago(r.updatedAt)}
                         </span>
@@ -254,7 +268,9 @@ function ProfileBody({
                       <span className="flex min-w-0 items-baseline gap-2">
                         <span className="flex-none">{e.text}</span>
                         {e.repo ? (
-                          <span className="min-w-0 truncate text-muted-foreground">{e.repo}</span>
+                          <span className="min-w-0 truncate text-muted-foreground">
+                            {repoName(e.repo)}
+                          </span>
                         ) : null}
                       </span>
                       {e.detail ? (
@@ -306,17 +322,45 @@ function ProfileBody({
   )
 }
 
-function Card({
-  title,
-  sub,
-  note,
-  children
-}: {
-  title: string
-  sub?: string
-  note?: string | null
-  children: ReactNode
-}) {
+// Each bar of the chart icon rises from its foot, one after another.
+const GROWING_BARS = cn(
+  '[&_path]:origin-bottom [&_path]:[transform-box:fill-box] [&_path]:motion-safe:animate-bar-grow',
+  '[&_path:nth-child(2)]:[animation-delay:90ms] [&_path:nth-child(3)]:[animation-delay:180ms]'
+)
+
+function Committed({ account }: { account: Account }) {
+  const [open, setOpen] = useState(false)
+  // The bars grow once on mount, then again on each hover or keyboard focus.
+  const [growing, setGrowing] = useState(true)
+  const grow = (): void => setGrowing(true)
+  return (
+    <>
+      <Button
+        variant="soft"
+        className={growing ? GROWING_BARS : undefined}
+        onClick={() => setOpen(true)}
+        onPointerEnter={grow}
+        onFocus={grow}
+        // The last bar ends last.
+        onAnimationEnd={(e) => {
+          if ((e.target as Element).matches(':last-child')) setGrowing(false)
+        }}
+      >
+        <Icon name="bar-chart" size="sm" />
+        Committed {new Date().getUTCFullYear()}
+      </Button>
+      {open ? (
+        <WrappedDialog
+          accountId={account.id}
+          selfHosted={hostTileOf(account.type, account.baseUrl).host === 'selfhosted'}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function Card({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   const id = useId()
   return (
     <section className={CARD} aria-labelledby={id}>
@@ -325,7 +369,6 @@ function Card({
           {title}
           {sub ? <span className={cn(MUTED, 'ml-2 font-normal')}>{sub}</span> : null}
         </h2>
-        {note ? <span className={MUTED}>{note}</span> : null}
       </div>
       {children}
     </section>

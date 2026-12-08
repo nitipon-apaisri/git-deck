@@ -12,7 +12,6 @@ import {
   operationHint,
   operationStepText,
   operationTitle,
-  stashButtonLabel,
   stashTitle
 } from '../src/renderer/src/lib/operationView'
 import type { OperationState } from '../src/shared/types'
@@ -55,8 +54,6 @@ test('conflictPreview caps the list', () => {
 test('stash labels', () => {
   assert.equal(stashTitle({ message: '  ' }), '(no message)')
   assert.equal(stashTitle({ message: 'wip' }), 'wip')
-  assert.equal(stashButtonLabel(0), 'Stash')
-  assert.equal(stashButtonLabel(3), 'Stash · 3')
 })
 
 test('a revert reads as "Revert in progress"', () => {

@@ -53,7 +53,8 @@ const api: Api = {
     tags: (repoKey, refresh) => call(IPC.repoTags, repoKey, refresh)
   },
   profile: {
-    get: (accountId) => call(IPC.profileGet, accountId)
+    get: (accountId) => call(IPC.profileGet, accountId),
+    wrapped: (accountId) => call(IPC.profileWrapped, accountId)
   },
   changes: {
     list: (repoKey) => call(IPC.changesList, repoKey),
@@ -104,11 +105,13 @@ const api: Api = {
     stashPop: (path, index, hash) => call(IPC.localStashPop, path, index, hash),
     stashDrop: (path, index, hash) => call(IPC.localStashDrop, path, index, hash),
     cherryPick: (path, hash) => call(IPC.localCherryPick, path, hash),
+    selection: (path, hashes) => call(IPC.localSelection, path, hashes),
     merge: (path, branch, mode) => call(IPC.localMerge, path, branch, mode),
     tags: (path) => call(IPC.localTags, path),
     createTag: (path, name, hash, message) => call(IPC.localCreateTag, path, name, hash, message),
     deleteTag: (path, name) => call(IPC.localDeleteTag, path, name),
     pushTag: (path, name) => call(IPC.localPushTag, path, name),
+    remoteTags: (path) => call(IPC.localRemoteTags, path),
     deleteRemoteTag: (path, name) => call(IPC.localDeleteRemoteTag, path, name),
     revert: (path, hash) => call(IPC.localRevert, path, hash),
     reset: (path, hash, mode) => call(IPC.localReset, path, hash, mode),

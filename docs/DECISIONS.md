@@ -8,6 +8,170 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-08: README sync for feat/stash-dialog-style
+
+- **Question:** the branch's one commit (a507ec4) restyles the Stash dialog to match the Tags dialog. It drops the Close footer, labels the field "Message (optional)", and puts a remembered "Include untracked files" switch on the same row as the Stash changes button. That button shows "Stashing…" with a spinner while busy. Apply, Pop and Drop are icon buttons, with a per-row spinner, and Drop turns the danger colour on hover. The list scrolls past `max-h-80`. Does the README need a change?
+- **Options considered:** a sentence in the History operations bullet, as the Tags dialog has (not chosen: the README does not describe the Stash dialog's layout, and nothing it says is now wrong); a Known limits line saying the restyle was not checked in a window (not chosen: the diff does not say whether it was checked); a Features change (not chosen: the Change row names stash and still holds); a Progress change (not chosen: this is not a PLAN.md phase).
+- **Decision and why:**
+  - README content: unchanged. The Change row names stash. The Sidebar bullet lists the stash row menu (apply, pop, copy message, drop), and that still holds. Known limits has no stash line.
+  - Token-use block: `pnpm usage` ran on 2026-12-08 (125 sessions, 111 subagent runs, 743M total). Its figures, date and sentences match the block already in README.md, so the block is kept as it is.
+  - `docs/token-usage.json`: rewritten by `pnpm usage`. Its content is the same as the committed file, so `git status` shows no change.
+  - Install and Progress: unchanged. Progress stays at 46 of 46.
+- **Not done:** Prettier was not run. This sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - Whether the restyled dialog was checked in a running window. No display was used.
+  - That the switch is remembered across restarts. `readStored` and `writeStored` in `state/storage` were not read.
+  - That the dialog's own close control still works now the footer Close button is gone. The `Dialog` component was not read.
+  - Tests, typecheck and lint were not run.
+
+## 2026-12-08: README sync for feat/hidden-in-sidebar
+
+- **Question:** the branch removes "Show/Hide hidden" from the toolbar's "⋯ More repository actions" menu. The sidebar's details panel gains a collapsible **Hidden** section, shown only when the repository has hidden refs. Each row has a kind icon (monitor, cloud or tag), an eye button that unhides it, and a click that unhides it too. The section header has an eye button that toggles showing hidden refs in the graph. Which README parts change, and which calls are unclear?
+- **Options considered:** a Features table change on the Organise row (not chosen: the row still holds, and a wider cell would need re-padding); a sentence in the Sidebar bullet of More detail (chosen); a Known limits line for the unchecked section (chosen); a Progress change (not chosen: this branch is not a PLAN.md phase); a CHANGELOG entry (not chosen: CHANGELOG.md has no Unreleased entry and was not edited).
+- **Decision and why:**
+  - Sidebar bullet (More detail): one set of sentences after the worktree row sentence. They say when the section shows, that it follows Stashes and opens and closes like the others, the kind icons (from `REF_KIND` in `RepoDetails.tsx`), the eye button and the row click, and the header eye that shows hidden refs in the graph or leaves them out (`aria-pressed` and `setShowHidden` in the same file). The icon words come from the branch's `REF_KIND` map.
+  - The toolbar's More menu is not in the README. The only "Show hidden" entry was in that menu, so nothing was removed from the README.
+  - Known limits: "its four sections" became "its sections", because the panel can now show a fifth. One new line says the Hidden section was not checked in a running window. The diff does not say it was checked, so the line is written as unverified.
+  - Features table, Install and Progress: unchanged. The Organise row ("hide branches and tags per repository") still holds. Progress stays at 46 of 46. This branch is not a PLAN.md phase, and PLAN.md was not re-counted in this run.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-08, 125 sessions, 111 subagent runs, 743M total). Its output replaced the intro sentence, table and closing sentence. The figures and date match the block that was already in README.md, so only the table's spacing differs. The table is pasted as printed, not padded to Prettier's column style, because the rule says to use the output unchanged.
+  - Stale text outside the README's allowed sections: PLAN.md Phase 41 says the repo "…" menu has a "Show hidden (n)" entry. This branch removes that entry. PLAN.md was not edited, because README sync does not change it.
+- **Not done:** no commit, merge or push. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing. The pasted token table will probably be reformatted by Prettier. Bash was also used once for `head`, `grep` and `tail` to read CHANGELOG.md and PLAN.md. Those commands are not on this sync's list, and they only read files.
+- **Not verified:**
+  - The Hidden section, its icons, its eye buttons, the header eye and the graph toggle in a running window. No display was used.
+  - That the section sits after Stashes in the rendered panel. The brief says so, and the diff hunk places the new block after an existing `Section`. The whole of `RepoDetails.tsx` was not read.
+  - `hidden.setRef`, `hidden.setShowHidden` and `useHiddenRefs` in `state/hiddenRefs.ts` were not read, so the unhide and persistence behaviour is taken from the brief and the diff.
+  - Whether the Hidden section's open or closed state is saved across restarts. The code uses the `collapsed` helpers, which were not read.
+  - Tests, typecheck and lint were not run.
+
+## 2026-12-08: README sync for feat/sidebar-repo-details
+
+- **Question:** the branch adds a repository details panel under the sidebar list (Remotes, Tags, Worktrees and Stashes, one block per pane in Split View, a draggable divider). It adds row menus for tags, remotes, stashes and worktrees. It moves Tags, Remotes and Worktrees out of the More menu, takes the Stash button out of the dock, and makes Unlink a danger icon behind a divider with a confirm. Which README parts change, and which calls are unclear?
+- **Options considered:** a Features table change on the Organise or Change row (not chosen: the cells would need re-padding to the column width, and Prettier could not be run); a sentence in the Sidebar bullet of More detail (chosen); a row in the keyboard table for the details divider (not chosen: the table would need re-padding for every row); a sentence in the Local clones bullet for Unlink (chosen); Known limits bullets (chosen); a Progress change (not chosen); a CHANGELOG entry (not chosen: CHANGELOG.md has no entry for this branch and was not edited).
+- **Decision and why:**
+  - Sidebar bullet (More detail): the panel, its four sections and gear buttons, the rule that it shows only when the open repository has a linked folder (`showDetails`, read from the prop comment in `Sidebar.tsx`), the row clicks, the row menus, the Split View blocks, and the divider. The divider reads from `RepoDetails.tsx` (`DetailsGrip` in `Sidebar.tsx`): arrow keys move 5 points, Home or Enter or double-click reset to 70/30 (`DEFAULT_RATIO`, `clampRatio` in `lib/detailsSplit.ts`, range 30 to 85). The split is saved with `writeStored`.
+  - Worktrees bullet: the dialog opens from the gear button beside Worktrees, not from the `…` menu. In `LocalActions.tsx` the More menu's Tags, Remotes and Worktrees entries were removed, and only "Show hidden" is left in it.
+  - Local clones bullet: Unlink is a danger icon in the dock behind a divider. It asks first. Read from `LocalActions.tsx`. The README had no line on where Unlink sits, so this is a new sentence.
+  - Known limits: three bullets for the unchecked panel, the tag menu's Push and Delete from remote entries (shown for every tag when a remote exists, from the comment at `RepoDetails.tsx` line 123), and the worktree menu's remove (its comment at line 175 says the Worktrees dialog offers "Remove anyway").
+  - The dock's Stash button is not in the README, so nothing was removed for it.
+  - Keyboard shortcuts table: no row for the details divider keys. The keys are in the Sidebar bullet instead.
+  - Features table, Install and Progress: unchanged. Progress stays at 46 of 46. A search of PLAN.md for unticked `- [ ]` boxes found none, and this branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran. Its output replaced the intro sentence, table and closing sentence, unchanged. The figures and the date match the block that was already in README.md. The table is in the script's style, not Prettier's column style.
+  - Commit: the task asked for a commit. The agent rules say the caller commits, so this sync did not commit. The caller commits README.md, docs/DECISIONS.md and docs/token-usage.json as `📝 (docs): sync README`.
+- **Not done:** no commit, push or merge. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm format` and `pnpm format:check` before committing. The pasted token table may not match Prettier's column style.
+- **Not verified:**
+  - The panel, its divider and its menus in a running window. No display was used.
+  - That the split survives a restart. The code writes it with `writeStored`, which was not read.
+  - The "Remove anyway" label in the Worktrees dialog, and the text of the Unlink confirm. Those files were not read.
+  - The `showDetails` value that `App.tsx` passes in. Not read.
+  - Tests (including `tests/sidebar-details.test.ts`), typecheck and lint were not run.
+  - The branch diff was read for `Sidebar.tsx` and `LocalActions.tsx` only, plus the full `RepoDetails.tsx` file. The other changed files were not read.
+
+## 2026-12-08: Remotes dialog: "in use", duplicate URL and inline remove (feat/remotes-dialog-icons)
+
+- **Question:** commit 9d150e3 redesigns the Remotes dialog. Three calls need a record: what "in use" means, whether a duplicate URL blocks the add, and whether remove still asks first.
+- **Options considered:** "in use" as the remote of the current branch's upstream (chosen), or as any remote with a tracking branch; a duplicate URL that blocks the add, or one that only warns (chosen); remove with a confirm dialog, or an inline confirm in the row (chosen).
+- **Decision and why:**
+  - "In use" is the remote named by the current branch's upstream. The dialog reads `upstreamRemote(upstream, names)` from `historyView.ts`, with the upstream from the current branch in `BranchList`.
+  - A duplicate URL warns and does not block. The warning reads "Same URL as <name>." The https, ssh and scp forms are compared loosely. A repeated URL can be a deliberate second name, so the add is still allowed.
+  - Remove asks inline. The row shows "Remove <name>? Its remote branches go too." with Remove (danger) and Cancel. The dialog does not open a second confirm.
+  - README: the History operations bullet now names the in-use mark and the duplicate-URL warning. Features table, Install, Known limits and Progress are unchanged. Progress stays at 46 of 46, because this branch is not a PLAN.md phase.
+  - The token-use block was replaced with `pnpm usage` output. Only the date changed (2026-12-05 to 2026-12-08). The figures are the same.
+- **Not done:** Prettier was not run on README.md or this file. This sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm -s exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing. No commit, push or merge was made.
+- **Not verified:**
+  - The dialog in a running window. No display was used, and the commit does not say it was checked.
+  - `sameUrlRemote` and `remoteFormProblem` in `historyView.ts` were not read in this run, so the loose URL comparison is the commit's description, not checked code.
+  - The previous remove behaviour. The diff was not read in full, only the final `RemotesDialog.tsx`.
+  - `tests/history-view.test.ts` was not run. Tests, typecheck and lint were not run by this sync.
+  - Whether a Known limits line is needed for the new dialog. The commit does not say it was checked or not, so no line was added.
+
+## 2026-12-06: README sync for the dimmed inactive panes (feat/split-focus-dim)
+
+- **Question:** commit 82f31b7 changes `SplitView.tsx` so an inactive pane dims to 70% opacity with a short fade, in place of the accent outline on the active pane. Which README parts change?
+- **Options considered:** a More detail sentence in the Split View bullet (chosen); a Known limits line for the unchecked look (not chosen: the diff does not say it was checked or not checked in a running window); a Features table change (not chosen: the Organise row still holds); no change.
+- **Decision and why:**
+  - Split View bullet (More detail): one sentence says the pane you are not using dims to 70% opacity with a short fade. Read from `SplitView.tsx` (`opacity-70` on `[data-pane][data-active=false]` when `data-multi=true`, `duration-120`).
+  - The README never described the old accent outline, so nothing was removed.
+  - Features table, Install, Known limits: unchanged. Progress stays at 46 of 46. PLAN.md has no unticked box (every box in its 894 lines was read in this run), and this change is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran. Its output replaced the intro sentence, table and closing sentence, unchanged, as the README sync rule says. Figures: 743M total, 125 sessions and 111 subagent runs. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit, merge or push. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The pasted token table is in the script's style, not Prettier's column style, so `format:check` may flag README.md. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - The dimming and the fade in a running window. No display was used.
+  - The diff was read from `git diff develop...HEAD --stat` (one file, 3 insertions, 3 deletions) and the final `SplitView.tsx`, not the full `git diff`, because this sync allows only that read-only git. The old outline code was not read.
+  - Tests, typecheck and lint were not run.
+
+## 2026-12-05: README sync before merging feat/hide-repo-names
+
+- **Question:** the branch adds an eye button in the Home profile header that hides repository names as `******` in repository tiles and Recent activity (kept in localStorage, shared by accounts). It also makes the Committed button's bars grow on appear, hover and focus, moves Save as image to a download icon beside close, and drops the estimate and source notes from the Committed and Contributions cards. Which README parts change?
+- **Options considered:** a Features table change on the Home row (not chosen: the row would need re-padding to the column width, and the Prettier style could not be checked here); a More detail change to the Home bullet and the Motion bullet (chosen); Known limits lines (chosen); a Progress change (not chosen); a CHANGELOG entry (not chosen: CHANGELOG.md has no Unreleased entry for this branch).
+- **Decision and why:**
+  - Home bullet (More detail): one sentence for the eye button, what it hides, that the choice is remembered across restarts and shared by all accounts, and what still shows names. Read from `HomeProfile.tsx` (`HIDE_NAMES_KEY`, `repoName`, the IconButton after `Committed`) and `state/storage.ts` (localStorage).
+  - Save as image: the sentence now says it is a download icon beside the dialog's close button. Read from `WrappedDialog.tsx` (`IconButton` with `icon="download"` in `headerActions`) and `Dialog.tsx` (`IconButton` for close).
+  - Motion bullet: the bars are an exception to "nothing animates at app start". The `Committed` button is mounted with `growing` true, so its bars grow when Home shows, which can be at start. The sentence was changed to say so. Read from `HomeProfile.tsx` (`GROWING_BARS`, `growing`) and `shadcn.css` (`bar-grow`).
+  - No GitLab estimate line changed. The Home bullet already says neither the card nor the dialog labels GitLab figures as estimated, and `WrappedDialog.tsx` has no estimate note (`NOTES` has only `restricted` and `partial`). The Known limits line that says the GitLab figures are estimates from push events is a fact about the data, so it stays.
+  - Contributions card: the README has no line about a source note on that card, so nothing was removed. The GitLab heatmap sentence describes how the heatmap is counted, not a card note, and it stays.
+  - Known limits: the Committed line now names Save as image as the download icon beside close. One new line says the eye button and the bar animation were not checked in a running window.
+  - Features table, Install and Progress: unchanged. Progress stays at 46 of 46. PLAN.md has no unticked box (every box in its 894 lines was read in this run), and this branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-05, 125 sessions, 111 subagent runs, 742M total). Its output replaced the intro sentence, table and closing sentence, unchanged, as the README sync rule says. The table is not padded to Prettier's column style. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit, merge or push. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - The eye button, the `******` names, the remembered choice and the bar animation in a running window. No display was used.
+  - Whether the eye button's choice survives a restart. The code writes localStorage through `writeStored`, and the README says "remembered across restarts" from that. Not run.
+  - Whether a repository name can still show in the Home profile somewhere else. Only `HomeProfile.tsx` was read.
+  - The Save as image download icon and the removed source and estimate notes were read from the code, not seen.
+  - The diff was read from the file contents and `git diff develop...HEAD --stat`, not the full `git diff develop..HEAD`, because this sync allows only that read-only git. Tests, typecheck and lint were not run.
+
+## 2026-12-05: README sync for the Committed card title and streak dates (feat/committed-wrapped)
+
+- **Question:** commits after efdc42e (2a395fe, 89f8355, 389f9cf, 6f06ca7) change the Committed card: the title shows the range "(01/01 - current)", streak dates are DD/MM, the rows are reordered and their labels capitalised, the dialog has no visible heading, and the button has a soft style with an icon. Which README parts change?
+- **Options considered:** a Features table change (not chosen: the Home row still holds); a More detail change to the Home bullet (chosen); a Known limits change (chosen); a Progress change (not chosen); a CHANGELOG entry (not chosen: CHANGELOG.md has no entry for the card).
+- **Decision and why:**
+  - More detail, Home bullet: the card's title range and DD/MM streak dates are named. Read from `WrappedCard.tsx` (the title `(01/01 - current)`, `ROW_LABELS`) and `shared/wrapped.ts` (`shortDate`, `streakText`). The row order and capitals are not written in the README, which describes contents, not layout.
+  - Known limits: the Committed line now lists the title range and the DD/MM dates among the things not checked in a running window.
+  - Button style, dialog heading, "Days" capitals: not described. The README does not describe button styling or the dialog's heading, and the change is visual only.
+  - Features table, Install: unchanged. No package.json or script change is in the diff.
+  - Progress: stays at 46 of 46. `PLAN.md` has 0 unticked boxes and 222 ticked (counted with grep in this run). The card is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-05, 124 sessions, 110 subagent runs, 737M total). Its output replaced the intro sentence and table. The table is padded to the README's column style, figures unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit, merge or push. Prettier was not run and `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - The title range, DD/MM dates, row order and button style in a running window. No display was used.
+  - Whether the title range "current" reads as today's date. The code uses the literal word, and the date is not computed in the README.
+  - The `Days` capitalisation and the removed dialog heading were read from the diff only.
+  - Tests (`tests/wrapped.test.ts`, `tests/wrapped-providers.test.ts`, `tests/service.test.ts`), typecheck and lint were not run by this sync.
+
+## 2026-12-05: README sync for the Committed card (feat/committed-wrapped)
+
+- **Question:** the branch adds a "Committed <year>" button in the Home profile header. It opens a dialog with one account's commits since 1 January: total, heatmap, longest and average streak, busiest day and month, and up to three languages. Save as image writes a PNG. No repository names. Which README parts change, and what is unchecked?
+- **Options considered:** a Features table change on the Home row (not chosen: the row would need re-padding to the column width, and the Prettier style could not be checked here); a More detail sentence in the Home bullet (chosen); Known limits lines (chosen); a Progress change; a CHANGELOG entry (not chosen: CHANGELOG has no Unreleased entry and the 0.4.0 entry is not edited by a README sync).
+- **Decision and why:**
+  - More detail, Home bullet: one set of sentences on the button, the card's contents, the no-repository-names rule, the dark card with the orange accent, Save as image, and the GitLab estimate and GitHub notes. Read from `HomeProfile.tsx` (the `Committed` button), `WrappedDialog.tsx` (the notes and Save as image), `WrappedCard.tsx` and `shared/wrapped.ts` (contents, languages up to three, the logo or name rule, the estimated and restricted flags).
+  - Known limits: two lines. The first says the button, dialog, card and Save as image were not checked in a running window, and that nobody has seen the card or a saved PNG. The second says the GitLab figures are estimates from push events, and gives the GitHub limits (private contributions, the 100-repositories-per-quarter streaks and busiest day). The GitHub limit is shown in the dialog only when the data reports it, so the line says "can".
+  - Features table: unchanged. The Home row still holds, and the card is described in More detail.
+  - Install: unchanged. No package.json or script change is in the branch diff.
+  - Progress: stays at 46 of 46. PLAN.md has no unticked box (every box in its 894 lines was read in this run), and the card is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-04, 121 sessions, 109 subagent runs, 733M total). Its output replaced the intro sentence and table, unchanged, as the README sync rule says. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:**
+  - `pnpm exec prettier --write` was not run on README.md or this file. This sync allows only read-only git and `pnpm usage` in Bash. The pasted token table is not in Prettier's column style, so `pnpm format:check` may flag README.md. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check`.
+  - No commit, push or merge was made. The caller commits as `📝 (docs): sync README`.
+- **Not verified:**
+  - The card, the dialog, the button, the PNG and the notes in a running window. No display was used.
+  - The GitHub notes: whether a given account sees them depends on the data, and the code path that sets `restricted` and `partial` was read from `shared/wrapped.ts` and `WrappedDialog.tsx` only, not from the GitHub provider.
+  - The language logo rule (a logo where one exists, else the name) and the top-three count were read from the code, not run.
+  - Tests for the branch (`tests/wrapped.test.ts`, `tests/wrapped-providers.test.ts`, `tests/service.test.ts`) and typecheck and lint were not run by this sync.
+
+## 2026-12-03: README sync before merging fix/ref-pill-select
+
+- **Question:** commit e937c31 adds `select-none` to the ref pills in `RefPills.tsx`, so a double-click checkout no longer selects the name. Does the README change? And the styling line in Architecture said "CSS Modules", while `CLAUDE.md` and `package.json` say shadcn/ui and Tailwind. Which is right?
+- **Options considered:** a Features or More detail line on double-click checkout (not chosen); no change for the fix; correct the styling line.
+- **Decision and why:**
+  - No change to Features, Install, Known limits or Progress. The diff is one class on the pill, a small interaction fix. It is not a feature and it is not in `CHANGELOG.md` (there is no Unreleased entry). This follows the earlier menu-toggle sync.
+  - Styling line corrected: shadcn/ui on Tailwind, colours from `tokens.css` through `var(--…)`, `shadcn.css` maps the shadcn names, no hex in components. Checked in `src/renderer/src/main.tsx` (imports `tokens.css` and `shadcn.css`), `package.json` (`tailwindcss`, `@radix-ui/*`, `class-variance-authority`, `tailwind-merge`) and the Tailwind classes in `RefPills.tsx`.
+  - Progress stays at 46 of 46. PLAN.md has no unticked box in the whole file, and this is a fix, not a phase.
+  - Token-use block: `pnpm usage` ran on 2026-12-03 (1 machine, 118 sessions, 106 subagent runs, 717M total). Its output replaced the intro sentence and table, unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Checks:** `pnpm format:check` and `pnpm test` (690 pass) were run after the sync, before the commit.
+- **Not verified:**
+  - Whether any CSS Module files remain in `src/renderer`. The directory was not listed, so the styling line says what the entry point and `package.json` show, not that no CSS Module exists.
+  - The double-click checkout behaviour in a running window. No display was used.
+
 ## 2026-12-02: README sync for the 0.4.0 entry (chore/readme-0.4.0)
 
 - **Question:** the README must match the code and the `## 0.4.0` entry in CHANGELOG.md. Which gaps are there? The one-click sync button is not in Features. The x64 cross-build line is missing from Known limits. Does anything else in the entry lack a README line? Does `pnpm format:check` pass?
@@ -1251,3 +1415,58 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - A selected rail tile is filled with `--selection` and has no outline. The keyboard focus ring is unchanged.
   - Left to the full sidebar: namespace labels, the Unavailable group, row buttons and the filter. A namespace closed in the full sidebar stays closed in the rail.
 - **Not verified:** the rail, `Mod+B`, the footer buttons and the easing were not checked in a running window by this log. The user looked at screenshots of the sidebar but did not say what they checked. No board in `docs/ui-boards/` shows the rail, so that is a gap.
+
+## 2026-12-05, README sync: tag spinners (feat/tag-loading)
+
+- **Question:** the branch shows a spinner while a tag is created or deleted: the Create tag button reads "Creating…" or "Creating and pushing…" with a spinner, and a tag row's `⋯` button is replaced by a spinner while its push, delete or delete-on-remote runs. Does the README need a change?
+- **Decision:** one sentence added to the History operations bullet in More detail, saying the Create tag button or the tag's row shows a spinner while a tag is created, pushed or deleted. The Features table, Install, Known limits and Progress are unchanged. Known limits gets no spinner line, because the spinner has no recorded running-window check either way. Progress is unchanged: no PLAN.md phase is open, and the checklist still says 46 of 46. Install was checked against the `package.json` scripts and matches. The Built with Claude Code block was replaced with the `pnpm usage` output, and the table was padded to the Prettier column style, as in earlier syncs, so the numbers are the same and only the spacing differs.
+- **Verified:** `TagsDialog.tsx` was read in full (the only file in the branch diff, 42 insertions and 16 deletions). The Create tag label and `activity` prop, the `busyTag` spinner and the `Creating…` and `Creating and pushing…` labels are all in that file.
+- **Not verified:** the spinners were not seen in a running window. The `activity` prop on `Button` was not read in `components/ui/`, so how it draws the spinner was not checked. `pnpm format:check` was not run, because this sync allows only read-only git and `pnpm usage`. The commit is left to the caller.
+
+## 2026-12-05: Committed year-in-review card (feat/committed-wrapped)
+
+- **Question:** how the "Committed <year>" card is drawn, counted and saved. Design: `docs/superpowers/specs/2026-12-05-committed-wrapped-design.md`.
+- **Decision and why:**
+  - The card is one SVG, used on screen and for the PNG, so both share one layout. The image gets embedded fonts, data-URI logos and token values written in, because an SVG loaded as an image sees no app CSS.
+  - The total is weight 700, a deliberate exception to the 400–600 rule. Past 5 characters it shrinks to stay on the card.
+  - Colours come from tokens but are pinned to the dark theme and the orange accent, whatever the app is set to. The heatmap is the accent at four opacities, since the dark heat tokens are blue.
+  - Language logos come from svgl.app. A language without one shows its name.
+  - GitHub counts come from `contributionsCollection`, one query per quarter. GitLab counts come from push events, so they are estimates. The card and dialog do not label them (the user removed the label and note, 2026-12-05).
+  - `inlineVars` sits in `src/shared/wrapped.ts` and the image code beside the card, because `tsconfig.node.json` type-checks `renderer/src/lib` without DOM types.
+
+## 2026-12-08: Tags dialog knows the remote (feat/tags-remote)
+
+- **Question:** how the Tags dialog shows which tags are on the remote, and how the create form should look. Settled with the user in a grill-me round.
+- **Decision and why:**
+  - Git keeps no local copy of remote tags, so the dialog runs `git ls-remote --tags` against the tag remote (`getTagRemote`) when it opens and after every create, push or delete. It does not go through `withRemote`, so a read never blocks, or is blocked by, a running pull or push. It times out after 20 s.
+  - Each tag is local only, pushed (cloud mark, no push arrow), differs (alert mark, push arrow kept, no force push) or only on the remote (name and hash only, no eye or push, menu has Copy name and Delete on remote). Tags only on the remote sort last, newest version first.
+  - Tabs: All, Local (not pushed) and Remote, with counts and a spinner while the remote is read. A tag that differs is in both Local and Remote, because its local copy is not pushed. With no remote there are no tabs and no marks. A failed read shows a muted "Couldn't reach the remote · Retry" line, not a banner.
+  - The form (second round): name, then the message box always shown, then a bottom row with a "Push to remote" switch and one "Create tag" button. The switch starts on, keeps the last choice app-wide (`gitdeck.tagPush` in `localStorage`), and is off and disabled with no remote. Enter does what the button does, so the switch decides whether Enter pushes. `SwitchOption` gained `disabled`, `title` and `bare` (no box) for this.
+- **Not verified:** the dialog was not checked in a running window.
+
+## 2026-12-08: README sync for the Tags remote change (feat/tags-remote)
+
+- **Question:** the branch changes the Tags dialog but adds no PLAN.md phase. Should the Progress checklist change, and how should the Known limits name the remote check?
+- **Decision and why:**
+  - Progress stays at 46 of 46. No PLAN.md phase covers this change, and no checkbox was ticked for it.
+  - Features table unchanged: the Change row already names tags. The Tags sentence in More detail now describes the remote marks, tabs and the Push to remote switch.
+  - Known limits gets one bullet: the dialog was not checked in a running window, and the remote read needs network (20 s timeout, Retry line).
+  - Install and the token-use block are unchanged. The block is the `pnpm usage` output as printed, with only Prettier's table alignment applied.
+- **Not verified:** the remote marks and tabs in a running window, and the `ls-remote` read against a live remote.
+
+## 2026-12-08: README sync for the commit range (feat/graph-multi-select)
+
+- **Question:** the branch adds Shift range select on the graph, a multi-commit panel with Cherry pick N commits, changed files by Path or Tree, a range diff, and a resizable divider. It adds no PLAN.md phase. What changes in the README, and what stays?
+- **Decision and why:**
+  - Progress stays at 46 of 46. No PLAN.md phase covers this change, and no checkbox was ticked for it.
+  - Install unchanged. The diff touches no `package.json` and no install step.
+  - More detail: a new **Commit range** bullet under Commit graph, with the panel, the button and its disabled reason, Path or Tree with the A, M, D and R counts, the range diff, and the divider (20 px a step with the arrow keys, height remembered).
+  - Shortcuts table: one row for `Shift+Up`, `Shift+Down` (extend the selection by one row). Shift+click is in More detail only.
+  - Known limits: one bullet for the two-branch range diff, as the branch notes give it.
+  - Features table unchanged. The Change row already names cherry-pick, and the Commit graph bullet now covers the range. Adding words to the table would widen its column and re-pad every row by hand.
+  - Token-use block unchanged. `pnpm usage` printed the same figures and the same sentences as the block in the README. Its table is unaligned in the printed output; the README keeps the Prettier-aligned form already in place, with the same cells.
+  - `docs/token-usage.json` is written by `pnpm usage` for this machine. This is the one file besides README.md that this sync touched on purpose, and this log is the other (the brief limits edits to README.md and that file, but the rule is to log each call here).
+- **Not verified:**
+  - Whether the branch was checked in a running window. The Known limits list has no "not checked" bullet for the range feature, because the branch notes do not say either way.
+  - Whether a merge commit inside a selected range is picked against its first parent, as a single merge commit is. `tests/git-merge.test.ts` covers only a single merge commit.
+  - The `Shift+Up` and `Shift+Down` keys, which are taken from the branch notes and were not run here.

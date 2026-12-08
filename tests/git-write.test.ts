@@ -208,6 +208,21 @@ test('getDiff covers worktree, staged, untracked, commit and binary files', asyn
   )
 })
 
+test('a diff over several commits runs from the parent of the oldest', async () => {
+  const dir = emptyRepo()
+  const root = commit(dir, 'a.txt', 'one')
+  commit(dir, 'a.txt', 'one\ntwo')
+  const last = commit(dir, 'a.txt', 'one\ntwo\nthree')
+  const range = await getDiff(dir, { source: 'commit', hash: last, from: root, path: 'a.txt' })
+  // The root commit has no parent, so the diff starts from nothing.
+  assert.equal(range.change, 'created')
+  assert.equal(range.additions, 3)
+  await assert.rejects(
+    getDiff(dir, { source: 'commit', hash: last, from: '--all', path: 'a.txt' }),
+    /Invalid commit hash/
+  )
+})
+
 test('createCommit commits staged work, keeps # lines and supports amend', async () => {
   const dir = emptyRepo()
   commit(dir, 'a.txt', 'first')

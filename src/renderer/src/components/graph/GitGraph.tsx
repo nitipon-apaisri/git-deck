@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { refFullName } from '@shared/hiddenRefs'
 import { useHiddenRefs } from '../../state/hiddenRefs'
 import type { KeyboardEvent } from 'react'
-import { useCommitDetail, useGraph } from '../../state/graphData'
+import { useCommitDetail, useGraph, useSelectionInfo } from '../../state/graphData'
+import { rangeHashes } from '../../lib/graphSelection'
 import { useNow } from '../../state/useNow'
 import {
   ROW_HEIGHT,
@@ -42,6 +43,7 @@ import { useDiff, useStatus } from '../../state/changesData'
 import { DiffView } from '../repo/DiffView'
 import { ChangesPanel } from './ChangesPanel'
 import { CommitDetailPanel } from './CommitDetailPanel'
+import { MultiCommitPanel } from './MultiCommitPanel'
 import { GraphHeader } from './GraphHeader'
 import { GraphRowView } from './GraphRowView'
 
@@ -94,7 +96,7 @@ export interface GraphMenuOps {
   fastForwardBranch: (name: string) => void
   createBranch: (startPoint: string, startLabel: string) => void
   renameBranch: (name: string) => void
-  cherryPick: (hash: string) => void
+  cherryPick: (hash: string | string[]) => void
   merge: (branch: string, mode: MergeMode) => void
   rebase: (onto: string) => void
   /** Opens the interactive rebase dialog on the commits after `base`. */
@@ -176,6 +178,21 @@ export function GitGraph({
     [rows, selectedHash]
   )
   const selected = selectedIndex >= 0 ? rows[selectedIndex].commit : null
+  // Shift+click or Shift+arrow: the other end of a range that starts at `selectedHash`.
+  const [extentHash, setExtentHash] = useState<string | null>(null)
+  const range = useMemo(
+    () => (extentHash === null ? [] : rangeHashes(rows, selectedHash, extentHash)),
+    [rows, selectedHash, extentHash]
+  )
+  const multi = range.length > 1 ? range : null
+  const multiSet = useMemo(() => new Set(multi), [multi])
+  const multiCommits = useMemo(
+    () => (multi ? rows.filter((r) => multiSet.has(r.commit.hash)).map((r) => r.commit) : []),
+    [rows, multi, multiSet]
+  )
+  // Oldest first: the order they are picked in.
+  const oldestFirst = useMemo(() => (multi ? [...multi].reverse() : []), [multi])
+  const selection = useSelectionInfo(path, oldestFirst, reloadToken + watchToken)
   const grid = useRef<HTMLDivElement>(null)
   const panelOpen = selected !== null
   // Reset while hidden, so the first frame back is already the skeleton.
@@ -210,23 +227,32 @@ export function GitGraph({
       onInset(0)
     }
   }, [onInset, panelOpen, placement])
-  const wipSelected = selected?.hash === WIP_HASH
+  const wipSelected = selected?.hash === WIP_HASH && !multi
   // The WIP row has no commit behind it, so it has no detail to read.
-  const selectedCommit = selected && !wipSelected ? selected : null
+  const selectedCommit = selected && !wipSelected && !multi ? selected : null
   const detail = useCommitDetail(path, selectedCommit?.hash ?? null)
   // The file whose diff is open, for the selected commit or for the WIP row.
   const [diffFile, setDiffFile] = useState<DiffRequest | null>(null)
   const openDiff =
-    diffFile && (diffFile.source === 'commit' ? diffFile.hash === selected?.hash : wipSelected)
+    diffFile &&
+    (diffFile.source !== 'commit'
+      ? wipSelected
+      : diffFile.from
+        ? diffFile.hash === multi?.[0] && diffFile.from === oldestFirst[0]
+        : diffFile.hash === selected?.hash && !multi)
       ? diffFile
       : null
   const diff = useDiff(path, openDiff, reloadToken + watchToken)
   // Prev/next walks the commit's file list, in the order the details panel shows it.
-  const commitFiles = openDiff?.source === 'commit' ? (detail.detail?.files ?? []) : []
+  const commitFiles =
+    openDiff?.source !== 'commit'
+      ? []
+      : openDiff.from
+        ? (selection.info?.files ?? [])
+        : (detail.detail?.files ?? [])
   const fileIndex = commitFiles.findIndex((f) => f.path === openDiff?.path)
   const goToFile = (i: number) =>
-    openDiff?.hash &&
-    setDiffFile({ source: 'commit', hash: openDiff.hash, path: commitFiles[i].path })
+    openDiff?.hash && setDiffFile({ ...openDiff, path: commitFiles[i].path })
   const commitNav =
     fileIndex >= 0
       ? {
@@ -303,6 +329,7 @@ export function GitGraph({
     if (rows.some((r) => r.commit.hash === reveal.hash)) {
       setHandled(reveal.n)
       setSelectedHash(reveal.hash)
+      setExtentHash(null)
     } else if (done) {
       setHandled(reveal.n) // not in this history: nothing to show
     }
@@ -322,8 +349,8 @@ export function GitGraph({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handled])
 
-  const range = visibleRange(scrollTop, viewportHeight, rows.length)
-  const drawn = rows.slice(range.start, range.end)
+  const shown = visibleRange(scrollTop, viewportHeight, rows.length)
+  const drawn = rows.slice(shown.start, shown.end)
   const lanes = widestLane(drawn.map((r) => r.width))
   // Column widths for this pane; the graph column follows its lane count until dragged.
   const [refsCol, setRefsCol] = useState(180)
@@ -335,7 +362,32 @@ export function GitGraph({
     () => avatarMap(contributors, { email: selfEmail, avatarUrl: accountAvatar }),
     [contributors, selfEmail, accountAvatar]
   )
-  const select = useCallback((hash: string) => setSelectedHash(hash), [])
+  const select = useCallback(
+    (hash: string, extend: boolean) => {
+      // Shift with nothing selected yet acts as a plain click.
+      if (extend && selectedHash !== null) setExtentHash(hash)
+      else {
+        setSelectedHash(hash)
+        setExtentHash(null)
+      }
+    },
+    [selectedHash]
+  )
+  const clearSelection = (): void => {
+    setSelectedHash(null)
+    setExtentHash(null)
+  }
+  const pickDisabled = !menuOps
+    ? null
+    : menuOps.busy
+      ? 'Another action is running'
+      : menuOps.operationActive
+        ? 'Finish or abort the waiting operation first'
+        : selection.info === null
+          ? 'Checking the commits…'
+          : selection.info.onHead.length > 0
+            ? `Already on ${menuOps.currentBranch ?? 'HEAD'}: ${selection.info.onHead.length} of these commits`
+            : null
   const ghostFor = useCallback(
     (index: number) => laneBranchPill(rows, index, defaultBranch),
     [rows, defaultBranch]
@@ -351,8 +403,11 @@ export function GitGraph({
     const target = badgeCheckoutTarget(badge)
     if (target && menuOps && !menuOps.busy) menuOps.checkout(target)
   }
-  const openMenu = (commit: GraphCommit, at: { x: number; y: number }, ref: BadgeView | null) =>
+  const openMenu = (commit: GraphCommit, at: { x: number; y: number }, ref: BadgeView | null) => {
+    // Outside the selection, the right-clicked row becomes the selection.
+    if (!multiSet.has(commit.hash)) select(commit.hash, false)
     setMenu({ ...at, commit, ref })
+  }
 
   function runAction(action: RefAction, commit: GraphCommit): void {
     if (!menuOps) return
@@ -399,6 +454,24 @@ export function GitGraph({
   }
 
   function menuEntries(commit: GraphCommit, ref: BadgeView | null): MenuEntry[] {
+    if (multi && multiSet.has(commit.hash)) {
+      return [
+        {
+          kind: 'item',
+          id: 'cherry-pick-many',
+          label: `Cherry pick ${multi.length} commits`,
+          disabled: pickDisabled !== null,
+          onSelect: () => menuOps?.cherryPick(oldestFirst)
+        },
+        {
+          kind: 'item',
+          id: 'copy-hashes',
+          label: 'Copy hashes',
+          onSelect: () =>
+            void navigator.clipboard?.writeText(oldestFirst.join('\n')).catch(() => {})
+        }
+      ]
+    }
     const items = refActions(
       ref ? { kind: ref.refKind, name: ref.name, current: ref.current } : null,
       commit.hash,
@@ -443,19 +516,19 @@ export function GitGraph({
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (event.key === 'Escape' && selectedHash !== null) {
       event.preventDefault()
-      setSelectedHash(null)
+      clearSelection()
       return
     }
     const pageRows = Math.max(1, Math.floor(viewportHeight / ROW_HEIGHT) - 1)
-    const next = moveIndex(
-      event.key,
-      selectedIndex >= 0 ? selectedIndex : null,
-      rows.length,
-      pageRows
-    )
+    // Shift+arrow moves the far end of the range; the anchor stays.
+    const extend = event.shiftKey && selectedIndex >= 0
+    const extentIndex =
+      extentHash === null ? -1 : rows.findIndex((r) => r.commit.hash === extentHash)
+    const from = extend && extentIndex >= 0 ? extentIndex : selectedIndex
+    const next = moveIndex(event.key, from >= 0 ? from : null, rows.length, pageRows)
     if (next === null) return
     event.preventDefault()
-    setSelectedHash(rows[next].commit.hash)
+    select(rows[next].commit.hash, extend)
     const el = viewport.current
     if (el) el.scrollTop = scrollToRow(next, el.scrollTop, el.clientHeight - END_SPACE)
   }
@@ -546,7 +619,7 @@ export function GitGraph({
                   key={row.commit.hash}
                   id={`${idPrefix}-${row.commit.hash}`}
                   row={row}
-                  index={range.start + i}
+                  index={shown.start + i}
                   total={rows.length}
                   lanes={lanes}
                   now={now}
@@ -554,7 +627,9 @@ export function GitGraph({
                   host={host}
                   ci={ci}
                   compact={narrow}
-                  selected={row.commit.hash === selectedHash}
+                  selected={
+                    multi ? multiSet.has(row.commit.hash) : row.commit.hash === selectedHash
+                  }
                   wipCount={status?.entries.length}
                   onSelect={select}
                   onMenu={menuOps ? openMenu : undefined}
@@ -577,6 +652,24 @@ export function GitGraph({
           ) : null}
         </div>
 
+        {multi ? (
+          <MultiCommitPanel
+            commits={multiCommits}
+            info={selection.info}
+            error={selection.error}
+            avatars={avatars}
+            onPick={(hash) => select(hash, false)}
+            onOpenFile={(file) =>
+              setDiffFile({ source: 'commit', hash: multi[0], from: oldestFirst[0], path: file })
+            }
+            onClose={clearSelection}
+            cherryPick={
+              menuOps
+                ? { disabled: pickDisabled, run: () => menuOps.cherryPick(oldestFirst) }
+                : undefined
+            }
+          />
+        ) : null}
         {selectedCommit ? (
           <CommitDetailPanel
             key={selectedCommit.hash}
@@ -584,7 +677,7 @@ export function GitGraph({
             state={detail}
             defaultBranch={defaultBranch}
             avatars={avatars}
-            onClose={() => setSelectedHash(null)}
+            onClose={clearSelection}
             onOpenFile={(file) =>
               setDiffFile({ source: 'commit', hash: selectedCommit.hash, path: file })
             }
@@ -617,7 +710,9 @@ export function GitGraph({
           <Modal
             label={
               openDiff.source === 'commit'
-                ? `Changes in commit ${openDiff.hash?.slice(0, 7)}`
+                ? openDiff.from
+                  ? `Changes in ${multi?.length ?? 0} commits`
+                  : `Changes in commit ${openDiff.hash?.slice(0, 7)}`
                 : `${openDiff.source === 'staged' ? 'Staged' : 'Unstaged'} changes`
             }
             className="h-[calc(100vh-96px)] w-[calc(100vw-48px)]"
@@ -633,7 +728,9 @@ export function GitGraph({
               onClose={() => setDiffFile(null)}
               subtitle={
                 openDiff.source === 'commit'
-                  ? openDiff.hash?.slice(0, 7)
+                  ? openDiff.from
+                    ? `${openDiff.from.slice(0, 7)}..${openDiff.hash?.slice(0, 7)}`
+                    : openDiff.hash?.slice(0, 7)
                   : openDiff.source === 'staged'
                     ? 'Staged'
                     : 'Unstaged'
