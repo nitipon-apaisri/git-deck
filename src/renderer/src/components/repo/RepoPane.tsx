@@ -402,10 +402,7 @@ export function RepoPane({
                   stashCount={stashes.length}
                   onStash={() => setStashOpen(true)}
                   updated={isLocal ? undefined : status}
-                  onTags={() => setTagsRequest({ hash: null })}
                   onBranches={() => setBranchesOpen(true)}
-                  onRemotes={() => setRemotesOpen(true)}
-                  onWorktrees={() => setWorktreesOpen(true)}
                 />
               </div>
             </div>

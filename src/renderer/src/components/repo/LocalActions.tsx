@@ -36,10 +36,7 @@ interface LocalActionsProps {
   operationActive: boolean
   stashCount: number
   onStash: () => void
-  onTags: () => void
   onBranches: () => void
-  onRemotes: () => void
-  onWorktrees: () => void
   /** A narrow pane: the sync button shows only its count. */
   compact?: boolean
   /** When the summary was last read, for the sync button's tooltip. */
@@ -88,10 +85,7 @@ export function LocalActions({
   operationActive,
   stashCount,
   onStash,
-  onTags,
   onBranches,
-  onRemotes,
-  onWorktrees,
   compact = false,
   updated
 }: LocalActionsProps) {
@@ -173,29 +167,8 @@ export function LocalActions({
         ]
       }
       if (id === 'more') {
-        const list: MenuEntry[] = [
-          {
-            kind: 'item',
-            id: 'tags',
-            label: 'Tags',
-            leading: <Icon name="tag" size="sm" />,
-            onSelect: onTags
-          },
-          {
-            kind: 'item',
-            id: 'remotes',
-            label: 'Remotes',
-            leading: <Icon name="globe" size="sm" />,
-            onSelect: onRemotes
-          },
-          {
-            kind: 'item',
-            id: 'worktrees',
-            label: 'Worktrees',
-            leading: <Icon name="folder" size="sm" />,
-            onSelect: onWorktrees
-          }
-        ]
+        // Tags, remotes and worktrees live in the sidebar's details panel.
+        const list: MenuEntry[] = []
         if (hidden.all.length > 0) {
           list.push({
             kind: 'item',
@@ -395,14 +368,17 @@ export function LocalActions({
         <Button icon="layers" onClick={onStash}>
           {stashButtonLabel(stashCount)}
         </Button>
-        <IconButton
-          label="More repository actions"
-          icon="more"
-          className="size-9"
-          aria-haspopup="menu"
-          aria-expanded={menu?.id === 'more'}
-          onClick={(e) => open('more', e.currentTarget)}
-        />
+        {/* Nothing left in it for a local repository with no hidden refs. */}
+        {hidden.all.length > 0 || repo.accountId !== 'local' ? (
+          <IconButton
+            label="More repository actions"
+            icon="more"
+            className="size-9"
+            aria-haspopup="menu"
+            aria-expanded={menu?.id === 'more'}
+            onClick={(e) => open('more', e.currentTarget)}
+          />
+        ) : null}
         <span className="sr-only" role="status">
           {status}
         </span>
