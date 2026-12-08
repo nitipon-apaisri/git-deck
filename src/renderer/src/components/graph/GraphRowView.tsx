@@ -78,7 +78,8 @@ interface GraphRowViewProps {
   /** Changed files, for the "// WIP" row. */
   wipCount?: number
   id: string
-  onSelect: (hash: string) => void
+  /** `extend`: Shift was held, so the selection grows to this row. */
+  onSelect: (hash: string, extend: boolean) => void
   /** Right-click on the row (`ref` null) or on one of its badges. Absent when nothing is offered. */
   onMenu?: (commit: GraphCommit, at: { x: number; y: number }, ref: BadgeView | null) => void
   /** Double-click on a badge. Absent: badges do nothing. */
@@ -203,7 +204,7 @@ function GraphRowViewBase({
         aria-setsize={total}
         data-selected={selected ? 'true' : undefined}
         style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
-        onClick={() => onSelect(commit.hash)}
+        onClick={(event) => onSelect(commit.hash, event.shiftKey)}
       >
         <span className="w-(--col-refs) flex-none overflow-hidden">
           <span className="hash rounded-md border border-dashed border-border px-2 text-[12px] leading-5 text-muted-foreground">
@@ -237,14 +238,13 @@ function GraphRowViewBase({
       aria-setsize={total}
       data-selected={selected ? 'true' : undefined}
       style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
-      onClick={() => onSelect(commit.hash)}
+      onClick={(event) => onSelect(commit.hash, event.shiftKey)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onContextMenu={
         onMenu
           ? (event) => {
               event.preventDefault()
-              onSelect(commit.hash)
               onMenu(commit, { x: event.clientX, y: event.clientY }, null)
             }
           : undefined
@@ -262,7 +262,6 @@ function GraphRowViewBase({
             ? (event, badge) => {
                 event.preventDefault()
                 event.stopPropagation()
-                onSelect(commit.hash)
                 onMenu(commit, { x: event.clientX, y: event.clientY }, badge)
               }
             : undefined

@@ -132,6 +132,7 @@ export type GitOps = Pick<
   | 'stashPop'
   | 'stashDrop'
   | 'cherryPick'
+  | 'selectionInfo'
   | 'merge'
   | 'getOperation'
   | 'continueOperation'
@@ -1523,8 +1524,16 @@ export function createService(deps: ServiceDeps): {
       }),
       cherryPick: guard(async (path, hash) => {
         linkedRepoKey(path)
-        if (typeof hash !== 'string') throw new Error('Invalid commit hash')
-        return serial(path, () => git.cherryPick(path, hash))
+        const list = Array.isArray(hash) ? hash : [hash]
+        if (list.length === 0 || list.length > 500 || list.some((h) => typeof h !== 'string')) {
+          throw new Error('Invalid commit hash')
+        }
+        return serial(path, () => git.cherryPick(path, list))
+      }),
+      selection: guard(async (path, hashes) => {
+        linkedRepoKey(path)
+        if (!Array.isArray(hashes) || hashes.length > 500) throw new Error('Invalid commit hash')
+        return git.selectionInfo(path, hashes)
       }),
       merge: guard(async (path, branch, mode) => {
         linkedRepoKey(path)

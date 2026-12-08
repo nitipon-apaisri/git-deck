@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { GraphLayout } from '@shared/graph-layout'
-import type { CommitDetail } from '@shared/types'
+import type { CommitDetail, SelectionInfo } from '@shared/types'
 import { errorMessage } from '../lib/errors'
 import { emptyPaging, pagingReducer, type GraphPaging } from '../lib/graphPaging'
 import { PAGE_SIZE, wipCommit } from '../lib/graphView'
@@ -139,4 +139,32 @@ export function useCommitDetail(path: string | null, hash: string | null): Commi
     error: current.error,
     reload
   }
+}
+
+/** Several selected commits, oldest first: which HEAD has and the files they change. */
+export function useSelectionInfo(
+  path: string | null,
+  hashes: string[],
+  token: number
+): { info: SelectionInfo | null; error: string | null } {
+  const key = path !== null && hashes.length > 1 ? `${path}\n${hashes.join(' ')}\n${token}` : null
+  const [state, setState] = useState<{
+    key: string | null
+    info: SelectionInfo | null
+    error: string | null
+  }>({ key: null, info: null, error: null })
+  useEffect(() => {
+    if (key === null || path === null) return
+    let cancelled = false
+    window.api.local.selection(path, hashes).then(
+      (info) => !cancelled && setState({ key, info, error: null }),
+      (err) => !cancelled && setState({ key, info: null, error: errorMessage(err) })
+    )
+    return () => {
+      cancelled = true
+    }
+    // `key` holds the hashes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return state.key === key && key !== null ? state : { info: null, error: null }
 }

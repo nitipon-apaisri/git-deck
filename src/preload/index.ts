@@ -105,6 +105,7 @@ const api: Api = {
     stashPop: (path, index, hash) => call(IPC.localStashPop, path, index, hash),
     stashDrop: (path, index, hash) => call(IPC.localStashDrop, path, index, hash),
     cherryPick: (path, hash) => call(IPC.localCherryPick, path, hash),
+    selection: (path, hashes) => call(IPC.localSelection, path, hashes),
     merge: (path, branch, mode) => call(IPC.localMerge, path, branch, mode),
     tags: (path) => call(IPC.localTags, path),
     createTag: (path, name, hash, message) => call(IPC.localCreateTag, path, name, hash, message),

@@ -6,6 +6,8 @@ import {
   abortOperation,
   cherryPick,
   continueOperation,
+  countTouched,
+  selectionInfo,
   getOperation,
   listStashes,
   merge,
@@ -270,4 +272,58 @@ test('continue and abort refuse when nothing is in progress', async () => {
   commit(dir, 'a.txt', 'first')
   await assert.rejects(continueOperation(dir), /no merge, cherry-pick, revert or rebase/)
   await assert.rejects(abortOperation(dir), /no merge, cherry-pick, revert or rebase/)
+})
+
+test('several commits are picked in the order given, oldest first', async () => {
+  const dir = emptyRepo()
+  commit(dir, 'a.txt', 'first')
+  git(dir, 'checkout', '-q', '-b', 'feature')
+  const one = commit(dir, 'b.txt', 'one')
+  const two = commit(dir, 'c.txt', 'two')
+  git(dir, 'checkout', '-q', 'main')
+  assert.deepEqual(await cherryPick(dir, [one, two]), { conflicted: false })
+  assert.equal(git(dir, 'log', '-2', '--format=%s'), 'two\none')
+  await assert.rejects(cherryPick(dir, []), /Invalid commit hash/)
+  await assert.rejects(cherryPick(dir, [one, '--abort']), /Invalid commit hash/)
+})
+
+test('a conflict in a list of picks stops, and continue applies the rest', async () => {
+  const { dir, featureHash } = conflictRepo()
+  git(dir, 'checkout', '-q', 'feature')
+  const after = commit(dir, 'later.txt', 'after the conflict')
+  git(dir, 'checkout', '-q', 'main')
+  assert.deepEqual(await cherryPick(dir, [featureHash, after]), { conflicted: true })
+  writeFileSync(join(dir, 'shared.txt'), 'resolved\n')
+  git(dir, 'add', 'shared.txt')
+  await continueOperation(dir)
+  assert.equal(await getOperation(dir), null)
+  assert.equal(git(dir, 'log', '-1', '--format=%s'), 'after the conflict')
+})
+
+test('countTouched gives the net change of each path, oldest commit first', () => {
+  const log = [
+    'M\ta.txt',
+    'A\tb.txt',
+    '',
+    'M\tb.txt',
+    'A\tgone.txt',
+    'D\tc.txt',
+    'R100\told.txt\tnew.txt',
+    'D\tgone.txt'
+  ].join('\n')
+  assert.deepEqual(countTouched(log), { added: 1, modified: 1, deleted: 1, renamed: 1 })
+})
+
+test('selectionInfo names the commits HEAD has and counts their files', async () => {
+  const dir = emptyRepo()
+  const base = commit(dir, 'a.txt', 'first')
+  git(dir, 'checkout', '-q', '-b', 'feature')
+  const one = commit(dir, 'b.txt', 'one')
+  const two = commit(dir, 'a.txt', 'two')
+  git(dir, 'checkout', '-q', 'main')
+  assert.deepEqual(await selectionInfo(dir, [base, one, two]), {
+    onHead: [base],
+    files: { added: 2, modified: 0, deleted: 0, renamed: 0 }
+  })
+  await assert.rejects(selectionInfo(dir, ['--all']), /Invalid commit hash/)
 })

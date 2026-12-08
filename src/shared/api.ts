@@ -28,6 +28,7 @@ import type {
   ConflictSaveResult,
   MergeMode,
   OperationResult,
+  SelectionInfo,
   RebasePlan,
   RebaseTodoItem,
   BisectMark,
@@ -211,8 +212,10 @@ export interface Api {
     stashPop(path: string, index: number, hash: string): Promise<void>
     /** Asks first. Resolves `false` when the user declines. */
     stashDrop(path: string, index: number, hash: string): Promise<boolean>
-    /** `conflicted` means it stopped: read `operation`, then continue or abort. */
-    cherryPick(path: string, hash: string): Promise<OperationResult>
+    /** `conflicted` means it stopped: read `operation`, then continue or abort. Several hashes are picked in order, oldest first. */
+    cherryPick(path: string, hash: string | string[]): Promise<OperationResult>
+    /** Several commits, oldest first: which HEAD already has, and the files they change. */
+    selection(path: string, hashes: string[]): Promise<SelectionInfo>
     /** `branch` is local or remote (`origin/x`). */
     merge(path: string, branch: string, mode: MergeMode): Promise<OperationResult>
     tags(path: string): Promise<TagEntry[]>
@@ -410,6 +413,7 @@ export const IPC = {
   localStashPop: 'local:stashPop',
   localStashDrop: 'local:stashDrop',
   localCherryPick: 'local:cherryPick',
+  localSelection: 'local:selection',
   localMerge: 'local:merge',
   localTags: 'local:tags',
   localCreateTag: 'local:createTag',

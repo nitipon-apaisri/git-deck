@@ -186,6 +186,20 @@ export interface CommitFile {
   deletions: number | null
 }
 
+/** Files changed over several commits, by their net change. */
+export interface FileCounts {
+  added: number
+  modified: number
+  deleted: number
+  renamed: number
+}
+
+export interface SelectionInfo {
+  /** The selected commits that HEAD already contains. */
+  onHead: string[]
+  files: FileCounts
+}
+
 export interface CommitDetail {
   hash: string
   body: string

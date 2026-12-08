@@ -69,6 +69,8 @@ import type {
   OperationKind,
   MergeMode,
   OperationResult,
+  FileCounts,
+  SelectionInfo,
   RebasePlan,
   RebaseTodoItem,
   OperationState,
@@ -1279,17 +1281,27 @@ async function settle(cwd: string, abort: string[], failure: unknown): Promise<O
   throw failure instanceof Error ? failure : new Error(String(failure))
 }
 
-export async function cherryPick(cwd: string, hash: string): Promise<OperationResult> {
-  if (typeof hash !== 'string' || !HASH_RE.test(hash)) throw new Error('Invalid commit hash')
-  if ((await tryRun(cwd, ['cat-file', '-e', `${hash}^{commit}`])) === null) {
-    throw new Error('That commit does not exist in this repository')
+/** `hash` is one commit, or several picked in the order given (oldest first). */
+export async function cherryPick(cwd: string, hash: string | string[]): Promise<OperationResult> {
+  const hashes = Array.isArray(hash) ? hash : [hash]
+  if (hashes.length === 0) throw new Error('Invalid commit hash')
+  for (const h of hashes) {
+    if (typeof h !== 'string' || !HASH_RE.test(h)) throw new Error('Invalid commit hash')
+    if ((await tryRun(cwd, ['cat-file', '-e', `${h}^{commit}`])) === null) {
+      throw new Error('That commit does not exist in this repository')
+    }
   }
   await assertNoOperation(cwd)
-  const parents = (await tryRun(cwd, ['rev-list', '--parents', '-n', '1', hash])) ?? ''
+  let merges = false
+  for (const h of hashes) {
+    const parents = (await tryRun(cwd, ['rev-list', '--parents', '-n', '1', h])) ?? ''
+    if (parents.trim().split(' ').length > 2) merges = true
+  }
   // shortcut: a merge is picked against its first parent (-m 1, the branch it was merged into); add a parent choice if -m 2 is ever needed.
-  const mainline = parents.trim().split(' ').length > 2 ? ['-m', '1'] : []
+  // git >= 2.21 accepts -m on plain commits too, so one flag covers a mixed list.
+  const mainline = merges ? ['-m', '1'] : []
   try {
-    await run(cwd, ['cherry-pick', ...mainline, hash])
+    await run(cwd, ['cherry-pick', ...mainline, ...hashes])
     return { conflicted: false }
   } catch (err) {
     const state = await getOperation(cwd)
@@ -1302,6 +1314,46 @@ export async function cherryPick(cwd: string, hash: string): Promise<OperationRe
     }
     return settle(cwd, ['cherry-pick', '--abort'], err)
   }
+}
+
+/**
+ * Net change of each path over commits listed oldest first, from `git log --name-status`
+ * lines. A path added then deleted again is left out. Merge commits list no files.
+ */
+export function countTouched(output: string): FileCounts {
+  const first = new Map<string, string>()
+  const last = new Map<string, string>()
+  for (const line of output.split('\n')) {
+    const parts = line.split('\t')
+    if (parts.length < 2) continue
+    const kind = parts[0][0]
+    const file = parts[parts.length - 1]
+    if (!first.has(file)) first.set(file, kind)
+    last.set(file, kind)
+  }
+  const counts: FileCounts = { added: 0, modified: 0, deleted: 0, renamed: 0 }
+  for (const [file, f] of first) {
+    const l = last.get(file)
+    if (f === 'A') {
+      if (l !== 'D') counts.added++
+    } else if (l === 'D') counts.deleted++
+    else if (f === 'R' || l === 'R') counts.renamed++
+    else counts.modified++
+  }
+  return counts
+}
+
+/** For a selection of commits, oldest first: which HEAD already has, and the files they change. */
+export async function selectionInfo(cwd: string, hashes: string[]): Promise<SelectionInfo> {
+  for (const h of hashes) {
+    if (typeof h !== 'string' || !HASH_RE.test(h)) throw new Error('Invalid commit hash')
+  }
+  const onHead: string[] = []
+  for (const h of hashes) {
+    if ((await tryRun(cwd, ['merge-base', '--is-ancestor', h, 'HEAD'])) !== null) onHead.push(h)
+  }
+  const log = await run(cwd, ['log', '--no-walk=unsorted', '--name-status', '--format=', ...hashes])
+  return { onHead, files: countTouched(log) }
 }
 
 export async function merge(

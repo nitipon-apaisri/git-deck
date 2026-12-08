@@ -50,7 +50,7 @@ export interface LocalActions {
   /** The folder changed (stage, commit, …): graph, Info and Changes read it again. */
   refresh: () => void
   /** A conflict does not fail: the pane's banner (from `operation`) takes it from there. */
-  cherryPick: (hash: string) => void
+  cherryPick: (hash: string | string[]) => void
   merge: (branch: string, mode: MergeMode) => void
   /** `onto` is a branch, a remote branch or a commit hash. May stop on conflicts. */
   rebase: (onto: string) => void
@@ -317,7 +317,7 @@ export function useLocalActions(
   )
 
   const cherryPick = useCallback(
-    (hash: string) => operate((path) => window.api.local.cherryPick(path, hash)),
+    (hash: string | string[]) => operate((path) => window.api.local.cherryPick(path, hash)),
     [operate]
   )
   const merge = useCallback(
