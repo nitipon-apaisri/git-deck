@@ -8,6 +8,25 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-08: README sync for feat/hidden-in-sidebar
+
+- **Question:** the branch removes "Show/Hide hidden" from the toolbar's "⋯ More repository actions" menu. The sidebar's details panel gains a collapsible **Hidden** section, shown only when the repository has hidden refs. Each row has a kind icon (monitor, cloud or tag), an eye button that unhides it, and a click that unhides it too. The section header has an eye button that toggles showing hidden refs in the graph. Which README parts change, and which calls are unclear?
+- **Options considered:** a Features table change on the Organise row (not chosen: the row still holds, and a wider cell would need re-padding); a sentence in the Sidebar bullet of More detail (chosen); a Known limits line for the unchecked section (chosen); a Progress change (not chosen: this branch is not a PLAN.md phase); a CHANGELOG entry (not chosen: CHANGELOG.md has no Unreleased entry and was not edited).
+- **Decision and why:**
+  - Sidebar bullet (More detail): one set of sentences after the worktree row sentence. They say when the section shows, that it follows Stashes and opens and closes like the others, the kind icons (from `REF_KIND` in `RepoDetails.tsx`), the eye button and the row click, and the header eye that shows hidden refs in the graph or leaves them out (`aria-pressed` and `setShowHidden` in the same file). The icon words come from the branch's `REF_KIND` map.
+  - The toolbar's More menu is not in the README. The only "Show hidden" entry was in that menu, so nothing was removed from the README.
+  - Known limits: "its four sections" became "its sections", because the panel can now show a fifth. One new line says the Hidden section was not checked in a running window. The diff does not say it was checked, so the line is written as unverified.
+  - Features table, Install and Progress: unchanged. The Organise row ("hide branches and tags per repository") still holds. Progress stays at 46 of 46. This branch is not a PLAN.md phase, and PLAN.md was not re-counted in this run.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-08, 125 sessions, 111 subagent runs, 743M total). Its output replaced the intro sentence, table and closing sentence. The figures and date match the block that was already in README.md, so only the table's spacing differs. The table is pasted as printed, not padded to Prettier's column style, because the rule says to use the output unchanged.
+  - Stale text outside the README's allowed sections: PLAN.md Phase 41 says the repo "…" menu has a "Show hidden (n)" entry. This branch removes that entry. PLAN.md was not edited, because README sync does not change it.
+- **Not done:** no commit, merge or push. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing. The pasted token table will probably be reformatted by Prettier. Bash was also used once for `head`, `grep` and `tail` to read CHANGELOG.md and PLAN.md. Those commands are not on this sync's list, and they only read files.
+- **Not verified:**
+  - The Hidden section, its icons, its eye buttons, the header eye and the graph toggle in a running window. No display was used.
+  - That the section sits after Stashes in the rendered panel. The brief says so, and the diff hunk places the new block after an existing `Section`. The whole of `RepoDetails.tsx` was not read.
+  - `hidden.setRef`, `hidden.setShowHidden` and `useHiddenRefs` in `state/hiddenRefs.ts` were not read, so the unhide and persistence behaviour is taken from the brief and the diff.
+  - Whether the Hidden section's open or closed state is saved across restarts. The code uses the `collapsed` helpers, which were not read.
+  - Tests, typecheck and lint were not run.
+
 ## 2026-12-08: README sync for feat/sidebar-repo-details
 
 - **Question:** the branch adds a repository details panel under the sidebar list (Remotes, Tags, Worktrees and Stashes, one block per pane in Split View, a draggable divider). It adds row menus for tags, remotes, stashes and worktrees. It moves Tags, Remotes and Worktrees out of the More menu, takes the Stash button out of the dock, and makes Unlink a danger icon behind a divider with a confirm. Which README parts change, and which calls are unclear?

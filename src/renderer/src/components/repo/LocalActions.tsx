@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useHiddenRefs } from '../../state/hiddenRefs'
 import { cn } from '@/lib/cn'
 import type { BranchList, LocalBranch, Repo } from '@shared/types'
 import {
@@ -40,7 +39,7 @@ interface LocalActionsProps {
   updated?: string
 }
 
-type OpenMenu = { id: 'branch' | 'sync' | 'more'; x: number; y: number }
+type OpenMenu = { id: 'branch' | 'sync'; x: number; y: number }
 type BranchRef = { kind: 'branch' | 'remote'; name: string; current: boolean }
 
 /** Buttons inside the joined Fetch / Pull / Push strip: the strip draws the fill. */
@@ -85,7 +84,6 @@ export function LocalActions({
   updated
 }: LocalActionsProps) {
   const { busy } = actions
-  const hidden = useHiddenRefs(linkedPath ?? null)
   const working = busy !== null
   // A disabled button says what it waits for instead of going silent.
   const waitTitle = busy ? activityWaitTitle(busy) : undefined
@@ -160,21 +158,6 @@ export function LocalActions({
             onSelect: () => actions.push(true)
           }
         ]
-      }
-      if (id === 'more') {
-        // Tags, remotes, worktrees and stashes live in the sidebar's details panel; unlink is on the dock.
-        const list: MenuEntry[] = []
-        if (hidden.all.length > 0) {
-          list.push({
-            kind: 'item',
-            id: 'show-hidden',
-            label: `${hidden.showHidden ? 'Hide' : 'Show'} hidden (${hidden.all.length})`,
-            leading: <Icon name={hidden.showHidden ? 'eye' : 'eye-off'} size="sm" />,
-            keepOpen: true,
-            onSelect: () => hidden.setShowHidden(!hidden.showHidden)
-          })
-        }
-        return list
       }
       const list: MenuEntry[] = []
       // A click checks the branch out; its other actions open from the hover `⋯` or the Right arrow.
@@ -357,23 +340,12 @@ export function LocalActions({
             />
           </>
         ) : null}
-        {/* Only "Show hidden" is left in it. */}
-        {hidden.all.length > 0 ? (
-          <IconButton
-            label="More repository actions"
-            icon="more"
-            className="size-9"
-            aria-haspopup="menu"
-            aria-expanded={menu?.id === 'more'}
-            onClick={(e) => open('more', e.currentTarget)}
-          />
-        ) : null}
         <span className="sr-only" role="status">
           {status}
         </span>
         {menu ? (
           <Menu
-            label={{ branch: 'Branches', sync: 'Sync', more: 'More actions' }[menu.id]}
+            label={{ branch: 'Branches', sync: 'Sync' }[menu.id]}
             at={{ x: menu.x, y: menu.y }}
             entries={entriesFor(menu.id)}
             pinned={pinnedFor(menu.id)}

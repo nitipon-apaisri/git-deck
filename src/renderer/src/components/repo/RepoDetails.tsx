@@ -3,6 +3,7 @@ import type { LocalRemote, StashEntry, TagEntry, WorktreeEntry } from '@shared/t
 import { cn } from '@/lib/cn'
 import { errorMessage } from '../../lib/errors'
 import { readCollapsed, toggleCollapsed } from '../../state/collapsed'
+import { useHiddenRefs } from '../../state/hiddenRefs'
 import { Icon, IconButton, type IconName, Menu, type MenuEntry, TreeRow } from '../ui'
 
 export type DetailsDialog = 'remotes' | 'tags' | 'worktrees' | 'stash'
@@ -21,6 +22,12 @@ interface RepoDetailsProps {
   onOpenWorktree: (folder: string) => void
   /** Runs a git action from a row's menu; the pane reports a failure under `failure` and refreshes. */
   onRun: (failure: string, work: () => Promise<unknown>) => void
+}
+
+const REF_KIND: Record<string, { icon: IconName; label: string }> = {
+  heads: { icon: 'monitor', label: 'Branch' },
+  remotes: { icon: 'cloud', label: 'Remote branch' },
+  tags: { icon: 'tag', label: 'Tag' }
 }
 
 interface Lists {
@@ -55,6 +62,7 @@ export function RepoDetails({
   const [lists, setLists] = useState<Lists | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed)
+  const hidden = useHiddenRefs(path)
 
   useEffect(() => {
     let cancelled = false
@@ -283,6 +291,54 @@ export function RepoDetails({
           </TreeRow>
         ))}
       </Section>
+      {hidden.all.length > 0 ? (
+        <Section
+          label="Hidden"
+          icon="eye-off"
+          count={hidden.all.length}
+          open={isOpen('hidden')}
+          onToggle={() => toggle('hidden')}
+          action={
+            <IconButton
+              label={
+                hidden.showHidden
+                  ? 'Leave hidden refs out of the graph'
+                  : 'Show hidden refs in the graph'
+              }
+              icon={hidden.showHidden ? 'eye' : 'eye-off'}
+              className="size-6"
+              aria-pressed={hidden.showHidden}
+              onClick={() => hidden.setShowHidden(!hidden.showHidden)}
+            />
+          }
+        >
+          {hidden.all.map((full) => {
+            const [, kind, ...rest] = full.split('/')
+            const name = rest.join('/')
+            // Same marks as the graph's ref pills: local branch, remote branch, tag.
+            const ref = REF_KIND[kind] ?? REF_KIND.heads
+            return (
+              <TreeRow
+                key={full}
+                level="repo-flat"
+                title={`${ref.label} ${full}\nUnhide`}
+                leading={<Icon name={ref.icon} size="sm" />}
+                onClick={() => hidden.setRef(full, false)}
+                trailing={
+                  <IconButton
+                    label={`Unhide ${name}`}
+                    icon="eye"
+                    className="size-6"
+                    onClick={() => hidden.setRef(full, false)}
+                  />
+                }
+              >
+                {name}
+              </TreeRow>
+            )
+          })}
+        </Section>
+      ) : null}
       {menu ? (
         <Menu
           label={menu.label}
@@ -330,11 +386,13 @@ interface SectionProps {
   count: number | undefined
   open: boolean
   onToggle: () => void
-  onManage: () => void
+  onManage?: () => void
+  /** Replaces the Manage button. */
+  action?: ReactNode
   children: ReactNode
 }
 
-function Section({ label, icon, count, open, onToggle, onManage, children }: SectionProps) {
+function Section({ label, icon, count, open, onToggle, onManage, action, children }: SectionProps) {
   return (
     <section aria-label={label} className="flex flex-col">
       <div className="mx-1.5 flex items-center gap-1">
@@ -349,12 +407,14 @@ function Section({ label, icon, count, open, onToggle, onManage, children }: Sec
           <span className="text-foreground">{label}</span>
           {count !== undefined ? <span>{count}</span> : null}
         </button>
-        <IconButton
-          label={`Manage ${label.toLowerCase()}`}
-          icon="settings"
-          className="size-6"
-          onClick={onManage}
-        />
+        {action ?? (
+          <IconButton
+            label={`Manage ${label.toLowerCase()}`}
+            icon="settings"
+            className="size-6"
+            onClick={onManage}
+          />
+        )}
       </div>
       {open ? (
         count === 0 ? (
