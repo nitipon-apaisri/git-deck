@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from '@/lib/cn'
 import type { Account, Repo } from '@shared/types'
 import { errorMessage } from '../../lib/errors'
@@ -41,6 +42,7 @@ import { RebaseDialog } from './RebaseDialog'
 import { StashDialog } from './StashDialog'
 import { BranchesDialog } from './BranchesDialog'
 import { TagsDialog } from './TagsDialog'
+import { RepoDetails, type DetailsDialog } from './RepoDetails'
 import { TerminalPanel } from './TerminalPanel'
 import { registerPane } from '../../state/paneCommands'
 
@@ -76,6 +78,10 @@ interface RepoPaneProps {
   split: boolean
   /** The close button's action (Split View only). */
   onClose?: () => void
+  /** The sidebar's place for this pane's remotes, tags, worktrees and stashes. */
+  detailsSlot?: HTMLElement | null
+  /** Shows a repository in this pane, for example a worktree picked in the sidebar. */
+  onOpenRepo?: (repoKey: string) => void
   className?: string
 }
 
@@ -96,6 +102,8 @@ export function RepoPane({
   paneNumber,
   split,
   onClose,
+  detailsSlot = null,
+  onOpenRepo,
   className
 }: RepoPaneProps) {
   const isLocal = isLocalRepo(repo)
@@ -214,6 +222,27 @@ export function RepoPane({
     tab === 'info' ? (linkedPath ?? null) : null,
     actions.reloadToken + actions.watchToken
   )
+
+  function openDialog(dialog: DetailsDialog): void {
+    if (dialog === 'remotes') setRemotesOpen(true)
+    else if (dialog === 'tags') setTagsRequest({ hash: null })
+    else if (dialog === 'worktrees') setWorktreesOpen(true)
+    else setStashOpen(true)
+  }
+
+  async function openWorktree(path: string, folder: string): Promise<void> {
+    try {
+      const opened = await window.api.local.worktreeOpen(path, folder)
+      onLinksChanged()
+      onOpenRepo?.(opened.key)
+    } catch (err) {
+      pushToast({
+        repo: repo.fullName,
+        action: 'Could not open the worktree',
+        message: errorMessage(err)
+      })
+    }
+  }
 
   async function openWeb(): Promise<void> {
     setWebError(null)
@@ -573,6 +602,23 @@ export function RepoPane({
           onClose={() => setTerminalOpen(false)}
         />
       ) : null}
+      {detailsSlot && linkedPath
+        ? createPortal(
+            <RepoDetails
+              path={linkedPath}
+              paneNumber={paneNumber}
+              split={split}
+              repoName={repo.name}
+              branch={currentBranch}
+              stashes={stashes}
+              reloadToken={actions.reloadToken + actions.watchToken}
+              onRevealCommit={commands.reveal}
+              onOpenDialog={openDialog}
+              onOpenWorktree={(folder) => void openWorktree(linkedPath, folder)}
+            />,
+            detailsSlot
+          )
+        : null}
       {stashOpen && linkedPath ? (
         <StashDialog
           path={linkedPath}

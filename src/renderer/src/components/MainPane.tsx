@@ -20,6 +20,9 @@ interface MainPaneProps {
   overview: ReactNode
   /** Names the overview region for assistive tech: the project overview, or Home. */
   overviewLabel?: string
+  /** The sidebar's details places, one per pane. */
+  detailsSlots: [HTMLElement | null, HTMLElement | null]
+  onOpenRepo: (repoKey: string) => void
 }
 
 /**
@@ -34,7 +37,9 @@ export function MainPane({
   loading,
   onLinksChanged,
   overview,
-  overviewLabel = 'Project overview'
+  overviewLabel = 'Project overview',
+  detailsSlots,
+  onOpenRepo
 }: MainPaneProps) {
   const { state } = split
 
@@ -57,6 +62,8 @@ export function MainPane({
           paneNumber={id === 0 ? 1 : 2}
           split={state.enabled}
           onClose={() => split.close(id)}
+          detailsSlot={detailsSlots[id]}
+          onOpenRepo={onOpenRepo}
         />
       )
     }
