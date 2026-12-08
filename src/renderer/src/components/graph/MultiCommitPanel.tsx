@@ -186,34 +186,39 @@ function ChangedFiles({ files }: { files: TouchedFile[] }) {
 
   return (
     <>
-      <h4 className="m-0 flex text-[13px] leading-5 font-semibold" title={fileCountsText(files)}>
-        <span className="sr-only">{fileCountsText(files)}</span>
-        <span aria-hidden className="flex">
-          <KindCounts counts={kindCounts(files)} />
-        </span>
-      </h4>
-      <div
-        className="flex self-start overflow-hidden rounded-md border border-border"
-        role="group"
-        aria-label="File view"
-      >
-        {(
-          [
-            ['path', 'Path', 'list'],
-            ['tree', 'Tree', 'folder']
-          ] as const
-        ).map(([value, label, icon]) => (
-          <button
-            key={value}
-            type="button"
-            className={TOGGLE}
-            aria-pressed={view === value}
-            onClick={() => setView(value)}
-          >
-            <Icon name={icon} size="sm" />
-            {label}
-          </button>
-        ))}
+      <div className="flex items-center gap-2">
+        <div
+          className="flex flex-none overflow-hidden rounded-md border border-border"
+          role="group"
+          aria-label="File view"
+        >
+          {(
+            [
+              ['path', 'Path', 'list'],
+              ['tree', 'Tree', 'folder']
+            ] as const
+          ).map(([value, label, icon]) => (
+            <button
+              key={value}
+              type="button"
+              className={TOGGLE}
+              aria-pressed={view === value}
+              onClick={() => setView(value)}
+            >
+              <Icon name={icon} size="sm" />
+              {label}
+            </button>
+          ))}
+        </div>
+        <h4
+          className="m-0 ml-auto flex text-[13px] leading-5 font-semibold"
+          title={fileCountsText(files)}
+        >
+          <span className="sr-only">{fileCountsText(files)}</span>
+          <span aria-hidden className="flex">
+            <KindCounts counts={kindCounts(files)} />
+          </span>
+        </h4>
       </div>
       {view === 'tree' && allPaths.length > 0 ? (
         <Button
