@@ -286,16 +286,52 @@ export function RepoDetails({
         ))}
       </Section>
       {hidden.all.length > 0 ? (
-        <button
-          type="button"
-          className="mx-1.5 flex h-7 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-1 text-left text-[12px] font-medium text-muted-foreground hover:bg-accent"
-          aria-pressed={hidden.showHidden}
-          onClick={() => hidden.setShowHidden(!hidden.showHidden)}
+        <Section
+          label="Hidden"
+          icon="eye-off"
+          count={hidden.all.length}
+          open={isOpen('hidden')}
+          onToggle={() => toggle('hidden')}
+          action={
+            <IconButton
+              label={
+                hidden.showHidden
+                  ? 'Leave hidden refs out of the graph'
+                  : 'Show hidden refs in the graph'
+              }
+              icon={hidden.showHidden ? 'eye' : 'eye-off'}
+              className="size-6"
+              aria-pressed={hidden.showHidden}
+              onClick={() => hidden.setShowHidden(!hidden.showHidden)}
+            />
+          }
         >
-          <Icon name={hidden.showHidden ? 'eye' : 'eye-off'} size="sm" />
-          <span className="text-foreground">{hidden.showHidden ? 'Hide' : 'Show'} hidden refs</span>
-          <span>{hidden.all.length}</span>
-        </button>
+          {hidden.all.map((full) => {
+            const [, kind, ...rest] = full.split('/')
+            const name = rest.join('/')
+            return (
+              <TreeRow
+                key={full}
+                level="repo-flat"
+                title={`${full}\nUnhide`}
+                onClick={() => hidden.setRef(full, false)}
+                trailing={
+                  <IconButton
+                    label={`Unhide ${name}`}
+                    icon="eye"
+                    className="size-6"
+                    onClick={() => hidden.setRef(full, false)}
+                  />
+                }
+              >
+                {name}{' '}
+                <span className="text-[12px] text-muted-foreground">
+                  {{ heads: 'branch', remotes: 'remote', tags: 'tag' }[kind] ?? kind}
+                </span>
+              </TreeRow>
+            )
+          })}
+        </Section>
       ) : null}
       {menu ? (
         <Menu
@@ -344,11 +380,13 @@ interface SectionProps {
   count: number | undefined
   open: boolean
   onToggle: () => void
-  onManage: () => void
+  onManage?: () => void
+  /** Replaces the Manage button. */
+  action?: ReactNode
   children: ReactNode
 }
 
-function Section({ label, icon, count, open, onToggle, onManage, children }: SectionProps) {
+function Section({ label, icon, count, open, onToggle, onManage, action, children }: SectionProps) {
   return (
     <section aria-label={label} className="flex flex-col">
       <div className="mx-1.5 flex items-center gap-1">
@@ -363,12 +401,14 @@ function Section({ label, icon, count, open, onToggle, onManage, children }: Sec
           <span className="text-foreground">{label}</span>
           {count !== undefined ? <span>{count}</span> : null}
         </button>
-        <IconButton
-          label={`Manage ${label.toLowerCase()}`}
-          icon="settings"
-          className="size-6"
-          onClick={onManage}
-        />
+        {action ?? (
+          <IconButton
+            label={`Manage ${label.toLowerCase()}`}
+            icon="settings"
+            className="size-6"
+            onClick={onManage}
+          />
+        )}
       </div>
       {open ? (
         count === 0 ? (
