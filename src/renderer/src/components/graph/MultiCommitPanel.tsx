@@ -146,7 +146,7 @@ export function MultiCommitPanel({
         </section>
       </div>
       {cherryPick ? (
-        <div className="flex flex-none flex-col gap-1 px-3 pb-3">
+        <div className="flex flex-none flex-col px-3 pb-3">
           <Button
             variant="primary"
             className="flex-none"
@@ -158,9 +158,6 @@ export function MultiCommitPanel({
           >
             Cherry pick {commits.length} commits
           </Button>
-          {cherryPick.disabled ? (
-            <p className="m-0 text-[12px] leading-4 text-muted-foreground">{cherryPick.disabled}</p>
-          ) : null}
         </div>
       ) : null}
     </aside>
