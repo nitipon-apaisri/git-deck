@@ -205,6 +205,8 @@ function GraphRowViewBase({
         data-selected={selected ? 'true' : undefined}
         style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
         onClick={(event) => onSelect(commit.hash, event.shiftKey)}
+        // Shift+click grows the selection; stop the browser selecting text as well.
+        onMouseDown={(event) => event.shiftKey && event.preventDefault()}
       >
         <span className="w-(--col-refs) flex-none overflow-hidden">
           <span className="hash rounded-md border border-dashed border-border px-2 text-[12px] leading-5 text-muted-foreground">
@@ -239,6 +241,8 @@ function GraphRowViewBase({
       data-selected={selected ? 'true' : undefined}
       style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
       onClick={(event) => onSelect(commit.hash, event.shiftKey)}
+      // Shift+click grows the selection; stop the browser selecting text as well.
+      onMouseDown={(event) => event.shiftKey && event.preventDefault()}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onContextMenu={
