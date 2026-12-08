@@ -3,6 +3,7 @@ import type { LocalRemote, StashEntry, TagEntry, WorktreeEntry } from '@shared/t
 import { cn } from '@/lib/cn'
 import { errorMessage } from '../../lib/errors'
 import { readCollapsed, toggleCollapsed } from '../../state/collapsed'
+import { useHiddenRefs } from '../../state/hiddenRefs'
 import { Icon, IconButton, type IconName, Menu, type MenuEntry, TreeRow } from '../ui'
 
 export type DetailsDialog = 'remotes' | 'tags' | 'worktrees' | 'stash'
@@ -55,6 +56,7 @@ export function RepoDetails({
   const [lists, setLists] = useState<Lists | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed)
+  const hidden = useHiddenRefs(path)
 
   useEffect(() => {
     let cancelled = false
@@ -283,6 +285,18 @@ export function RepoDetails({
           </TreeRow>
         ))}
       </Section>
+      {hidden.all.length > 0 ? (
+        <button
+          type="button"
+          className="mx-1.5 flex h-7 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-1 text-left text-[12px] font-medium text-muted-foreground hover:bg-accent"
+          aria-pressed={hidden.showHidden}
+          onClick={() => hidden.setShowHidden(!hidden.showHidden)}
+        >
+          <Icon name={hidden.showHidden ? 'eye' : 'eye-off'} size="sm" />
+          <span className="text-foreground">{hidden.showHidden ? 'Hide' : 'Show'} hidden refs</span>
+          <span>{hidden.all.length}</span>
+        </button>
+      ) : null}
       {menu ? (
         <Menu
           label={menu.label}
