@@ -226,6 +226,8 @@ export interface Api {
     /** Asks first. Deletes the local tag only. Resolves `false` when declined. */
     deleteTag(path: string, name: string): Promise<boolean>
     pushTag(path: string, name: string): Promise<void>
+    /** Tag name to commit hash on the tag remote, read over the network. `null`: no remote. */
+    remoteTags(path: string): Promise<Record<string, string> | null>
     /** Asks first. Resolves `false` when declined. */
     deleteRemoteTag(path: string, name: string): Promise<boolean>
     /** `conflicted` means it stopped: read `operation`, then continue or abort. */
@@ -413,6 +415,7 @@ export const IPC = {
   localCreateTag: 'local:createTag',
   localDeleteTag: 'local:deleteTag',
   localPushTag: 'local:pushTag',
+  localRemoteTags: 'local:remoteTags',
   localDeleteRemoteTag: 'local:deleteRemoteTag',
   localRevert: 'local:revert',
   localReset: 'local:reset',

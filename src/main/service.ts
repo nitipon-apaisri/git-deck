@@ -136,6 +136,7 @@ export type GitOps = Pick<
   | 'createTag'
   | 'deleteTag'
   | 'getTagRemote'
+  | 'remoteTags'
   | 'pushTag'
   | 'deleteRemoteTag'
   | 'revert'
@@ -1607,6 +1608,13 @@ export function createService(deps: ServiceDeps): {
           (env, onLine) => git.pushTag(path, tag, env, onLine),
           git.getTagRemote
         )
+      }),
+      remoteTags: guard(async (path) => {
+        const repoKey = linkedRepoKey(path)
+        if ((await git.getRemotes(path)).length === 0) return null
+        // Not through withRemote: a read must not block, or be blocked by, a push or pull.
+        const target = await git.getTagRemote(path)
+        return git.remoteTags(path, remoteAuthEnv(repoKey, target.url))
       }),
       deleteRemoteTag: guard(async (path, name) => {
         linkedRepoKey(path)

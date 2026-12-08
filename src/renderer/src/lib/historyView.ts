@@ -72,3 +72,48 @@ export function upstreamRemote(upstream: string | null, names: readonly string[]
     .filter((n) => upstream.startsWith(`${n}/`))
     .reduce<string | null>((best, n) => (best && best.length >= n.length ? best : n), null)
 }
+
+/** Where a tag lives: only here, pushed, on the remote at another commit, or only on the remote. */
+export type TagSync = 'local' | 'pushed' | 'differs' | 'remote'
+
+export interface TagRow {
+  name: string
+  hash: string
+  /** `null` while the remote is unknown (not read yet, failed, or no remote). */
+  sync: TagSync | null
+  /** The local tag; `null` for a tag only on the remote. */
+  tag: TagEntry | null
+}
+
+export type TagTab = 'all' | 'local' | 'remote'
+
+/** Local tags in their order, then tags only on the remote, newest version first. */
+export function tagRows(local: TagEntry[], remote: Record<string, string> | null): TagRow[] {
+  const rows: TagRow[] = local.map((tag) => {
+    const there = remote ? remote[tag.name] : undefined
+    const sync: TagSync | null = !remote
+      ? null
+      : there === undefined
+        ? 'local'
+        : there === tag.hash
+          ? 'pushed'
+          : 'differs'
+    return { name: tag.name, hash: tag.hash, sync, tag }
+  })
+  if (!remote) return rows
+  const mine = new Set(local.map((t) => t.name))
+  const only = Object.keys(remote)
+    .filter((name) => !mine.has(name))
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+  return [
+    ...rows,
+    ...only.map((name) => ({ name, hash: remote[name], sync: 'remote' as const, tag: null }))
+  ]
+}
+
+/** A tag at another commit on the remote is in both tabs: its local copy is not pushed. */
+export function inTagTab(row: TagRow, tab: TagTab): boolean {
+  if (tab === 'all') return true
+  if (tab === 'local') return row.sync === 'local' || row.sync === 'differs'
+  return row.sync === 'pushed' || row.sync === 'differs' || row.sync === 'remote'
+}

@@ -1375,3 +1375,13 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - Language logos come from svgl.app. A language without one shows its name.
   - GitHub counts come from `contributionsCollection`, one query per quarter. GitLab counts come from push events, so they are estimates. The card and dialog do not label them (the user removed the label and note, 2026-12-05).
   - `inlineVars` sits in `src/shared/wrapped.ts` and the image code beside the card, because `tsconfig.node.json` type-checks `renderer/src/lib` without DOM types.
+
+## 2026-12-08: Tags dialog knows the remote (feat/tags-remote)
+
+- **Question:** how the Tags dialog shows which tags are on the remote, and how the create form should look. Settled with the user in a grill-me round.
+- **Decision and why:**
+  - Git keeps no local copy of remote tags, so the dialog runs `git ls-remote --tags` against the tag remote (`getTagRemote`) when it opens and after every create, push or delete. It does not go through `withRemote`, so a read never blocks, or is blocked by, a running pull or push. It times out after 20 s.
+  - Each tag is local only, pushed (cloud mark, no push arrow), differs (alert mark, push arrow kept, no force push) or only on the remote (name and hash only, no eye or push, menu has Copy name and Delete on remote). Tags only on the remote sort last, newest version first.
+  - Tabs: All, Local (not pushed) and Remote, with counts and a spinner while the remote is read. A tag that differs is in both Local and Remote, because its local copy is not pushed. With no remote there are no tabs and no marks. A failed read shows a muted "Couldn't reach the remote · Retry" line, not a banner.
+  - The form is one row: name, Create, Create and push (primary). The push checkbox is gone. Enter runs the plain Create, so a keypress never reaches the network. The message sits behind an "Add message" link.
+- **Not verified:** the dialog was not checked in a running window.

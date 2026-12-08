@@ -110,6 +110,7 @@ const api: Api = {
     createTag: (path, name, hash, message) => call(IPC.localCreateTag, path, name, hash, message),
     deleteTag: (path, name) => call(IPC.localDeleteTag, path, name),
     pushTag: (path, name) => call(IPC.localPushTag, path, name),
+    remoteTags: (path) => call(IPC.localRemoteTags, path),
     deleteRemoteTag: (path, name) => call(IPC.localDeleteRemoteTag, path, name),
     revert: (path, hash) => call(IPC.localRevert, path, hash),
     reset: (path, hash, mode) => call(IPC.localReset, path, hash, mode),
