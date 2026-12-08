@@ -1418,3 +1418,20 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - Known limits gets one bullet: the dialog was not checked in a running window, and the remote read needs network (20 s timeout, Retry line).
   - Install and the token-use block are unchanged. The block is the `pnpm usage` output as printed, with only Prettier's table alignment applied.
 - **Not verified:** the remote marks and tabs in a running window, and the `ls-remote` read against a live remote.
+
+## 2026-12-08: README sync for the commit range (feat/graph-multi-select)
+
+- **Question:** the branch adds Shift range select on the graph, a multi-commit panel with Cherry pick N commits, changed files by Path or Tree, a range diff, and a resizable divider. It adds no PLAN.md phase. What changes in the README, and what stays?
+- **Decision and why:**
+  - Progress stays at 46 of 46. No PLAN.md phase covers this change, and no checkbox was ticked for it.
+  - Install unchanged. The diff touches no `package.json` and no install step.
+  - More detail: a new **Commit range** bullet under Commit graph, with the panel, the button and its disabled reason, Path or Tree with the A, M, D and R counts, the range diff, and the divider (20 px a step with the arrow keys, height remembered).
+  - Shortcuts table: one row for `Shift+Up`, `Shift+Down` (extend the selection by one row). Shift+click is in More detail only.
+  - Known limits: one bullet for the two-branch range diff, as the branch notes give it.
+  - Features table unchanged. The Change row already names cherry-pick, and the Commit graph bullet now covers the range. Adding words to the table would widen its column and re-pad every row by hand.
+  - Token-use block unchanged. `pnpm usage` printed the same figures and the same sentences as the block in the README. Its table is unaligned in the printed output; the README keeps the Prettier-aligned form already in place, with the same cells.
+  - `docs/token-usage.json` is written by `pnpm usage` for this machine. This is the one file besides README.md that this sync touched on purpose, and this log is the other (the brief limits edits to README.md and that file, but the rule is to log each call here).
+- **Not verified:**
+  - Whether the branch was checked in a running window. The Known limits list has no "not checked" bullet for the range feature, because the branch notes do not say either way.
+  - Whether a merge commit inside a selected range is picked against its first parent, as a single merge commit is. `tests/git-merge.test.ts` covers only a single merge commit.
+  - The `Shift+Up` and `Shift+Down` keys, which are taken from the branch notes and were not run here.

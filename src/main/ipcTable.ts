@@ -128,7 +128,9 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
       api.local.stashPop(path as string, index as number, hash as string),
     localStashDrop: ([path, index, hash]) =>
       api.local.stashDrop(path as string, index as number, hash as string),
-    localCherryPick: ([path, hash]) => api.local.cherryPick(path as string, hash as string),
+    localCherryPick: ([path, hash]) =>
+      api.local.cherryPick(path as string, hash as string | string[]),
+    localSelection: ([path, hashes]) => api.local.selection(path as string, hashes as string[]),
     localMerge: ([path, branch, mode]) =>
       api.local.merge(path as string, branch as string, mode as MergeMode),
     localTags: ([path]) => api.local.tags(path as string),
