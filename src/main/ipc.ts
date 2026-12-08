@@ -19,10 +19,10 @@ const electronUi: Ui = {
       : await dialog.showOpenDialog(options)
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
   },
-  async confirm({ message, detail, confirmLabel }) {
+  async confirm({ message, detail, confirmLabel, warning }) {
     const parent = BrowserWindow.getFocusedWindow() ?? undefined
     const options = {
-      type: 'question' as const,
+      type: warning ? ('warning' as const) : ('question' as const),
       message,
       detail,
       buttons: [confirmLabel, 'Cancel'],

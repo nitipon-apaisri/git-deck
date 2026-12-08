@@ -72,7 +72,13 @@ export type MainApi = Omit<Api, 'local'> & {
 export interface Ui {
   /** `null` when cancelled. */
   pickFolder(title: string): Promise<string | null>
-  confirm(options: { message: string; detail: string; confirmLabel: string }): Promise<boolean>
+  confirm(options: {
+    message: string
+    detail: string
+    confirmLabel: string
+    /** Shows the warning icon instead of the question mark. */
+    warning?: boolean
+  }): Promise<boolean>
   reveal(path: string): void
   openExternal(url: string): Promise<void>
   /** Shows the icon in the Dock and on every window. */
@@ -1138,6 +1144,14 @@ export function createService(deps: ServiceDeps): {
         if (parseRepoKey(repoKey).accountId === LOCAL_ACCOUNT) {
           throw new Error('Use Remove to forget a local repository')
         }
+        const folder = store.getLinks()[repoKey as string]
+        const ok = await ui.confirm({
+          message: 'Unlink this folder?',
+          detail: `GitDeck stops using ${folder ?? 'the folder'} for this repository. Nothing on disk is deleted, and you can link it again later.`,
+          confirmLabel: 'Unlink',
+          warning: true
+        })
+        if (!ok) return
         await store.removeLink(repoKey)
       }),
       clone: guard(cloneInto),
