@@ -22,6 +22,8 @@ interface MultiCommitPanelProps {
   /** Goes back to one selected commit. */
   onPick: (hash: string) => void
   onClose: () => void
+  /** Opens a file's diff over the whole selection. */
+  onOpenFile: (path: string) => void
   /** Absent: the pane cannot write. `disabled` is the reason the button is off. */
   cherryPick?: { disabled: string | null; run: () => void }
 }
@@ -34,6 +36,7 @@ export function MultiCommitPanel({
   avatars,
   onPick,
   onClose,
+  onOpenFile,
   cherryPick
 }: MultiCommitPanelProps) {
   return (
@@ -96,7 +99,7 @@ export function MultiCommitPanel({
           {error ? (
             <ErrorBanner>Could not read the changes: {error}</ErrorBanner>
           ) : info ? (
-            <ChangedFiles files={info.files} />
+            <ChangedFiles files={info.files} onOpen={onOpenFile} />
           ) : (
             <Skeleton label="Counting changed files" width="60%" />
           )}
@@ -109,6 +112,10 @@ export function MultiCommitPanel({
 const TOGGLE =
   'flex h-7 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2.5 not-first:border-l not-first:border-border text-[12px] text-foreground transition-[background-color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:font-medium'
 const ROW = 'flex min-h-6.5 min-w-0 items-center gap-2 text-[12px]'
+const FILE = cn(
+  ROW,
+  'w-full cursor-pointer rounded-md border-0 bg-transparent p-0 text-left text-foreground hover:bg-accent'
+)
 /** Indent per tree level, in px. */
 const STEP = 14
 
@@ -137,7 +144,7 @@ function KindCounts({ counts }: { counts: ReturnType<typeof kindCounts> }) {
 }
 
 /** The files a selection changes, as a flat path list or a folder tree. */
-function ChangedFiles({ files }: { files: TouchedFile[] }) {
+function ChangedFiles({ files, onOpen }: { files: TouchedFile[]; onOpen: (path: string) => void }) {
   const [view, setView] = useState<'path' | 'tree'>('path')
   const tree = useMemo(() => fileTree(files), [files])
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
@@ -175,9 +182,17 @@ function ChangedFiles({ files }: { files: TouchedFile[] }) {
           </li>
         ))}
         {folder.files.map((f) => (
-          <li key={f.path} className={ROW} style={{ paddingLeft: depth * STEP }} title={f.path}>
-            <KindMark kind={f.kind} />
-            <span className="hash min-w-0 truncate">{splitPath(f.path).name}</span>
+          <li key={f.path}>
+            <button
+              type="button"
+              className={FILE}
+              style={{ paddingLeft: depth * STEP }}
+              title={`Show the changes in ${f.path}`}
+              onClick={() => onOpen(f.path)}
+            >
+              <KindMark kind={f.kind} />
+              <span className="hash min-w-0 truncate">{splitPath(f.path).name}</span>
+            </button>
           </li>
         ))}
       </>
@@ -235,12 +250,19 @@ function ChangedFiles({ files }: { files: TouchedFile[] }) {
           : files.map((f) => {
               const { dir, name } = splitPath(f.path)
               return (
-                <li key={f.path} className={ROW} title={f.path}>
-                  <KindMark kind={f.kind} />
-                  <span className="hash min-w-0 flex-1 truncate">
-                    <span className="text-muted-foreground">{dir}</span>
-                    {name}
-                  </span>
+                <li key={f.path}>
+                  <button
+                    type="button"
+                    className={FILE}
+                    title={`Show the changes in ${f.path}`}
+                    onClick={() => onOpen(f.path)}
+                  >
+                    <KindMark kind={f.kind} />
+                    <span className="hash min-w-0 flex-1 truncate">
+                      <span className="text-muted-foreground">{dir}</span>
+                      {name}
+                    </span>
+                  </button>
                 </li>
               )
             })}

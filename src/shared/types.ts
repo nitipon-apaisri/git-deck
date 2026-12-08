@@ -241,6 +241,8 @@ export interface DiffRequest {
   path: string
   /** Required when `source` is `commit`. */
   hash?: string
+  /** With `commit`: the oldest of several commits, so the diff runs from its parent to `hash`. */
+  from?: string
 }
 
 /**

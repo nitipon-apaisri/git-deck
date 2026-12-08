@@ -966,6 +966,9 @@ function pathsOf(entries: StatusEntry[]): string[] {
   return [...paths]
 }
 
+/** Git's hash of a tree with nothing in it, to diff a root commit against. */
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
 export async function getDiff(cwd: string, request: DiffRequest): Promise<FileDiff> {
   const { source, path } = request
   const base = ['-c', 'core.quotepath=false']
@@ -973,6 +976,23 @@ export async function getDiff(cwd: string, request: DiffRequest): Promise<FileDi
   let patch: string
   if (source === 'commit') {
     if (!request.hash || !HASH_RE.test(request.hash)) throw new Error('Invalid commit hash')
+    if (request.from !== undefined && !HASH_RE.test(request.from)) {
+      throw new Error('Invalid commit hash')
+    }
+  }
+  if (source === 'commit' && request.from !== undefined) {
+    // Several commits: from the oldest one's first parent (the empty tree for a root commit).
+    const parent = await tryRun(cwd, ['rev-parse', '--verify', '-q', `${request.from}^`])
+    patch = await run(cwd, [
+      ...base,
+      'diff',
+      ...flags,
+      parent ?? EMPTY_TREE,
+      request.hash as string,
+      '--',
+      path
+    ])
+  } else if (source === 'commit') {
     patch = await run(cwd, [
       ...base,
       'show',
@@ -980,7 +1000,7 @@ export async function getDiff(cwd: string, request: DiffRequest): Promise<FileDi
       '--first-parent',
       '--format=',
       ...flags,
-      request.hash,
+      request.hash as string,
       '--',
       path
     ])

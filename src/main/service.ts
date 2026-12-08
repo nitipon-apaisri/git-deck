@@ -468,7 +468,15 @@ function checkDiffRequest(request: unknown): DiffRequest {
   }
   const [path] = checkFileList([r.path])
   if (r.source === 'commit' && typeof r.hash !== 'string') throw new Error('Invalid commit hash')
-  return { source: r.source, path, hash: r.source === 'commit' ? r.hash : undefined }
+  if (r.from !== undefined && (r.source !== 'commit' || typeof r.from !== 'string')) {
+    throw new Error('Invalid commit hash')
+  }
+  return {
+    source: r.source,
+    path,
+    hash: r.source === 'commit' ? r.hash : undefined,
+    ...(r.from !== undefined ? { from: r.from } : {})
+  }
 }
 
 export function createService(deps: ServiceDeps): {

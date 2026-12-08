@@ -234,16 +234,25 @@ export function GitGraph({
   // The file whose diff is open, for the selected commit or for the WIP row.
   const [diffFile, setDiffFile] = useState<DiffRequest | null>(null)
   const openDiff =
-    diffFile && (diffFile.source === 'commit' ? diffFile.hash === selected?.hash : wipSelected)
+    diffFile &&
+    (diffFile.source !== 'commit'
+      ? wipSelected
+      : diffFile.from
+        ? diffFile.hash === multi?.[0] && diffFile.from === oldestFirst[0]
+        : diffFile.hash === selected?.hash && !multi)
       ? diffFile
       : null
   const diff = useDiff(path, openDiff, reloadToken + watchToken)
   // Prev/next walks the commit's file list, in the order the details panel shows it.
-  const commitFiles = openDiff?.source === 'commit' ? (detail.detail?.files ?? []) : []
+  const commitFiles =
+    openDiff?.source !== 'commit'
+      ? []
+      : openDiff.from
+        ? (selection.info?.files ?? [])
+        : (detail.detail?.files ?? [])
   const fileIndex = commitFiles.findIndex((f) => f.path === openDiff?.path)
   const goToFile = (i: number) =>
-    openDiff?.hash &&
-    setDiffFile({ source: 'commit', hash: openDiff.hash, path: commitFiles[i].path })
+    openDiff?.hash && setDiffFile({ ...openDiff, path: commitFiles[i].path })
   const commitNav =
     fileIndex >= 0
       ? {
@@ -650,6 +659,9 @@ export function GitGraph({
             error={selection.error}
             avatars={avatars}
             onPick={(hash) => select(hash, false)}
+            onOpenFile={(file) =>
+              setDiffFile({ source: 'commit', hash: multi[0], from: oldestFirst[0], path: file })
+            }
             onClose={clearSelection}
             cherryPick={
               menuOps
@@ -698,7 +710,9 @@ export function GitGraph({
           <Modal
             label={
               openDiff.source === 'commit'
-                ? `Changes in commit ${openDiff.hash?.slice(0, 7)}`
+                ? openDiff.from
+                  ? `Changes in ${multi?.length ?? 0} commits`
+                  : `Changes in commit ${openDiff.hash?.slice(0, 7)}`
                 : `${openDiff.source === 'staged' ? 'Staged' : 'Unstaged'} changes`
             }
             className="h-[calc(100vh-96px)] w-[calc(100vw-48px)]"
@@ -714,7 +728,9 @@ export function GitGraph({
               onClose={() => setDiffFile(null)}
               subtitle={
                 openDiff.source === 'commit'
-                  ? openDiff.hash?.slice(0, 7)
+                  ? openDiff.from
+                    ? `${openDiff.from.slice(0, 7)}..${openDiff.hash?.slice(0, 7)}`
+                    : openDiff.hash?.slice(0, 7)
                   : openDiff.source === 'staged'
                     ? 'Staged'
                     : 'Unstaged'
