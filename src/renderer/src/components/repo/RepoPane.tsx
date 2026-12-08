@@ -607,6 +607,7 @@ export function RepoPane({
       {remotesOpen && linkedPath ? (
         <RemotesDialog
           path={linkedPath}
+          branches={branches}
           onChanged={actions.refresh}
           onClose={() => setRemotesOpen(false)}
         />

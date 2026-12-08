@@ -29,6 +29,12 @@ export function Modal({ onClose, className, label, children }: ModalProps) {
           aria-label={label}
           aria-describedby={undefined}
           onInteractOutside={(event) => event.preventDefault()}
+          // An inline editor marked `data-escape-local` takes Escape to cancel itself instead.
+          onEscapeKeyDown={(event) => {
+            if (event.target instanceof Element && event.target.closest('[data-escape-local]')) {
+              event.preventDefault()
+            }
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             // Not if something else took focus meanwhile, such as the next dialog.

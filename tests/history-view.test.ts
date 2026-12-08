@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   remoteFormProblem,
+  sameUrlRemote,
+  upstreamRemote,
   resetModeHint,
   tagDetail,
   tagKind,
@@ -39,4 +41,21 @@ test('the remote form catches an empty field, a space and a token in the URL', (
   assert.match(remoteFormProblem('origin', 'https://tok@example.com/x.git') ?? '', /token/)
   assert.equal(remoteFormProblem('origin', 'https://example.com/x.git'), null)
   assert.equal(remoteFormProblem(' origin ', ' git@example.com:me/x.git '), null)
+})
+
+test('a new remote URL is matched against existing ones across https, ssh and scp forms', () => {
+  const remotes = [{ name: 'origin', url: 'https://github.com/Me/deck.git' }]
+  assert.equal(sameUrlRemote('git@github.com:Me/deck', remotes), 'origin')
+  assert.equal(sameUrlRemote('ssh://git@GitHub.com/Me/deck.git/', remotes), 'origin')
+  assert.equal(sameUrlRemote(' https://github.com/Me/deck ', remotes), 'origin')
+  assert.equal(sameUrlRemote('https://github.com/me/deck.git', remotes), null)
+  assert.equal(sameUrlRemote('https://github.com/Me/other.git', remotes), null)
+  assert.equal(sameUrlRemote('', remotes), null)
+})
+
+test('the remote in use is the one the upstream lives on, longest name first', () => {
+  assert.equal(upstreamRemote('origin/main', ['origin', 'upstream']), 'origin')
+  assert.equal(upstreamRemote('team/a/main', ['team', 'team/a']), 'team/a')
+  assert.equal(upstreamRemote('originx/main', ['origin']), null)
+  assert.equal(upstreamRemote(null, ['origin']), null)
 })
