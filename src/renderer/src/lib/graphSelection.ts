@@ -84,3 +84,20 @@ export function fileTree(files: readonly TouchedFile[]): FileFolder {
 export function folderPaths(folder: FileFolder): string[] {
   return folder.folders.flatMap((f) => [f.path, ...folderPaths(f)])
 }
+
+/** Where the multi-commit panel keeps the commit list's height, in px. */
+export const LIST_HEIGHT_KEY = 'gitdeck.multiCommitListHeight'
+export const DEFAULT_LIST_HEIGHT = 240
+/** Neither the commit list nor the file list goes below about two rows. */
+export const MIN_PART = 80
+
+/** A list height that leaves `room` px (list plus files) room for the file list too. */
+export function clampListHeight(value: number, room: number): number {
+  return Math.round(Math.max(MIN_PART, Math.min(value, room - MIN_PART)))
+}
+
+/** A stored height, or the default when it is missing or not a number. */
+export function parseListHeight(raw: string | null): number {
+  const value = raw === null || raw === '' ? NaN : Number(raw)
+  return Number.isFinite(value) ? Math.max(MIN_PART, Math.round(value)) : DEFAULT_LIST_HEIGHT
+}

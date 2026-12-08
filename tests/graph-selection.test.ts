@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  clampListHeight,
+  DEFAULT_LIST_HEIGHT,
   fileCountsText,
   fileTree,
   folderPaths,
+  parseListHeight,
   rangeHashes
 } from '../src/renderer/src/lib/graphSelection'
 import { WIP_HASH } from '../src/renderer/src/lib/graphView'
@@ -52,4 +55,19 @@ test('fileTree groups files by folder with counts, folders sorted by name', () =
     ['src/lib', 'src/main']
   )
   assert.deepEqual(folderPaths(root), ['docs', 'src', 'src/lib', 'src/main'])
+})
+
+test('clampListHeight keeps both lists at least 80px tall', () => {
+  assert.equal(clampListHeight(10, 500), 80)
+  assert.equal(clampListHeight(480, 500), 420)
+  assert.equal(clampListHeight(200.4, 500), 200)
+  assert.equal(clampListHeight(200, 120), 80)
+})
+
+test('parseListHeight falls back to 240 for a missing or broken value', () => {
+  assert.equal(parseListHeight(null), DEFAULT_LIST_HEIGHT)
+  assert.equal(parseListHeight(''), DEFAULT_LIST_HEIGHT)
+  assert.equal(parseListHeight('abc'), DEFAULT_LIST_HEIGHT)
+  assert.equal(parseListHeight('300'), 300)
+  assert.equal(parseListHeight('5'), 80)
 })

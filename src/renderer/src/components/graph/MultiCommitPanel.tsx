@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { GraphCommit, SelectionInfo, TouchedFile } from '@shared/types'
 import { cn } from '@/lib/cn'
 import { authorLabel, commitDateTitle } from '../../lib/graphView'
 import {
+  clampListHeight,
   fileCountsText,
   fileTree,
   folderPaths,
   kindCounts,
+  LIST_HEIGHT_KEY,
+  parseListHeight,
   type FileFolder
 } from '../../lib/graphSelection'
 import { LETTER_STYLE, rowLetter, rowWord, splitPath } from '../../lib/changesView'
@@ -39,6 +42,33 @@ export function MultiCommitPanel({
   onOpenFile,
   cherryPick
 }: MultiCommitPanelProps) {
+  const [listHeight, setListHeight] = useState(() =>
+    parseListHeight(localStorage.getItem(LIST_HEIGHT_KEY))
+  )
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+
+  function resize(value: number): void {
+    const room = (bodyRef.current?.clientHeight ?? 0) - GRIP
+    const next = clampListHeight(value, room)
+    setListHeight(next)
+    localStorage.setItem(LIST_HEIGHT_KEY, String(next))
+  }
+
+  /** Starts from the list's drawn height, which is less than `listHeight` for a few commits. */
+  function startDrag(event: ReactPointerEvent<HTMLDivElement>): void {
+    event.preventDefault()
+    const startY = event.clientY
+    const startHeight = listRef.current?.offsetHeight ?? listHeight
+    const move = (e: PointerEvent): void => resize(startHeight + e.clientY - startY)
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
   return (
     <aside
       className="flex min-h-0 min-w-0 animate-pane-in flex-col rounded-lg bg-secondary motion-reduce:animate-none"
@@ -51,10 +81,11 @@ export function MultiCommitPanel({
         <IconButton label="Clear selection" icon="x" onClick={onClose} />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-3 pb-3">
-        {cherryPick ? (
+      {cherryPick ? (
+        <div className="flex flex-none flex-col gap-1 px-3 pb-3">
           <Button
             variant="primary"
+            className="flex-none"
             disabled={cherryPick.disabled !== null}
             title={
               cherryPick.disabled ?? 'Apply these commits on the checked-out branch, oldest first'
@@ -63,9 +94,18 @@ export function MultiCommitPanel({
           >
             Cherry pick {commits.length} commits
           </Button>
-        ) : null}
+          {cherryPick.disabled ? (
+            <p className="m-0 text-[12px] leading-4 text-muted-foreground">{cherryPick.disabled}</p>
+          ) : null}
+        </div>
+      ) : null}
 
-        <ul className="m-0 flex max-h-60 flex-none list-none flex-col gap-1 overflow-auto p-0">
+      <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col px-3 pb-3">
+        <ul
+          ref={listRef}
+          className="m-0 flex min-h-20 flex-initial list-none flex-col gap-1 overflow-auto p-0"
+          style={{ maxHeight: listHeight }}
+        >
           {commits.map((c) => {
             const author = authorLabel(c.author, c.email)
             return (
@@ -95,7 +135,26 @@ export function MultiCommitPanel({
           })}
         </ul>
 
-        <section className="flex flex-col gap-1" aria-label="Changed files">
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize commit list"
+          aria-valuenow={listHeight}
+          tabIndex={0}
+          title="Drag to resize"
+          className="group/grip flex h-3 flex-none cursor-row-resize touch-none items-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--focus-ring)"
+          onPointerDown={startDrag}
+          onKeyDown={(e) => {
+            const step = e.key === 'ArrowUp' ? -20 : e.key === 'ArrowDown' ? 20 : 0
+            if (step === 0) return
+            e.preventDefault()
+            resize((listRef.current?.offsetHeight ?? listHeight) + step)
+          }}
+        >
+          <span className="h-px flex-1 bg-border group-hover/grip:h-0.5 group-hover/grip:bg-(--border-strong) group-focus-visible/grip:h-0.5 group-focus-visible/grip:bg-(--border-strong)" />
+        </div>
+
+        <section className="flex min-h-20 flex-1 flex-col gap-1" aria-label="Changed files">
           {error ? (
             <ErrorBanner>Could not read the changes: {error}</ErrorBanner>
           ) : info ? (
@@ -111,6 +170,8 @@ export function MultiCommitPanel({
 
 const TOGGLE =
   'flex h-7 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2.5 not-first:border-l not-first:border-border text-[12px] text-foreground transition-[background-color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:font-medium'
+/** The divider's height (h-3), in px. */
+const GRIP = 12
 const ROW = 'flex min-h-6.5 min-w-0 items-center gap-2 text-[12px]'
 const FILE = cn(
   ROW,
@@ -244,7 +305,7 @@ function ChangedFiles({ files, onOpen }: { files: TouchedFile[]; onOpen: (path: 
           {allOpen ? 'Collapse all' : 'Expand all'}
         </Button>
       ) : null}
-      <ul className="m-0 flex list-none flex-col p-0">
+      <ul className="m-0 flex min-h-0 flex-1 list-none flex-col overflow-auto p-0">
         {view === 'tree'
           ? renderFolder(tree, 0)
           : files.map((f) => {
