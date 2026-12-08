@@ -1385,3 +1385,13 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - Tabs: All, Local (not pushed) and Remote, with counts and a spinner while the remote is read. A tag that differs is in both Local and Remote, because its local copy is not pushed. With no remote there are no tabs and no marks. A failed read shows a muted "Couldn't reach the remote · Retry" line, not a banner.
   - The form (second round): name, then the message box always shown, then a bottom row with a "Push to remote" switch and one "Create tag" button. The switch starts on, keeps the last choice app-wide (`gitdeck.tagPush` in `localStorage`), and is off and disabled with no remote. Enter does what the button does, so the switch decides whether Enter pushes. `SwitchOption` gained `disabled`, `title` and `bare` (no box) for this.
 - **Not verified:** the dialog was not checked in a running window.
+
+## 2026-12-08: README sync for the Tags remote change (feat/tags-remote)
+
+- **Question:** the branch changes the Tags dialog but adds no PLAN.md phase. Should the Progress checklist change, and how should the Known limits name the remote check?
+- **Decision and why:**
+  - Progress stays at 46 of 46. No PLAN.md phase covers this change, and no checkbox was ticked for it.
+  - Features table unchanged: the Change row already names tags. The Tags sentence in More detail now describes the remote marks, tabs and the Push to remote switch.
+  - Known limits gets one bullet: the dialog was not checked in a running window, and the remote read needs network (20 s timeout, Retry line).
+  - Install and the token-use block are unchanged. The block is the `pnpm usage` output as printed, with only Prettier's table alignment applied.
+- **Not verified:** the remote marks and tabs in a running window, and the `ls-remote` read against a live remote.
