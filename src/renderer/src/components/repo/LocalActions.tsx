@@ -18,7 +18,6 @@ import {
   activityLabel,
   activityWaitTitle,
   buttonActivity,
-  stashButtonLabel,
   type ActivityKind
 } from '../../lib/operationView'
 import type { LocalActions as Actions } from '../../state/useLocalActions'
@@ -34,12 +33,7 @@ interface LocalActionsProps {
   onRenameBranch: (from: string) => void
   /** A merge, cherry-pick, revert or rebase is waiting, so no second one starts. */
   operationActive: boolean
-  stashCount: number
-  onStash: () => void
-  onTags: () => void
   onBranches: () => void
-  onRemotes: () => void
-  onWorktrees: () => void
   /** A narrow pane: the sync button shows only its count. */
   compact?: boolean
   /** When the summary was last read, for the sync button's tooltip. */
@@ -86,12 +80,7 @@ export function LocalActions({
   onNewBranch,
   onRenameBranch,
   operationActive,
-  stashCount,
-  onStash,
-  onTags,
   onBranches,
-  onRemotes,
-  onWorktrees,
   compact = false,
   updated
 }: LocalActionsProps) {
@@ -173,29 +162,8 @@ export function LocalActions({
         ]
       }
       if (id === 'more') {
-        const list: MenuEntry[] = [
-          {
-            kind: 'item',
-            id: 'tags',
-            label: 'Tags',
-            leading: <Icon name="tag" size="sm" />,
-            onSelect: onTags
-          },
-          {
-            kind: 'item',
-            id: 'remotes',
-            label: 'Remotes',
-            leading: <Icon name="globe" size="sm" />,
-            onSelect: onRemotes
-          },
-          {
-            kind: 'item',
-            id: 'worktrees',
-            label: 'Worktrees',
-            leading: <Icon name="folder" size="sm" />,
-            onSelect: onWorktrees
-          }
-        ]
+        // Tags, remotes, worktrees and stashes live in the sidebar's details panel; unlink is on the dock.
+        const list: MenuEntry[] = []
         if (hidden.all.length > 0) {
           list.push({
             kind: 'item',
@@ -205,21 +173,6 @@ export function LocalActions({
             keepOpen: true,
             onSelect: () => hidden.setShowHidden(!hidden.showHidden)
           })
-        }
-        if (repo.accountId !== 'local') {
-          list.push(
-            { kind: 'separator', id: 's-unlink' },
-            {
-              kind: 'item',
-              id: 'unlink',
-              label: 'Unlink folder',
-              leading: <Icon name="link" size="sm" />,
-              trailing: 'nothing is deleted',
-              danger: true,
-              disabled: working,
-              onSelect: actions.unlink
-            }
-          )
         }
         return list
       }
@@ -392,17 +345,29 @@ export function LocalActions({
             onClick={(e) => open('sync', e.currentTarget)}
           />
         </div>
-        <Button icon="layers" onClick={onStash}>
-          {stashButtonLabel(stashCount)}
-        </Button>
-        <IconButton
-          label="More repository actions"
-          icon="more"
-          className="size-9"
-          aria-haspopup="menu"
-          aria-expanded={menu?.id === 'more'}
-          onClick={(e) => open('more', e.currentTarget)}
-        />
+        {repo.accountId !== 'local' ? (
+          <>
+            <span className="h-5 w-px flex-none bg-border" aria-hidden="true" />
+            <IconButton
+              label="Unlink folder (nothing is deleted)"
+              icon="unlink"
+              disabled={working}
+              className="size-9 text-(--danger-text) hover:bg-(--danger-bg) hover:text-(--danger-text) disabled:hover:text-(--danger-text)"
+              onClick={actions.unlink}
+            />
+          </>
+        ) : null}
+        {/* Only "Show hidden" is left in it. */}
+        {hidden.all.length > 0 ? (
+          <IconButton
+            label="More repository actions"
+            icon="more"
+            className="size-9"
+            aria-haspopup="menu"
+            aria-expanded={menu?.id === 'more'}
+            onClick={(e) => open('more', e.currentTarget)}
+          />
+        ) : null}
         <span className="sr-only" role="status">
           {status}
         </span>
