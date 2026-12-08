@@ -346,13 +346,16 @@ export function LocalActions({
           />
         </div>
         {repo.accountId !== 'local' ? (
-          <IconButton
-            label="Unlink folder (nothing is deleted)"
-            icon="unlink"
-            disabled={working}
-            className="size-9 hover:bg-(--danger-bg) hover:text-(--danger-text)"
-            onClick={actions.unlink}
-          />
+          <>
+            <span className="h-5 w-px flex-none bg-border" aria-hidden="true" />
+            <IconButton
+              label="Unlink folder (nothing is deleted)"
+              icon="unlink"
+              disabled={working}
+              className="size-9 text-(--danger-text) hover:bg-(--danger-bg) hover:text-(--danger-text) disabled:hover:text-(--danger-text)"
+              onClick={actions.unlink}
+            />
+          </>
         ) : null}
         {/* Only "Show hidden" is left in it. */}
         {hidden.all.length > 0 ? (
