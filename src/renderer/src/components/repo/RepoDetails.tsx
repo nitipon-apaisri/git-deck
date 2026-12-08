@@ -24,6 +24,12 @@ interface RepoDetailsProps {
   onRun: (failure: string, work: () => Promise<unknown>) => void
 }
 
+const REF_KIND: Record<string, { icon: IconName; label: string }> = {
+  heads: { icon: 'monitor', label: 'Branch' },
+  remotes: { icon: 'cloud', label: 'Remote branch' },
+  tags: { icon: 'tag', label: 'Tag' }
+}
+
 interface Lists {
   remotes: LocalRemote[]
   tags: TagEntry[]
@@ -309,11 +315,14 @@ export function RepoDetails({
           {hidden.all.map((full) => {
             const [, kind, ...rest] = full.split('/')
             const name = rest.join('/')
+            // Same marks as the graph's ref pills: local branch, remote branch, tag.
+            const ref = REF_KIND[kind] ?? REF_KIND.heads
             return (
               <TreeRow
                 key={full}
                 level="repo-flat"
-                title={`${full}\nUnhide`}
+                title={`${ref.label} ${full}\nUnhide`}
+                leading={<Icon name={ref.icon} size="sm" />}
                 onClick={() => hidden.setRef(full, false)}
                 trailing={
                   <IconButton
@@ -324,10 +333,7 @@ export function RepoDetails({
                   />
                 }
               >
-                {name}{' '}
-                <span className="text-[12px] text-muted-foreground">
-                  {{ heads: 'branch', remotes: 'remote', tags: 'tag' }[kind] ?? kind}
-                </span>
+                {name}
               </TreeRow>
             )
           })}
