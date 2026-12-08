@@ -81,25 +81,6 @@ export function MultiCommitPanel({
         <IconButton label="Clear selection" icon="x" onClick={onClose} />
       </div>
 
-      {cherryPick ? (
-        <div className="flex flex-none flex-col gap-1 px-3 pb-3">
-          <Button
-            variant="primary"
-            className="flex-none"
-            disabled={cherryPick.disabled !== null}
-            title={
-              cherryPick.disabled ?? 'Apply these commits on the checked-out branch, oldest first'
-            }
-            onClick={cherryPick.run}
-          >
-            Cherry pick {commits.length} commits
-          </Button>
-          {cherryPick.disabled ? (
-            <p className="m-0 text-[12px] leading-4 text-muted-foreground">{cherryPick.disabled}</p>
-          ) : null}
-        </div>
-      ) : null}
-
       <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col px-3 pb-3">
         <ul
           ref={listRef}
@@ -164,6 +145,24 @@ export function MultiCommitPanel({
           )}
         </section>
       </div>
+      {cherryPick ? (
+        <div className="flex flex-none flex-col gap-1 px-3 pb-3">
+          <Button
+            variant="primary"
+            className="flex-none"
+            disabled={cherryPick.disabled !== null}
+            title={
+              cherryPick.disabled ?? 'Apply these commits on the checked-out branch, oldest first'
+            }
+            onClick={cherryPick.run}
+          >
+            Cherry pick {commits.length} commits
+          </Button>
+          {cherryPick.disabled ? (
+            <p className="m-0 text-[12px] leading-4 text-muted-foreground">{cherryPick.disabled}</p>
+          ) : null}
+        </div>
+      ) : null}
     </aside>
   )
 }
