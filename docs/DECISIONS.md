@@ -8,6 +8,22 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-08: README sync for feat/stash-dialog-style
+
+- **Question:** the branch's one commit (a507ec4) restyles the Stash dialog to match the Tags dialog. It drops the Close footer, labels the field "Message (optional)", and puts a remembered "Include untracked files" switch on the same row as the Stash changes button. That button shows "Stashing…" with a spinner while busy. Apply, Pop and Drop are icon buttons, with a per-row spinner, and Drop turns the danger colour on hover. The list scrolls past `max-h-80`. Does the README need a change?
+- **Options considered:** a sentence in the History operations bullet, as the Tags dialog has (not chosen: the README does not describe the Stash dialog's layout, and nothing it says is now wrong); a Known limits line saying the restyle was not checked in a window (not chosen: the diff does not say whether it was checked); a Features change (not chosen: the Change row names stash and still holds); a Progress change (not chosen: this is not a PLAN.md phase).
+- **Decision and why:**
+  - README content: unchanged. The Change row names stash. The Sidebar bullet lists the stash row menu (apply, pop, copy message, drop), and that still holds. Known limits has no stash line.
+  - Token-use block: `pnpm usage` ran on 2026-12-08 (125 sessions, 111 subagent runs, 743M total). Its figures, date and sentences match the block already in README.md, so the block is kept as it is.
+  - `docs/token-usage.json`: rewritten by `pnpm usage`. Its content is the same as the committed file, so `git status` shows no change.
+  - Install and Progress: unchanged. Progress stays at 46 of 46.
+- **Not done:** Prettier was not run. This sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - Whether the restyled dialog was checked in a running window. No display was used.
+  - That the switch is remembered across restarts. `readStored` and `writeStored` in `state/storage` were not read.
+  - That the dialog's own close control still works now the footer Close button is gone. The `Dialog` component was not read.
+  - Tests, typecheck and lint were not run.
+
 ## 2026-12-08: README sync for feat/hidden-in-sidebar
 
 - **Question:** the branch removes "Show/Hide hidden" from the toolbar's "⋯ More repository actions" menu. The sidebar's details panel gains a collapsible **Hidden** section, shown only when the repository has hidden refs. Each row has a kind icon (monitor, cloud or tag), an eye button that unhides it, and a click that unhides it too. The section header has an eye button that toggles showing hidden refs in the graph. Which README parts change, and which calls are unclear?
