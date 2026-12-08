@@ -6,7 +6,6 @@ import {
   abortOperation,
   cherryPick,
   continueOperation,
-  countTouched,
   selectionInfo,
   getOperation,
   listStashes,
@@ -15,7 +14,8 @@ import {
   stashApply,
   stashDrop,
   stashPop,
-  stashPush
+  stashPush,
+  touchedFiles
 } from '../src/main/git'
 import { commit, emptyRepo, git } from './helpers'
 
@@ -300,7 +300,7 @@ test('a conflict in a list of picks stops, and continue applies the rest', async
   assert.equal(git(dir, 'log', '-1', '--format=%s'), 'after the conflict')
 })
 
-test('countTouched gives the net change of each path, oldest commit first', () => {
+test('touchedFiles gives the net change of each path, oldest commit first', () => {
   const log = [
     'M\ta.txt',
     'A\tb.txt',
@@ -311,7 +311,12 @@ test('countTouched gives the net change of each path, oldest commit first', () =
     'R100\told.txt\tnew.txt',
     'D\tgone.txt'
   ].join('\n')
-  assert.deepEqual(countTouched(log), { added: 1, modified: 1, deleted: 1, renamed: 1 })
+  assert.deepEqual(touchedFiles(log), [
+    { path: 'a.txt', kind: 'modified' },
+    { path: 'b.txt', kind: 'added' },
+    { path: 'c.txt', kind: 'deleted' },
+    { path: 'new.txt', kind: 'renamed' }
+  ])
 })
 
 test('selectionInfo names the commits HEAD has and counts their files', async () => {
@@ -323,7 +328,10 @@ test('selectionInfo names the commits HEAD has and counts their files', async ()
   git(dir, 'checkout', '-q', 'main')
   assert.deepEqual(await selectionInfo(dir, [base, one, two]), {
     onHead: [base],
-    files: { added: 2, modified: 0, deleted: 0, renamed: 0 }
+    files: [
+      { path: 'a.txt', kind: 'added' },
+      { path: 'b.txt', kind: 'added' }
+    ]
   })
   await assert.rejects(selectionInfo(dir, ['--all']), /Invalid commit hash/)
 })

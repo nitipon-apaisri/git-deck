@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fileCountsText, rangeHashes } from '../src/renderer/src/lib/graphSelection'
+import {
+  fileCountsText,
+  fileTree,
+  folderPaths,
+  rangeHashes
+} from '../src/renderer/src/lib/graphSelection'
 import { WIP_HASH } from '../src/renderer/src/lib/graphView'
 
 const rows = [WIP_HASH, 'e', 'd', 'c', 'b', 'a'].map((hash) => ({ commit: { hash } }))
@@ -17,14 +22,34 @@ test('rangeHashes leaves out the WIP row and ends that are not loaded', () => {
   assert.deepEqual(rangeHashes(rows, null, 'd'), [])
 })
 
+const files = [
+  { path: 'README.md', kind: 'modified' as const },
+  { path: 'src/main/ipc.ts', kind: 'modified' as const },
+  { path: 'src/lib/split.ts', kind: 'added' as const },
+  { path: 'docs/DECISIONS.md', kind: 'modified' as const }
+]
+
 test('fileCountsText gives the total and only the kinds that occur', () => {
-  assert.equal(
-    fileCountsText({ added: 3, modified: 13, deleted: 0, renamed: 0 }),
-    '16 files changed: 13 modified, 3 added'
+  assert.equal(fileCountsText(files), '4 files changed: 3 modified, 1 added')
+  assert.equal(fileCountsText(files.slice(0, 1)), '1 file changed: 1 modified')
+  assert.equal(fileCountsText([]), 'No file changes')
+})
+
+test('fileTree groups files by folder with counts, folders sorted by name', () => {
+  const root = fileTree(files)
+  assert.deepEqual(
+    root.folders.map((f) => f.path),
+    ['docs', 'src']
   )
-  assert.equal(
-    fileCountsText({ added: 0, modified: 1, deleted: 0, renamed: 0 }),
-    '1 file changed: 1 modified'
+  assert.deepEqual(
+    root.files.map((f) => f.path),
+    ['README.md']
   )
-  assert.equal(fileCountsText({ added: 0, modified: 0, deleted: 0, renamed: 0 }), 'No file changes')
+  const src = root.folders[1]
+  assert.deepEqual(src.counts, { added: 1, modified: 1, deleted: 0, renamed: 0 })
+  assert.deepEqual(
+    src.folders.map((f) => f.path),
+    ['src/lib', 'src/main']
+  )
+  assert.deepEqual(folderPaths(root), ['docs', 'src', 'src/lib', 'src/main'])
 })

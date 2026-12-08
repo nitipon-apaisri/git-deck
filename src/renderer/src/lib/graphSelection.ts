@@ -1,3 +1,4 @@
+import type { TouchedFile } from '../../../shared/types'
 import { WIP_HASH } from './graphView'
 
 /**
@@ -18,22 +19,68 @@ export function rangeHashes(
     .filter((h) => h !== WIP_HASH)
 }
 
+type Kind = TouchedFile['kind']
+const KINDS: readonly Kind[] = ['modified', 'added', 'deleted', 'renamed']
+
+/** How many files of each kind. */
+export function kindCounts(files: readonly TouchedFile[]): Record<Kind, number> {
+  const counts = { added: 0, modified: 0, deleted: 0, renamed: 0 }
+  for (const f of files) counts[f.kind]++
+  return counts
+}
+
 /** "16 files changed: 13 modified, 3 added", naming only the kinds that occur. */
-export function fileCountsText(c: {
-  added: number
-  modified: number
-  deleted: number
-  renamed: number
-}): string {
-  const parts = [
-    [c.modified, 'modified'],
-    [c.added, 'added'],
-    [c.deleted, 'deleted'],
-    [c.renamed, 'renamed']
-  ]
-    .filter(([n]) => (n as number) > 0)
-    .map(([n, label]) => `${n} ${label}`)
-  const total = c.added + c.modified + c.deleted + c.renamed
-  if (total === 0) return 'No file changes'
-  return `${total} ${total === 1 ? 'file' : 'files'} changed: ${parts.join(', ')}`
+export function fileCountsText(files: readonly TouchedFile[]): string {
+  if (files.length === 0) return 'No file changes'
+  const counts = kindCounts(files)
+  const parts = KINDS.filter((k) => counts[k] > 0).map((k) => `${counts[k]} ${k}`)
+  return `${files.length} ${files.length === 1 ? 'file' : 'files'} changed: ${parts.join(', ')}`
+}
+
+export interface FileFolder {
+  name: string
+  /** `src/main`, without a trailing slash; `''` for the root. */
+  path: string
+  folders: FileFolder[]
+  files: TouchedFile[]
+  /** Every file under it, at any depth. */
+  counts: Record<Kind, number>
+}
+
+/** Files grouped by folder, folders first, each level sorted by name. */
+export function fileTree(files: readonly TouchedFile[]): FileFolder {
+  const root: FileFolder = { name: '', path: '', folders: [], files: [], counts: kindCounts([]) }
+  for (const file of files) {
+    let at = root
+    at.counts[file.kind]++
+    const dirs = file.path.split('/').slice(0, -1)
+    for (const name of dirs) {
+      let next = at.folders.find((f) => f.name === name)
+      if (!next) {
+        next = {
+          name,
+          path: at.path ? `${at.path}/${name}` : name,
+          folders: [],
+          files: [],
+          counts: kindCounts([])
+        }
+        at.folders.push(next)
+      }
+      next.counts[file.kind]++
+      at = next
+    }
+    at.files.push(file)
+  }
+  const sort = (folder: FileFolder): void => {
+    folder.folders.sort((x, y) => (x.name < y.name ? -1 : 1))
+    folder.files.sort((x, y) => (x.path < y.path ? -1 : 1))
+    folder.folders.forEach(sort)
+  }
+  sort(root)
+  return root
+}
+
+/** Every folder path in the tree, for Expand all. */
+export function folderPaths(folder: FileFolder): string[] {
+  return folder.folders.flatMap((f) => [f.path, ...folderPaths(f)])
 }

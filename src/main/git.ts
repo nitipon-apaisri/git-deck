@@ -69,7 +69,7 @@ import type {
   OperationKind,
   MergeMode,
   OperationResult,
-  FileCounts,
+  TouchedFile,
   SelectionInfo,
   RebasePlan,
   RebaseTodoItem,
@@ -1318,9 +1318,9 @@ export async function cherryPick(cwd: string, hash: string | string[]): Promise<
 
 /**
  * Net change of each path over commits listed oldest first, from `git log --name-status`
- * lines. A path added then deleted again is left out. Merge commits list no files.
+ * lines, sorted by path. A path added then deleted again is left out. Merge commits list no files.
  */
-export function countTouched(output: string): FileCounts {
+export function touchedFiles(output: string): TouchedFile[] {
   const first = new Map<string, string>()
   const last = new Map<string, string>()
   for (const line of output.split('\n')) {
@@ -1331,16 +1331,16 @@ export function countTouched(output: string): FileCounts {
     if (!first.has(file)) first.set(file, kind)
     last.set(file, kind)
   }
-  const counts: FileCounts = { added: 0, modified: 0, deleted: 0, renamed: 0 }
-  for (const [file, f] of first) {
-    const l = last.get(file)
+  const files: TouchedFile[] = []
+  for (const [path, f] of first) {
+    const l = last.get(path)
     if (f === 'A') {
-      if (l !== 'D') counts.added++
-    } else if (l === 'D') counts.deleted++
-    else if (f === 'R' || l === 'R') counts.renamed++
-    else counts.modified++
+      if (l !== 'D') files.push({ path, kind: 'added' })
+    } else if (l === 'D') files.push({ path, kind: 'deleted' })
+    else if (f === 'R' || l === 'R') files.push({ path, kind: 'renamed' })
+    else files.push({ path, kind: 'modified' })
   }
-  return counts
+  return files.sort((x, y) => (x.path < y.path ? -1 : x.path > y.path ? 1 : 0))
 }
 
 /** For a selection of commits, oldest first: which HEAD already has, and the files they change. */
@@ -1353,7 +1353,7 @@ export async function selectionInfo(cwd: string, hashes: string[]): Promise<Sele
     if ((await tryRun(cwd, ['merge-base', '--is-ancestor', h, 'HEAD'])) !== null) onHead.push(h)
   }
   const log = await run(cwd, ['log', '--no-walk=unsorted', '--name-status', '--format=', ...hashes])
-  return { onHead, files: countTouched(log) }
+  return { onHead, files: touchedFiles(log) }
 }
 
 export async function merge(

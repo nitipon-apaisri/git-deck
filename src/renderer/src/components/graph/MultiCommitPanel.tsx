@@ -1,8 +1,17 @@
-import type { GraphCommit, SelectionInfo } from '@shared/types'
+import { useMemo, useState } from 'react'
+import type { GraphCommit, SelectionInfo, TouchedFile } from '@shared/types'
+import { cn } from '@/lib/cn'
 import { authorLabel, commitDateTitle } from '../../lib/graphView'
-import { fileCountsText } from '../../lib/graphSelection'
+import {
+  fileCountsText,
+  fileTree,
+  folderPaths,
+  kindCounts,
+  type FileFolder
+} from '../../lib/graphSelection'
+import { LETTER_STYLE, rowLetter, rowWord, splitPath } from '../../lib/changesView'
 import { avatarFor } from '../../lib/commitAvatar'
-import { Avatar, Button, ErrorBanner, IconButton, Skeleton } from '../ui'
+import { Avatar, Button, ErrorBanner, Icon, IconButton, Skeleton } from '../ui'
 
 interface MultiCommitPanelProps {
   /** Newest first, as the graph shows them. */
@@ -53,7 +62,7 @@ export function MultiCommitPanel({
           </Button>
         ) : null}
 
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        <ul className="m-0 flex max-h-60 flex-none list-none flex-col gap-1 overflow-auto p-0">
           {commits.map((c) => {
             const author = authorLabel(c.author, c.email)
             return (
@@ -84,18 +93,147 @@ export function MultiCommitPanel({
         </ul>
 
         <section className="flex flex-col gap-1" aria-label="Changed files">
-          <h4 className="m-0 text-[12px] leading-4.5 font-semibold text-muted-foreground">
-            Changed files
-          </h4>
           {error ? (
             <ErrorBanner>Could not read the changes: {error}</ErrorBanner>
           ) : info ? (
-            <p className="m-0 text-[13px]">{fileCountsText(info.files)}</p>
+            <ChangedFiles files={info.files} />
           ) : (
             <Skeleton label="Counting changed files" width="60%" />
           )}
         </section>
       </div>
     </aside>
+  )
+}
+
+const TOGGLE =
+  'h-7 cursor-pointer rounded-md border-0 bg-transparent px-2.5 text-[12px] text-foreground transition-[background-color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:font-medium'
+const ROW = 'flex min-h-6.5 min-w-0 items-center gap-2 text-[12px]'
+/** Indent per tree level, in px. */
+const STEP = 14
+
+function KindMark({ kind }: { kind: TouchedFile['kind'] }) {
+  return (
+    <span className={cn('w-4 flex-none text-center font-mono font-semibold', LETTER_STYLE[kind])}>
+      <span aria-hidden>{rowLetter(kind)}</span>
+      <span className="sr-only">{rowWord(kind)}: </span>
+    </span>
+  )
+}
+
+/** "M 9  A 2" after a folder: how many files of each kind sit under it. */
+function KindCounts({ counts }: { counts: ReturnType<typeof kindCounts> }) {
+  return (
+    <span className="flex flex-none gap-2 font-mono">
+      {(['modified', 'added', 'deleted', 'renamed'] as const)
+        .filter((k) => counts[k] > 0)
+        .map((k) => (
+          <span key={k} className={LETTER_STYLE[k]} title={`${counts[k]} ${k}`}>
+            {rowLetter(k)} {counts[k]}
+          </span>
+        ))}
+    </span>
+  )
+}
+
+/** The files a selection changes, as a flat path list or a folder tree. */
+function ChangedFiles({ files }: { files: TouchedFile[] }) {
+  const [view, setView] = useState<'path' | 'tree'>('path')
+  const tree = useMemo(() => fileTree(files), [files])
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
+  const allPaths = useMemo(() => folderPaths(tree), [tree])
+  const allOpen = allPaths.length > 0 && allPaths.every((p) => open.has(p))
+  const toggle = (path: string): void =>
+    setOpen((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(path)) next.add(path)
+      return next
+    })
+
+  function renderFolder(folder: FileFolder, depth: number): React.ReactNode {
+    return (
+      <>
+        {folder.folders.map((f) => (
+          <li key={f.path}>
+            <button
+              type="button"
+              className={cn(
+                ROW,
+                'w-full cursor-pointer rounded-md border-0 bg-transparent p-0 text-left text-foreground hover:bg-accent'
+              )}
+              style={{ paddingLeft: depth * STEP }}
+              aria-expanded={open.has(f.path)}
+              onClick={() => toggle(f.path)}
+            >
+              <Icon name={open.has(f.path) ? 'chevron-down' : 'chevron-right'} size="sm" />
+              <span className="min-w-0 truncate text-muted-foreground">{f.name}</span>
+              <KindCounts counts={f.counts} />
+            </button>
+            {open.has(f.path) ? (
+              <ul className="m-0 list-none p-0">{renderFolder(f, depth + 1)}</ul>
+            ) : null}
+          </li>
+        ))}
+        {folder.files.map((f) => (
+          <li key={f.path} className={ROW} style={{ paddingLeft: depth * STEP }} title={f.path}>
+            <KindMark kind={f.kind} />
+            <span className="hash min-w-0 truncate">{splitPath(f.path).name}</span>
+          </li>
+        ))}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <div className="flex items-center gap-2">
+        <h4 className="m-0 min-w-0 flex-1 text-[12px] leading-4.5 font-semibold text-muted-foreground">
+          {fileCountsText(files)}
+        </h4>
+        <div className="flex flex-none gap-0.5" role="group" aria-label="File view">
+          <button
+            type="button"
+            className={TOGGLE}
+            aria-pressed={view === 'path'}
+            onClick={() => setView('path')}
+          >
+            Path
+          </button>
+          <button
+            type="button"
+            className={TOGGLE}
+            aria-pressed={view === 'tree'}
+            onClick={() => setView('tree')}
+          >
+            Tree
+          </button>
+        </div>
+      </div>
+      {view === 'tree' && allPaths.length > 0 ? (
+        <Button
+          variant="ghost"
+          className="h-7 self-start px-2 text-[12px]"
+          onClick={() => setOpen(allOpen ? new Set() : new Set(allPaths))}
+        >
+          {allOpen ? 'Collapse all' : 'Expand all'}
+        </Button>
+      ) : null}
+      <ul className="m-0 flex list-none flex-col p-0">
+        {view === 'tree'
+          ? renderFolder(tree, 0)
+          : files.map((f) => {
+              const { dir, name } = splitPath(f.path)
+              return (
+                <li key={f.path} className={ROW} title={f.path}>
+                  <KindMark kind={f.kind} />
+                  <span className="hash min-w-0 flex-1 truncate">
+                    <span className="text-muted-foreground">{dir}</span>
+                    {name}
+                  </span>
+                </li>
+              )
+            })}
+      </ul>
+    </>
   )
 }

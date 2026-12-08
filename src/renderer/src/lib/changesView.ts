@@ -45,6 +45,18 @@ const WORDS: Record<RowKind, string> = {
   conflicted: 'Conflict'
 }
 
+/** Colour of a row's letter, by kind. */
+export const LETTER_STYLE: Record<RowKind, string> = {
+  added: 'text-[var(--success-text)]',
+  untracked: 'text-[var(--success-text)]',
+  deleted: 'text-destructive',
+  conflicted: 'text-[var(--warning-text)]',
+  modified: 'text-[var(--accent-text)]',
+  renamed: 'text-[var(--accent-text)]',
+  copied: 'text-[var(--accent-text)]',
+  typechange: 'text-[var(--accent-text)]'
+}
+
 export const rowLetter = (kind: RowKind): string => LETTERS[kind]
 export const rowWord = (kind: RowKind): string => WORDS[kind]
 
