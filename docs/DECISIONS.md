@@ -1375,3 +1375,23 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - Language logos come from svgl.app. A language without one shows its name.
   - GitHub counts come from `contributionsCollection`, one query per quarter. GitLab counts come from push events, so they are estimates. The card and dialog do not label them (the user removed the label and note, 2026-12-05).
   - `inlineVars` sits in `src/shared/wrapped.ts` and the image code beside the card, because `tsconfig.node.json` type-checks `renderer/src/lib` without DOM types.
+
+## 2026-12-08: Tags dialog knows the remote (feat/tags-remote)
+
+- **Question:** how the Tags dialog shows which tags are on the remote, and how the create form should look. Settled with the user in a grill-me round.
+- **Decision and why:**
+  - Git keeps no local copy of remote tags, so the dialog runs `git ls-remote --tags` against the tag remote (`getTagRemote`) when it opens and after every create, push or delete. It does not go through `withRemote`, so a read never blocks, or is blocked by, a running pull or push. It times out after 20 s.
+  - Each tag is local only, pushed (cloud mark, no push arrow), differs (alert mark, push arrow kept, no force push) or only on the remote (name and hash only, no eye or push, menu has Copy name and Delete on remote). Tags only on the remote sort last, newest version first.
+  - Tabs: All, Local (not pushed) and Remote, with counts and a spinner while the remote is read. A tag that differs is in both Local and Remote, because its local copy is not pushed. With no remote there are no tabs and no marks. A failed read shows a muted "Couldn't reach the remote · Retry" line, not a banner.
+  - The form (second round): name, then the message box always shown, then a bottom row with a "Push to remote" switch and one "Create tag" button. The switch starts on, keeps the last choice app-wide (`gitdeck.tagPush` in `localStorage`), and is off and disabled with no remote. Enter does what the button does, so the switch decides whether Enter pushes. `SwitchOption` gained `disabled`, `title` and `bare` (no box) for this.
+- **Not verified:** the dialog was not checked in a running window.
+
+## 2026-12-08: README sync for the Tags remote change (feat/tags-remote)
+
+- **Question:** the branch changes the Tags dialog but adds no PLAN.md phase. Should the Progress checklist change, and how should the Known limits name the remote check?
+- **Decision and why:**
+  - Progress stays at 46 of 46. No PLAN.md phase covers this change, and no checkbox was ticked for it.
+  - Features table unchanged: the Change row already names tags. The Tags sentence in More detail now describes the remote marks, tabs and the Push to remote switch.
+  - Known limits gets one bullet: the dialog was not checked in a running window, and the remote read needs network (20 s timeout, Retry line).
+  - Install and the token-use block are unchanged. The block is the `pnpm usage` output as printed, with only Prettier's table alignment applied.
+- **Not verified:** the remote marks and tabs in a running window, and the `ls-remote` read against a live remote.

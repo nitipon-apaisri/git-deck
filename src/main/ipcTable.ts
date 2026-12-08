@@ -141,6 +141,7 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
       ),
     localDeleteTag: ([path, name]) => api.local.deleteTag(path as string, name as string),
     localPushTag: ([path, name]) => api.local.pushTag(path as string, name as string),
+    localRemoteTags: ([path]) => api.local.remoteTags(path as string),
     localDeleteRemoteTag: ([path, name]) =>
       api.local.deleteRemoteTag(path as string, name as string),
     localRevert: ([path, hash]) => api.local.revert(path as string, hash as string),

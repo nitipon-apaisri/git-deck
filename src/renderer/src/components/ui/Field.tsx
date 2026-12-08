@@ -78,11 +78,33 @@ interface CheckOptionProps {
   warning?: ReactNode
 }
 
+interface SwitchOptionProps extends Omit<CheckOptionProps, 'warning'> {
+  disabled?: boolean
+  /** Tooltip, for example why it is disabled. */
+  title?: string
+  /** Drops the box, for a switch inline with other controls. */
+  bare?: boolean
+}
+
 /** An on/off setting in the same box as `CheckOption`: label left, switch right. */
-export function SwitchOption({ label, checked, onChange }: Omit<CheckOptionProps, 'warning'>) {
+export function SwitchOption({
+  label,
+  checked,
+  onChange,
+  disabled,
+  title,
+  bare
+}: SwitchOptionProps) {
   const id = useId()
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg bg-secondary p-3">
+    <div
+      title={title}
+      className={cn(
+        'flex items-center justify-between gap-3',
+        !bare && 'rounded-lg bg-secondary p-3',
+        disabled && 'opacity-60'
+      )}
+    >
       <label htmlFor={id} className="cursor-pointer font-medium">
         {label}
       </label>
@@ -91,9 +113,10 @@ export function SwitchOption({ label, checked, onChange }: Omit<CheckOptionProps
         type="button"
         role="switch"
         aria-checked={checked}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
-          'relative h-5 w-9 flex-none cursor-pointer rounded-full transition-colors',
+          'relative h-5 w-9 flex-none cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed',
           checked ? 'bg-primary' : 'bg-(--border-strong)'
         )}
       >

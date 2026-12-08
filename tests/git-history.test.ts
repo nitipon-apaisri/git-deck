@@ -15,7 +15,9 @@ import {
   getResetImpact,
   getTagRemote,
   listTags,
+  parseLsRemoteTags,
   pushTag,
+  remoteTags,
   removeRemote,
   renameRemote,
   reset,
@@ -118,6 +120,20 @@ test('tags: push works with a detached HEAD and refuses an unclear remote', asyn
   git(dir, 'remote', 'add', 'second', bare)
   await assert.rejects(getTagRemote(dir), /none is named origin/)
   assert.deepEqual(await getTagRemote(emptyRepoWithRemote()).then((r) => r.remote), 'only')
+})
+
+test('tags: tags on the remote are read with annotated tags peeled to their commit', async () => {
+  const { dir } = withRemote()
+  await createTag(dir, 'light', null, null)
+  await createTag(dir, 'v1', null, 'one')
+  assert.deepEqual(await remoteTags(dir), {})
+  await pushTag(dir, 'light')
+  await pushTag(dir, 'v1')
+  const head = git(dir, 'rev-parse', 'HEAD')
+  assert.deepEqual(await remoteTags(dir), { light: head, v1: head })
+  assert.deepEqual(parseLsRemoteTags('t1\trefs/tags/a\nc1\trefs/tags/a^{}\nx\trefs/heads/main\n'), {
+    a: 'c1'
+  })
 })
 
 function emptyRepoWithRemote(): string {

@@ -1757,6 +1757,34 @@ export async function getTagRemote(cwd: string): Promise<RemoteTarget> {
   return { remote: remote.name, url: remote.url, hasUpstream: false, branch: '' }
 }
 
+const LS_REMOTE_MS = 20_000
+
+/** Tag name to the commit it points at on the tag remote, with annotated tags peeled. */
+export async function remoteTags(
+  cwd: string,
+  env: Record<string, string> = {}
+): Promise<Record<string, string>> {
+  const target = await getTagRemote(cwd)
+  const out = await exec(cwd, ['ls-remote', '--tags', '--', target.remote], {
+    env,
+    timeout: LS_REMOTE_MS
+  })
+  return parseLsRemoteTags(out)
+}
+
+export function parseLsRemoteTags(out: string): Record<string, string> {
+  const tags: Record<string, string> = {}
+  for (const line of out.split('\n')) {
+    const [hash, ref] = line.trim().split('\t')
+    if (!hash || !ref?.startsWith('refs/tags/')) continue
+    const peeled = ref.endsWith('^{}')
+    const name = ref.slice('refs/tags/'.length, peeled ? -3 : undefined)
+    // The peeled line names the commit, so it wins over the tag object's hash.
+    if (peeled || !(name in tags)) tags[name] = hash
+  }
+  return tags
+}
+
 async function tagRefspec(cwd: string, name: string, deleting: boolean): Promise<string[]> {
   await assertTagName(cwd, name)
   const target = await getTagRemote(cwd)

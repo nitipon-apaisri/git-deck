@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  inTagTab,
   remoteFormProblem,
   sameUrlRemote,
   upstreamRemote,
   resetModeHint,
   tagDetail,
   tagKind,
+  tagRows,
   tagStartLabel
 } from '../src/renderer/src/lib/historyView'
 
@@ -58,4 +60,36 @@ test('the remote in use is the one the upstream lives on, longest name first', (
   assert.equal(upstreamRemote('team/a/main', ['team', 'team/a']), 'team/a')
   assert.equal(upstreamRemote('originx/main', ['origin']), null)
   assert.equal(upstreamRemote(null, ['origin']), null)
+})
+
+test('tag rows mark where each tag lives and list remote-only tags last', () => {
+  const tag = (name: string, hash: string) => ({
+    name,
+    hash,
+    annotated: false,
+    message: null,
+    createdAt: 0
+  })
+  const local = [tag('v3', 'c'), tag('v2', 'b'), tag('wip', 'w')]
+  assert.deepEqual(
+    tagRows(local, null).map((r) => r.sync),
+    [null, null, null]
+  )
+  const rows = tagRows(local, { v3: 'c', v2: 'x', 'v1.9': 'a', 'v1.10': 'd' })
+  assert.deepEqual(
+    rows.map((r) => [r.name, r.sync]),
+    [
+      ['v3', 'pushed'],
+      ['v2', 'differs'],
+      ['wip', 'local'],
+      ['v1.10', 'remote'],
+      ['v1.9', 'remote']
+    ]
+  )
+  assert.equal(rows[3].tag, null)
+  const names = (tab: 'all' | 'local' | 'remote') =>
+    rows.filter((r) => inTagTab(r, tab)).map((r) => r.name)
+  assert.deepEqual(names('local'), ['v2', 'wip'])
+  assert.deepEqual(names('remote'), ['v3', 'v2', 'v1.10', 'v1.9'])
+  assert.equal(names('all').length, 5)
 })

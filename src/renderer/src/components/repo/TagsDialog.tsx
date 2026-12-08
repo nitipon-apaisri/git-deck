@@ -1,10 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { cn } from '@/lib/cn'
 import { useHiddenRefs } from '../../state/hiddenRefs'
 import type { TagEntry } from '@shared/types'
 import { errorMessage } from '../../lib/errors'
 import { timeAgo } from '../../lib/format'
-import { tagKind, tagStartLabel } from '../../lib/historyView'
+import {
+  inTagTab,
+  tagKind,
+  tagRows,
+  tagStartLabel,
+  type TagRow,
+  type TagTab
+} from '../../lib/historyView'
+import { readStored, writeStored } from '../../state/storage'
 import { useNow } from '../../state/useNow'
 import {
   Button,
@@ -15,6 +23,10 @@ import {
   IconButton,
   Menu,
   Spinner,
+  SwitchOption,
+  Tabs,
+  panelId,
+  tabId,
   Textarea,
   TextInput,
   type MenuEntry
@@ -31,6 +43,7 @@ interface TagsDialogProps {
 }
 
 const FORM_ID = 'tag-form'
+const PUSH_KEY = 'gitdeck.tagPush'
 /** The search box only earns its room once the list is long. */
 const SEARCH_FROM = 8
 const NOTE_MS = 4000
@@ -101,20 +114,28 @@ function TagMessage({ text }: { text: string }) {
 /** Make a tag, push it, and delete it here or on the remote. */
 export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogProps) {
   const now = useNow()
+  const tabsId = useId()
   const [tags, setTags] = useState<TagEntry[] | null>(null)
+  // `undefined` while the first read runs, `null` when the repository has no remote.
+  const [remote, setRemote] = useState<Record<string, string> | null | undefined>(undefined)
+  const [remoteProblem, setRemoteProblem] = useState<string | null>(null)
+  const [tab, setTab] = useState<TagTab>('all')
   const [name, setName] = useState('')
   const [message, setMessage] = useState('')
+  // The last choice, app-wide; off whenever the repository has no remote.
+  const [pushChoice, setPushChoice] = useState(() => readStored(PUSH_KEY) !== 'off')
   const [busy, setBusy] = useState(false)
   // The tag whose row shows a spinner while its action runs.
   const [busyTag, setBusyTag] = useState<string | null>(null)
   // Only create runs without a tag, so no row spinner means the create is the one running.
   const creating = busy && busyTag === null
+  // While the remote is still being read, the choice stands; with no remote it is off.
+  const push = pushChoice && remote !== null
   const [problem, setProblem] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
-  const [pushAfter, setPushAfter] = useState(false)
   const [filter, setFilter] = useState('')
-  const [menu, setMenu] = useState<{ tag: TagEntry; x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<{ row: TagRow; x: number; y: number } | null>(null)
 
   // The status line goes away by itself.
   useEffect(() => {
@@ -123,7 +144,7 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
     return () => window.clearTimeout(timer)
   }, [note])
 
-  // Bumped after every change, so the list is read again.
+  // Bumped after every change, so the list and the remote are read again.
   const [version, setVersion] = useState(0)
   const reload = (): void => setVersion((n) => n + 1)
 
@@ -135,6 +156,26 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
         if (!cancelled) setTags(data)
       } catch (err) {
         if (!cancelled) setProblem(errorMessage(err))
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [path, version])
+
+  // Over the network, so it lands after the local list; earlier marks stay until it does.
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const data = await window.api.local.remoteTags(path)
+        if (cancelled) return
+        setRemote(data)
+        setRemoteProblem(null)
+      } catch (err) {
+        if (cancelled) return
+        setRemote((r) => (r === undefined ? {} : r))
+        setRemoteProblem(errorMessage(err))
       }
     })()
     return () => {
@@ -167,7 +208,7 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
     }
   }
 
-  async function create(event: FormEvent): Promise<void> {
+  async function create(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
     const tagName = name.trim()
     if (!tagName || busy) return
@@ -179,7 +220,7 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
       setName('')
       setMessage('')
       setNote(`Created ${tagName}.`)
-      if (pushAfter) {
+      if (push) {
         try {
           await window.api.local.pushTag(path, tagName)
           setNote(`Created and pushed ${tagName}.`)
@@ -197,49 +238,185 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
     }
   }
 
-  const entriesFor = (tag: TagEntry): MenuEntry[] => [
-    {
-      kind: 'item',
-      id: 'copy-name',
-      label: 'Copy name',
-      leading: <Icon name="copy" size="sm" />,
-      onSelect: () => void navigator.clipboard.writeText(tag.name)
-    },
-    {
-      kind: 'item',
-      id: 'copy-hash',
-      label: 'Copy commit hash',
-      leading: <Icon name="copy" size="sm" />,
-      onSelect: () => void navigator.clipboard.writeText(tag.hash)
-    },
-    { kind: 'separator', id: 'sep' },
-    {
-      kind: 'item',
-      id: 'delete',
-      label: 'Delete locally',
-      danger: true,
-      leading: <Icon name="trash" size="sm" />,
-      onSelect: () =>
-        void act(() => window.api.local.deleteTag(path, tag.name), undefined, tag.name)
-    },
-    {
-      kind: 'item',
-      id: 'delete-remote',
-      label: 'Delete on remote',
-      danger: true,
-      leading: <Icon name="trash" size="sm" />,
-      onSelect: () =>
-        void act(
-          () => window.api.local.deleteRemoteTag(path, tag.name),
-          `Deleted ${tag.name} on the remote.`,
-          tag.name
-        )
+  const entriesFor = (row: TagRow): MenuEntry[] => {
+    const entries: MenuEntry[] = [
+      {
+        kind: 'item',
+        id: 'copy-name',
+        label: 'Copy name',
+        leading: <Icon name="copy" size="sm" />,
+        onSelect: () => void navigator.clipboard.writeText(row.name)
+      }
+    ]
+    if (row.tag) {
+      entries.push(
+        {
+          kind: 'item',
+          id: 'copy-hash',
+          label: 'Copy commit hash',
+          leading: <Icon name="copy" size="sm" />,
+          onSelect: () => void navigator.clipboard.writeText(row.hash)
+        },
+        { kind: 'separator', id: 'sep' },
+        {
+          kind: 'item',
+          id: 'delete',
+          label: 'Delete locally',
+          danger: true,
+          leading: <Icon name="trash" size="sm" />,
+          onSelect: () =>
+            void act(() => window.api.local.deleteTag(path, row.name), undefined, row.name)
+        }
+      )
+    } else {
+      entries.push({ kind: 'separator', id: 'sep' })
     }
-  ]
+    // A tag known to be only here has nothing to delete on the remote.
+    if (row.sync !== 'local') {
+      entries.push({
+        kind: 'item',
+        id: 'delete-remote',
+        label: 'Delete on remote',
+        danger: true,
+        leading: <Icon name="trash" size="sm" />,
+        onSelect: () =>
+          void act(
+            () => window.api.local.deleteRemoteTag(path, row.name),
+            `Deleted ${row.name} on the remote.`,
+            row.name
+          )
+      })
+    }
+    return entries
+  }
 
   const needle = filter.trim().toLowerCase()
   const hidden = useHiddenRefs(path)
-  const shown = (tags ?? []).filter((t) => t.name.toLowerCase().includes(needle))
+  const rows = tags ? tagRows(tags, remote ?? null) : null
+  // No remote: no tabs, the plain list as before.
+  const tabbed = remote !== null
+  const remoteLoading = remote === undefined
+  const count = (t: TagTab): number => (rows ?? []).filter((r) => inTagTab(r, t)).length
+  const badge = (t: TagTab) =>
+    t !== 'all' && remoteLoading ? (
+      <Spinner label="Reading the remote" />
+    ) : t !== 'all' && remoteProblem ? (
+      '–'
+    ) : (
+      count(t).toLocaleString('en-GB')
+    )
+  const activeTab: TagTab = tabbed ? tab : 'all'
+  const shown = (rows ?? []).filter(
+    (r) => inTagTab(r, activeTab) && r.name.toLowerCase().includes(needle)
+  )
+  // Local and Remote mean nothing until the remote answers.
+  const remoteBlocked = activeTab !== 'all' && (remoteProblem !== null || remoteLoading)
+
+  const remoteNote = remoteProblem ? (
+    <p className="m-0 text-[12px] text-muted-foreground" title={remoteProblem}>
+      Couldn&apos;t reach the remote ·{' '}
+      <button type="button" className={MORE_CLASS} onClick={reload}>
+        Retry
+      </button>
+    </p>
+  ) : null
+
+  const emptyText =
+    activeTab === 'local'
+      ? 'Every tag is on the remote.'
+      : activeTab === 'remote'
+        ? 'No tags on the remote.'
+        : 'This repository has no tags.'
+
+  const list =
+    rows === null ? (
+      <p className="m-0 text-muted-foreground">Loading…</p>
+    ) : remoteBlocked ? (
+      (remoteNote ?? <p className="m-0 text-muted-foreground">Reading the remote…</p>)
+    ) : shown.length === 0 ? (
+      <p className="m-0 text-muted-foreground">{needle ? 'No tag matches.' : emptyText}</p>
+    ) : (
+      <ul className="m-0 flex max-h-80 list-none flex-col gap-1 overflow-auto p-0">
+        {shown.map((row) => {
+          const full = `refs/tags/${row.name}`
+          const isHidden = row.tag !== null && hidden.all.includes(full)
+          const canPush = row.tag !== null && row.sync !== 'pushed'
+          return (
+            <li
+              key={row.name}
+              className={cn(
+                'flex items-start gap-1 rounded-md bg-secondary py-2 pr-2 pl-3',
+                isHidden && 'opacity-60'
+              )}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="m-0 flex flex-wrap items-center gap-x-2 font-medium [overflow-wrap:anywhere]">
+                  {row.name}
+                  {row.sync === 'pushed' || row.sync === 'remote' ? (
+                    <span className="flex text-muted-foreground" title="On the remote">
+                      <Icon name="cloud" size="sm" label="On the remote" />
+                    </span>
+                  ) : row.sync === 'differs' ? (
+                    <span className="flex text-(--warning-text)" title="Differs from the remote">
+                      <Icon name="alert" size="sm" label="Differs from the remote" />
+                    </span>
+                  ) : null}
+                  {row.tag ? (
+                    <span className="text-[12px] font-normal text-muted-foreground">
+                      {tagKind(row.tag)}
+                    </span>
+                  ) : null}
+                </p>
+                <p className="m-0 text-[12px] text-muted-foreground">
+                  {row.hash.slice(0, 7)} ·{' '}
+                  {row.tag ? timeAgo(row.tag.createdAt * 1000, now) : 'only on the remote'}
+                </p>
+                {row.tag?.message ? <TagMessage text={row.tag.message} /> : null}
+              </div>
+              {row.tag ? (
+                <IconButton
+                  label={
+                    isHidden ? `Show ${row.name} in the graph` : `Hide ${row.name} from the graph`
+                  }
+                  icon={isHidden ? 'eye-off' : 'eye'}
+                  onClick={() => hidden.setRef(full, !isHidden)}
+                />
+              ) : null}
+              {canPush ? (
+                <IconButton
+                  label="Push this tag to the remote"
+                  icon="arrow-up"
+                  disabled={busy}
+                  onClick={() =>
+                    void act(
+                      () => window.api.local.pushTag(path, row.name),
+                      `Pushed ${row.name}.`,
+                      row.name
+                    )
+                  }
+                />
+              ) : null}
+              {busyTag === row.name ? (
+                <span className="flex h-8 w-8 items-center justify-center">
+                  <Spinner label={`Working on ${row.name}`} />
+                </span>
+              ) : (
+                <IconButton
+                  label={`More actions for ${row.name}`}
+                  aria-haspopup="menu"
+                  icon="more"
+                  disabled={busy}
+                  onClick={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect()
+                    setMenu({ row, x: r.left, y: r.bottom + 4 })
+                  }}
+                />
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    )
 
   return (
     <Dialog
@@ -250,12 +427,14 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
     >
       <div className="flex flex-col gap-4">
         <form id={FORM_ID} className="flex flex-col gap-3" onSubmit={(e) => void create(e)}>
-          <Field label="Tag name" error={fieldError} hint="For example v1.2.0">
+          <Field label="Tag name" error={fieldError}>
             {(control) => (
               <TextInput
                 {...control}
                 data-autofocus
+                className="w-full"
                 value={name}
+                placeholder="v1.2.0"
                 spellCheck={false}
                 autoComplete="off"
                 disabled={busy}
@@ -266,10 +445,11 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
               />
             )}
           </Field>
-          <Field label="Message" hint="Optional. With a message the tag is annotated.">
+          <Field label="Message (optional, annotates the tag)">
             {(control) => (
               <Textarea
                 {...control}
+                rows={3}
                 value={message}
                 maxLength={5000}
                 disabled={busy}
@@ -277,7 +457,18 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
               />
             )}
           </Field>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center justify-between gap-4">
+            <SwitchOption
+              bare
+              label="Push to remote"
+              checked={push}
+              disabled={busy || remote === null}
+              title={remote === null ? 'This repository has no remote' : undefined}
+              onChange={(on) => {
+                setPushChoice(on)
+                writeStored(PUSH_KEY, on ? 'on' : 'off')
+              }}
+            />
             <Button
               variant="primary"
               icon="tag"
@@ -285,18 +476,8 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
               activity={creating ? 'busy' : undefined}
               disabled={busy || !name.trim()}
             >
-              {creating ? (pushAfter ? 'Creating and pushing…' : 'Creating…') : 'Create tag'}
+              {creating ? (push ? 'Creating and pushing…' : 'Creating…') : 'Create tag'}
             </Button>
-            <label className="flex cursor-pointer items-center gap-2 text-[13px]">
-              <input
-                type="checkbox"
-                className="size-3.5 accent-(--accent)"
-                checked={pushAfter}
-                disabled={busy}
-                onChange={(e) => setPushAfter(e.target.checked)}
-              />
-              Push to the remote after creating
-            </label>
           </div>
         </form>
 
@@ -307,100 +488,50 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
           </p>
         ) : null}
 
-        <section className="flex flex-col gap-1" aria-label="Tags">
-          <h4 className="m-0 text-[12px] leading-4.5 font-semibold text-muted-foreground">
-            Tags · {(tags?.length ?? 0).toLocaleString('en-GB')}
-          </h4>
-          {tags !== null && tags.length >= SEARCH_FROM ? (
-            <input
-              type="search"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder="Filter tags…"
-              aria-label="Filter tags"
-              className="mb-1 h-8 w-full rounded-md border border-transparent bg-muted px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)"
+        <section className="flex flex-col gap-2" aria-label="Tags">
+          {tabbed ? (
+            <Tabs
+              label="Which tags"
+              idPrefix={tabsId}
+              value={tab}
+              onChange={(id) => setTab(id as TagTab)}
+              tabs={(['all', 'local', 'remote'] as const).map((t) => ({
+                id: t,
+                label: t === 'all' ? 'All' : t === 'local' ? 'Local' : 'Remote',
+                badge: badge(t)
+              }))}
             />
-          ) : null}
-          {tags === null ? (
-            <p className="m-0 text-muted-foreground">Loading…</p>
-          ) : tags.length === 0 ? (
-            <p className="m-0 text-muted-foreground">This repository has no tags.</p>
-          ) : shown.length === 0 ? (
-            <p className="m-0 text-muted-foreground">No tag matches.</p>
           ) : (
-            <ul className="m-0 flex max-h-80 list-none flex-col gap-1 overflow-auto p-0">
-              {shown.map((tag) => {
-                const full = `refs/tags/${tag.name}`
-                const isHidden = hidden.all.includes(full)
-                return (
-                  <li
-                    key={tag.name}
-                    className={cn(
-                      'flex items-start gap-1 rounded-md bg-secondary py-2 pr-2 pl-3',
-                      isHidden && 'opacity-60'
-                    )}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="m-0 flex flex-wrap items-baseline gap-x-2 font-medium [overflow-wrap:anywhere]">
-                        {tag.name}
-                        <span className="text-[12px] font-normal text-muted-foreground">
-                          {tagKind(tag)}
-                        </span>
-                      </p>
-                      <p className="m-0 text-[12px] text-muted-foreground">
-                        {tag.hash.slice(0, 7)} · {timeAgo(tag.createdAt * 1000, now)}
-                      </p>
-                      {tag.message ? <TagMessage text={tag.message} /> : null}
-                    </div>
-                    <IconButton
-                      label={
-                        isHidden
-                          ? `Show ${tag.name} in the graph`
-                          : `Hide ${tag.name} from the graph`
-                      }
-                      icon={isHidden ? 'eye-off' : 'eye'}
-                      onClick={() => hidden.setRef(full, !isHidden)}
-                    />
-                    <IconButton
-                      label="Push this tag to the remote"
-                      icon="arrow-up"
-                      disabled={busy}
-                      onClick={() =>
-                        void act(
-                          () => window.api.local.pushTag(path, tag.name),
-                          `Pushed ${tag.name}.`,
-                          tag.name
-                        )
-                      }
-                    />
-                    {busyTag === tag.name ? (
-                      <span className="flex h-8 w-8 items-center justify-center">
-                        <Spinner label={`Working on ${tag.name}`} />
-                      </span>
-                    ) : (
-                      <IconButton
-                        label={`More actions for ${tag.name}`}
-                        aria-haspopup="menu"
-                        icon="more"
-                        disabled={busy}
-                        onClick={(e) => {
-                          const r = e.currentTarget.getBoundingClientRect()
-                          setMenu({ tag, x: r.left, y: r.bottom + 4 })
-                        }}
-                      />
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
+            <h4 className="m-0 text-[12px] leading-4.5 font-semibold text-muted-foreground">
+              Tags · {(tags?.length ?? 0).toLocaleString('en-GB')}
+            </h4>
           )}
+          <div
+            className="flex flex-col gap-1"
+            role={tabbed ? 'tabpanel' : undefined}
+            id={tabbed ? panelId(tabsId, activeTab) : undefined}
+            aria-labelledby={tabbed ? tabId(tabsId, activeTab) : undefined}
+          >
+            {activeTab === 'all' ? remoteNote : null}
+            {rows !== null && rows.length >= SEARCH_FROM && !remoteBlocked ? (
+              <input
+                type="search"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter tags…"
+                aria-label="Filter tags"
+                className="mb-1 h-8 w-full rounded-md border border-transparent bg-muted px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)"
+              />
+            ) : null}
+            {list}
+          </div>
         </section>
       </div>
       {menu ? (
         <Menu
-          label={`Actions for ${menu.tag.name}`}
+          label={`Actions for ${menu.row.name}`}
           at={{ x: menu.x, y: menu.y }}
-          entries={entriesFor(menu.tag)}
+          entries={entriesFor(menu.row)}
           onClose={() => setMenu(null)}
         />
       ) : null}
