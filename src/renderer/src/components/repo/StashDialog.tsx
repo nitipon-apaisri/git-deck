@@ -3,8 +3,18 @@ import type { StashEntry } from '@shared/types'
 import { errorMessage } from '../../lib/errors'
 import { timeAgo } from '../../lib/format'
 import { stashTitle } from '../../lib/operationView'
+import { readStored, writeStored } from '../../state/storage'
 import { useNow } from '../../state/useNow'
-import { Button, CheckOption, Dialog, ErrorBanner, Field, TextInput } from '../ui'
+import {
+  Button,
+  Dialog,
+  ErrorBanner,
+  Field,
+  IconButton,
+  Spinner,
+  SwitchOption,
+  TextInput
+} from '../ui'
 
 interface StashDialogProps {
   /** The linked folder. */
@@ -16,17 +26,21 @@ interface StashDialogProps {
 }
 
 const FORM_ID = 'stash-form'
+const UNTRACKED_KEY = 'gitdeck.stashUntracked'
 
 /** Save the working changes aside, and apply, pop or drop what was saved before. */
 export function StashDialog({ path, stashes, onChanged, onClose }: StashDialogProps) {
   const now = useNow()
   const [message, setMessage] = useState('')
-  const [untracked, setUntracked] = useState(false)
+  const [untracked, setUntracked] = useState(() => readStored(UNTRACKED_KEY) === 'on')
   const [busy, setBusy] = useState(false)
+  /** The stash a row action works on, or `null` while the form stashes. */
+  const [busyHash, setBusyHash] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
-  async function act(work: () => Promise<unknown>): Promise<boolean> {
+  async function act(work: () => Promise<unknown>, hash: string | null = null): Promise<boolean> {
     setBusy(true)
+    setBusyHash(hash)
     setProblem(null)
     try {
       await work()
@@ -47,21 +61,23 @@ export function StashDialog({ path, stashes, onChanged, onClose }: StashDialogPr
     if (await act(() => window.api.local.stashPush(path, message, untracked))) setMessage('')
   }
 
+  const stashing = busy && busyHash === null
+
   return (
     <Dialog
       title="Stash"
       description="Put your uncommitted changes aside, then bring them back later."
       width={560}
       onClose={onClose}
-      actions={<Button onClick={onClose}>Close</Button>}
     >
       <div className="flex flex-col gap-4">
         <form id={FORM_ID} className="flex flex-col gap-3" onSubmit={(e) => void save(e)}>
-          <Field label="Message" hint="Optional. Helps you tell stashes apart.">
+          <Field label="Message (optional)">
             {(control) => (
               <TextInput
                 {...control}
                 data-autofocus
+                className="w-full"
                 value={message}
                 maxLength={500}
                 autoComplete="off"
@@ -70,14 +86,25 @@ export function StashDialog({ path, stashes, onChanged, onClose }: StashDialogPr
               />
             )}
           </Field>
-          <CheckOption
-            label="Include untracked files"
-            checked={untracked}
-            onChange={setUntracked}
-          />
-          <div>
-            <Button variant="primary" icon="layers" type="submit" disabled={busy}>
-              Stash changes
+          <div className="flex items-center justify-between gap-4">
+            <SwitchOption
+              bare
+              label="Include untracked files"
+              checked={untracked}
+              disabled={busy}
+              onChange={(on) => {
+                setUntracked(on)
+                writeStored(UNTRACKED_KEY, on ? 'on' : 'off')
+              }}
+            />
+            <Button
+              variant="primary"
+              icon="layers"
+              type="submit"
+              activity={stashing ? 'busy' : undefined}
+              disabled={busy}
+            >
+              {stashing ? 'Stashing…' : 'Stash changes'}
             </Button>
           </div>
         </form>
@@ -91,7 +118,7 @@ export function StashDialog({ path, stashes, onChanged, onClose }: StashDialogPr
           {stashes.length === 0 ? (
             <p className="m-0 text-muted-foreground">Nothing is stashed.</p>
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            <ul className="m-0 flex max-h-80 list-none flex-col gap-1 overflow-auto p-0">
               {stashes.map((entry) => (
                 <li
                   key={entry.hash}
@@ -104,38 +131,48 @@ export function StashDialog({ path, stashes, onChanged, onClose }: StashDialogPr
                       {timeAgo(entry.createdAt * 1000, now)}
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    icon="download"
-                    className="px-2.5"
-                    aria-label="Apply"
-                    disabled={busy}
-                    title="Apply and keep the stash"
-                    onClick={() =>
-                      void act(() => window.api.local.stashApply(path, entry.index, entry.hash))
-                    }
-                  />
-                  <Button
-                    icon="arrow-up"
-                    className="px-2.5"
-                    aria-label="Pop"
-                    disabled={busy}
-                    title="Apply and remove the stash"
-                    onClick={() =>
-                      void act(() => window.api.local.stashPop(path, entry.index, entry.hash))
-                    }
-                  />
-                  <Button
-                    variant="danger-ghost"
-                    icon="trash"
-                    className="px-2.5"
-                    aria-label="Drop"
-                    title="Delete the stash"
-                    disabled={busy}
-                    onClick={() =>
-                      void act(() => window.api.local.stashDrop(path, entry.index, entry.hash))
-                    }
-                  />
+                  {busyHash === entry.hash ? (
+                    <span className="flex h-8 w-8 items-center justify-center">
+                      <Spinner label={`Working on ${stashTitle(entry)}`} />
+                    </span>
+                  ) : (
+                    <>
+                      <IconButton
+                        label="Apply and keep the stash"
+                        icon="download"
+                        disabled={busy}
+                        onClick={() =>
+                          void act(
+                            () => window.api.local.stashApply(path, entry.index, entry.hash),
+                            entry.hash
+                          )
+                        }
+                      />
+                      <IconButton
+                        label="Apply and remove the stash"
+                        icon="arrow-up"
+                        disabled={busy}
+                        onClick={() =>
+                          void act(
+                            () => window.api.local.stashPop(path, entry.index, entry.hash),
+                            entry.hash
+                          )
+                        }
+                      />
+                      <IconButton
+                        label="Delete the stash"
+                        icon="trash"
+                        className="hover:text-(--danger)"
+                        disabled={busy}
+                        onClick={() =>
+                          void act(
+                            () => window.api.local.stashDrop(path, entry.index, entry.hash),
+                            entry.hash
+                          )
+                        }
+                      />
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
