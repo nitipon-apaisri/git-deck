@@ -17,6 +17,7 @@ const SHAPES = {
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </>
   ),
+  list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
   repo: (
     <>
@@ -119,6 +120,13 @@ const SHAPES = {
     <>
       <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
       <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  unlink: (
+    <>
+      <path d="M15.5 13.5l3.2-3.2a4 4 0 0 0-5.7-5.7l-2.2 2.2" />
+      <path d="M8.5 10.5l-3.2 3.2a4 4 0 0 0 5.7 5.7l2.2-2.2" />
+      <path d="M4 4l16 16" />
     </>
   ),
   history: (
@@ -319,7 +327,14 @@ const SHAPES = {
   bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" />,
   plug: <path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" />,
   activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,
-  'bar-chart': <path d="M5 20v-9M12 20V4M19 20v-6" />,
+  // One path per bar, so a caller can animate them apart.
+  'bar-chart': (
+    <>
+      <path d="M5 20v-9" />
+      <path d="M12 20V4" />
+      <path d="M19 20v-6" />
+    </>
+  ),
   smartphone: (
     <>
       <rect x="7" y="2.5" width="10" height="19" rx="2.2" />

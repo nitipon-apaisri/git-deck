@@ -186,6 +186,19 @@ export interface CommitFile {
   deletions: number | null
 }
 
+/** A file changed over several commits, by its net change. */
+export interface TouchedFile {
+  path: string
+  kind: 'added' | 'modified' | 'deleted' | 'renamed'
+}
+
+export interface SelectionInfo {
+  /** The selected commits that HEAD already contains. */
+  onHead: string[]
+  /** Sorted by path. */
+  files: TouchedFile[]
+}
+
 export interface CommitDetail {
   hash: string
   body: string
@@ -228,6 +241,8 @@ export interface DiffRequest {
   path: string
   /** Required when `source` is `commit`. */
   hash?: string
+  /** With `commit`: the oldest of several commits, so the diff runs from its parent to `hash`. */
+  from?: string
 }
 
 /**

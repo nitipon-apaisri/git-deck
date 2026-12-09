@@ -9,6 +9,7 @@ import {
   rowLetter,
   rowWord,
   splitPath,
+  LETTER_STYLE,
   stagedKind,
   unstagedKind,
   type RowKind
@@ -43,17 +44,6 @@ interface ChangesPanelProps {
   onClose: () => void
   /** Not the selected row: stays mounted but out of sight. */
   hidden: boolean
-}
-
-const LETTER_STYLE: Record<RowKind, string> = {
-  added: 'text-[var(--success-text)]',
-  untracked: 'text-[var(--success-text)]',
-  deleted: 'text-destructive',
-  conflicted: 'text-[var(--warning-text)]',
-  modified: 'text-[var(--accent-text)]',
-  renamed: 'text-[var(--accent-text)]',
-  copied: 'text-[var(--accent-text)]',
-  typechange: 'text-[var(--accent-text)]'
 }
 
 interface RowAction {

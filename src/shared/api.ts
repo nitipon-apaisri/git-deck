@@ -1,5 +1,6 @@
 // The only surface the renderer can reach. It sends keys and ids, never URLs or
 // arbitrary paths: the main process looks the repo up in its own cache.
+import type { WrappedData } from './wrapped'
 import type { InboxItem } from './inbox'
 import type {
   UpdateCheck,
@@ -27,6 +28,7 @@ import type {
   ConflictSaveResult,
   MergeMode,
   OperationResult,
+  SelectionInfo,
   RebasePlan,
   RebaseTodoItem,
   BisectMark,
@@ -124,6 +126,8 @@ export interface Api {
   /** The Home profile of one account, read with its token. Nothing is cached. */
   profile: {
     get(accountId: string): Promise<ProfileInfo>
+    /** Commits since 1 January for the "Committed <year>" card. Nothing is cached. */
+    wrapped(accountId: string): Promise<WrappedData>
   }
   /** Read-only pull/merge requests and CI. Empty for a local-only repository. */
   changes: {
@@ -208,8 +212,10 @@ export interface Api {
     stashPop(path: string, index: number, hash: string): Promise<void>
     /** Asks first. Resolves `false` when the user declines. */
     stashDrop(path: string, index: number, hash: string): Promise<boolean>
-    /** `conflicted` means it stopped: read `operation`, then continue or abort. */
-    cherryPick(path: string, hash: string): Promise<OperationResult>
+    /** `conflicted` means it stopped: read `operation`, then continue or abort. Several hashes are picked in order, oldest first. */
+    cherryPick(path: string, hash: string | string[]): Promise<OperationResult>
+    /** Several commits, oldest first: which HEAD already has, and the files they change. */
+    selection(path: string, hashes: string[]): Promise<SelectionInfo>
     /** `branch` is local or remote (`origin/x`). */
     merge(path: string, branch: string, mode: MergeMode): Promise<OperationResult>
     tags(path: string): Promise<TagEntry[]>
@@ -223,6 +229,8 @@ export interface Api {
     /** Asks first. Deletes the local tag only. Resolves `false` when declined. */
     deleteTag(path: string, name: string): Promise<boolean>
     pushTag(path: string, name: string): Promise<void>
+    /** Tag name to commit hash on the tag remote, read over the network. `null`: no remote. */
+    remoteTags(path: string): Promise<Record<string, string> | null>
     /** Asks first. Resolves `false` when declined. */
     deleteRemoteTag(path: string, name: string): Promise<boolean>
     /** `conflicted` means it stopped: read `operation`, then continue or abort. */
@@ -359,6 +367,7 @@ export const IPC = {
   repoActivity: 'repo:activity',
   repoTags: 'repo:tags',
   profileGet: 'profile:get',
+  profileWrapped: 'profile:wrapped',
   changesList: 'changes:list',
   changesChecks: 'changes:checks',
   changesCreate: 'changes:create',
@@ -404,11 +413,13 @@ export const IPC = {
   localStashPop: 'local:stashPop',
   localStashDrop: 'local:stashDrop',
   localCherryPick: 'local:cherryPick',
+  localSelection: 'local:selection',
   localMerge: 'local:merge',
   localTags: 'local:tags',
   localCreateTag: 'local:createTag',
   localDeleteTag: 'local:deleteTag',
   localPushTag: 'local:pushTag',
+  localRemoteTags: 'local:remoteTags',
   localDeleteRemoteTag: 'local:deleteRemoteTag',
   localRevert: 'local:revert',
   localReset: 'local:reset',

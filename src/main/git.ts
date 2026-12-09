@@ -69,6 +69,8 @@ import type {
   OperationKind,
   MergeMode,
   OperationResult,
+  TouchedFile,
+  SelectionInfo,
   RebasePlan,
   RebaseTodoItem,
   OperationState,
@@ -964,6 +966,9 @@ function pathsOf(entries: StatusEntry[]): string[] {
   return [...paths]
 }
 
+/** Git's hash of a tree with nothing in it, to diff a root commit against. */
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
 export async function getDiff(cwd: string, request: DiffRequest): Promise<FileDiff> {
   const { source, path } = request
   const base = ['-c', 'core.quotepath=false']
@@ -971,6 +976,23 @@ export async function getDiff(cwd: string, request: DiffRequest): Promise<FileDi
   let patch: string
   if (source === 'commit') {
     if (!request.hash || !HASH_RE.test(request.hash)) throw new Error('Invalid commit hash')
+    if (request.from !== undefined && !HASH_RE.test(request.from)) {
+      throw new Error('Invalid commit hash')
+    }
+  }
+  if (source === 'commit' && request.from !== undefined) {
+    // Several commits: from the oldest one's first parent (the empty tree for a root commit).
+    const parent = await tryRun(cwd, ['rev-parse', '--verify', '-q', `${request.from}^`])
+    patch = await run(cwd, [
+      ...base,
+      'diff',
+      ...flags,
+      parent ?? EMPTY_TREE,
+      request.hash as string,
+      '--',
+      path
+    ])
+  } else if (source === 'commit') {
     patch = await run(cwd, [
       ...base,
       'show',
@@ -978,7 +1000,7 @@ export async function getDiff(cwd: string, request: DiffRequest): Promise<FileDi
       '--first-parent',
       '--format=',
       ...flags,
-      request.hash,
+      request.hash as string,
       '--',
       path
     ])
@@ -1279,17 +1301,27 @@ async function settle(cwd: string, abort: string[], failure: unknown): Promise<O
   throw failure instanceof Error ? failure : new Error(String(failure))
 }
 
-export async function cherryPick(cwd: string, hash: string): Promise<OperationResult> {
-  if (typeof hash !== 'string' || !HASH_RE.test(hash)) throw new Error('Invalid commit hash')
-  if ((await tryRun(cwd, ['cat-file', '-e', `${hash}^{commit}`])) === null) {
-    throw new Error('That commit does not exist in this repository')
+/** `hash` is one commit, or several picked in the order given (oldest first). */
+export async function cherryPick(cwd: string, hash: string | string[]): Promise<OperationResult> {
+  const hashes = Array.isArray(hash) ? hash : [hash]
+  if (hashes.length === 0) throw new Error('Invalid commit hash')
+  for (const h of hashes) {
+    if (typeof h !== 'string' || !HASH_RE.test(h)) throw new Error('Invalid commit hash')
+    if ((await tryRun(cwd, ['cat-file', '-e', `${h}^{commit}`])) === null) {
+      throw new Error('That commit does not exist in this repository')
+    }
   }
   await assertNoOperation(cwd)
-  const parents = (await tryRun(cwd, ['rev-list', '--parents', '-n', '1', hash])) ?? ''
+  let merges = false
+  for (const h of hashes) {
+    const parents = (await tryRun(cwd, ['rev-list', '--parents', '-n', '1', h])) ?? ''
+    if (parents.trim().split(' ').length > 2) merges = true
+  }
   // shortcut: a merge is picked against its first parent (-m 1, the branch it was merged into); add a parent choice if -m 2 is ever needed.
-  const mainline = parents.trim().split(' ').length > 2 ? ['-m', '1'] : []
+  // git >= 2.21 accepts -m on plain commits too, so one flag covers a mixed list.
+  const mainline = merges ? ['-m', '1'] : []
   try {
-    await run(cwd, ['cherry-pick', ...mainline, hash])
+    await run(cwd, ['cherry-pick', ...mainline, ...hashes])
     return { conflicted: false }
   } catch (err) {
     const state = await getOperation(cwd)
@@ -1302,6 +1334,46 @@ export async function cherryPick(cwd: string, hash: string): Promise<OperationRe
     }
     return settle(cwd, ['cherry-pick', '--abort'], err)
   }
+}
+
+/**
+ * Net change of each path over commits listed oldest first, from `git log --name-status`
+ * lines, sorted by path. A path added then deleted again is left out. Merge commits list no files.
+ */
+export function touchedFiles(output: string): TouchedFile[] {
+  const first = new Map<string, string>()
+  const last = new Map<string, string>()
+  for (const line of output.split('\n')) {
+    const parts = line.split('\t')
+    if (parts.length < 2) continue
+    const kind = parts[0][0]
+    const file = parts[parts.length - 1]
+    if (!first.has(file)) first.set(file, kind)
+    last.set(file, kind)
+  }
+  const files: TouchedFile[] = []
+  for (const [path, f] of first) {
+    const l = last.get(path)
+    if (f === 'A') {
+      if (l !== 'D') files.push({ path, kind: 'added' })
+    } else if (l === 'D') files.push({ path, kind: 'deleted' })
+    else if (f === 'R' || l === 'R') files.push({ path, kind: 'renamed' })
+    else files.push({ path, kind: 'modified' })
+  }
+  return files.sort((x, y) => (x.path < y.path ? -1 : x.path > y.path ? 1 : 0))
+}
+
+/** For a selection of commits, oldest first: which HEAD already has, and the files they change. */
+export async function selectionInfo(cwd: string, hashes: string[]): Promise<SelectionInfo> {
+  for (const h of hashes) {
+    if (typeof h !== 'string' || !HASH_RE.test(h)) throw new Error('Invalid commit hash')
+  }
+  const onHead: string[] = []
+  for (const h of hashes) {
+    if ((await tryRun(cwd, ['merge-base', '--is-ancestor', h, 'HEAD'])) !== null) onHead.push(h)
+  }
+  const log = await run(cwd, ['log', '--no-walk=unsorted', '--name-status', '--format=', ...hashes])
+  return { onHead, files: touchedFiles(log) }
 }
 
 export async function merge(
@@ -1755,6 +1827,34 @@ export async function getTagRemote(cwd: string): Promise<RemoteTarget> {
     remotes.find((r) => r.name === 'origin') ?? (remotes.length === 1 ? remotes[0] : null)
   if (!remote) throw new Error('Several remotes exist and none is named origin.')
   return { remote: remote.name, url: remote.url, hasUpstream: false, branch: '' }
+}
+
+const LS_REMOTE_MS = 20_000
+
+/** Tag name to the commit it points at on the tag remote, with annotated tags peeled. */
+export async function remoteTags(
+  cwd: string,
+  env: Record<string, string> = {}
+): Promise<Record<string, string>> {
+  const target = await getTagRemote(cwd)
+  const out = await exec(cwd, ['ls-remote', '--tags', '--', target.remote], {
+    env,
+    timeout: LS_REMOTE_MS
+  })
+  return parseLsRemoteTags(out)
+}
+
+export function parseLsRemoteTags(out: string): Record<string, string> {
+  const tags: Record<string, string> = {}
+  for (const line of out.split('\n')) {
+    const [hash, ref] = line.trim().split('\t')
+    if (!hash || !ref?.startsWith('refs/tags/')) continue
+    const peeled = ref.endsWith('^{}')
+    const name = ref.slice('refs/tags/'.length, peeled ? -3 : undefined)
+    // The peeled line names the commit, so it wins over the tag object's hash.
+    if (peeled || !(name in tags)) tags[name] = hash
+  }
+  return tags
 }
 
 async function tagRefspec(cwd: string, name: string, deleting: boolean): Promise<string[]> {

@@ -1,5 +1,5 @@
 // Pure: words for the Tags and Remotes dialogs and the history operations.
-import type { TagEntry } from '../../../shared/types'
+import type { LocalRemote, TagEntry } from '../../../shared/types'
 
 /** `annotated` or `lightweight`, for the small label on a tag row. */
 export function tagKind(tag: Pick<TagEntry, 'annotated'>): string {
@@ -44,4 +44,76 @@ export function remoteFormProblem(name: string, url: string): string | null {
     return 'Leave the username and token out of the URL. Sign in with an account instead.'
   }
   return null
+}
+
+/** A URL reduced to host and path, so https, ssh and scp forms of one repository compare equal. */
+function remoteKey(url: string): string {
+  let u = url.trim()
+  const scheme = /^[a-z][a-z0-9+.-]*:\/\//i
+  const scp = !scheme.test(u)
+  u = u.replace(scheme, '').replace(/^[^@/]*@/, '')
+  if (scp) u = u.replace(':', '/')
+  u = u.replace(/\/+$/, '').replace(/\.git$/i, '')
+  const slash = u.indexOf('/')
+  return slash < 0 ? u.toLowerCase() : u.slice(0, slash).toLowerCase() + u.slice(slash)
+}
+
+/** The first remote whose URL points where `url` does, or `null`. Git allows it, so this only warns. */
+export function sameUrlRemote(url: string, remotes: readonly LocalRemote[]): string | null {
+  if (!url.trim()) return null
+  const key = remoteKey(url)
+  return remotes.find((r) => remoteKey(r.url) === key)?.name ?? null
+}
+
+/** The remote an upstream like `origin/main` lives on. The longest name wins, as names may hold `/`. */
+export function upstreamRemote(upstream: string | null, names: readonly string[]): string | null {
+  if (!upstream) return null
+  return names
+    .filter((n) => upstream.startsWith(`${n}/`))
+    .reduce<string | null>((best, n) => (best && best.length >= n.length ? best : n), null)
+}
+
+/** Where a tag lives: only here, pushed, on the remote at another commit, or only on the remote. */
+export type TagSync = 'local' | 'pushed' | 'differs' | 'remote'
+
+export interface TagRow {
+  name: string
+  hash: string
+  /** `null` while the remote is unknown (not read yet, failed, or no remote). */
+  sync: TagSync | null
+  /** The local tag; `null` for a tag only on the remote. */
+  tag: TagEntry | null
+}
+
+export type TagTab = 'all' | 'local' | 'remote'
+
+/** Local tags in their order, then tags only on the remote, newest version first. */
+export function tagRows(local: TagEntry[], remote: Record<string, string> | null): TagRow[] {
+  const rows: TagRow[] = local.map((tag) => {
+    const there = remote ? remote[tag.name] : undefined
+    const sync: TagSync | null = !remote
+      ? null
+      : there === undefined
+        ? 'local'
+        : there === tag.hash
+          ? 'pushed'
+          : 'differs'
+    return { name: tag.name, hash: tag.hash, sync, tag }
+  })
+  if (!remote) return rows
+  const mine = new Set(local.map((t) => t.name))
+  const only = Object.keys(remote)
+    .filter((name) => !mine.has(name))
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+  return [
+    ...rows,
+    ...only.map((name) => ({ name, hash: remote[name], sync: 'remote' as const, tag: null }))
+  ]
+}
+
+/** A tag at another commit on the remote is in both tabs: its local copy is not pushed. */
+export function inTagTab(row: TagRow, tab: TagTab): boolean {
+  if (tab === 'all') return true
+  if (tab === 'local') return row.sync === 'local' || row.sync === 'differs'
+  return row.sync === 'pushed' || row.sync === 'differs' || row.sync === 'remote'
 }

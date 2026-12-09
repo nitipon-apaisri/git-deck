@@ -7,6 +7,8 @@ export interface TabItem {
   label: string
   /** Tooltip, for a label that shortens something (a file name for its path). */
   title?: string
+  /** After the label, for example a count or a spinner while it loads. */
+  badge?: ReactNode
   /** Adds a close button after the label. */
   onClose?: () => void
 }
@@ -47,6 +49,11 @@ export function Tabs({ tabs, value, onChange, label, idPrefix, trailing }: TabsP
               className="relative h-9 max-w-48 truncate cursor-pointer rounded-t-sm border-0 bg-transparent px-3 text-[13px] font-medium text-muted-foreground transition-[background-color,color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent hover:text-foreground data-[state=active]:text-foreground data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:rounded-[1px] data-[state=active]:after:bg-(--accent) data-[state=active]:after:content-['']"
             >
               {tab.label}
+              {tab.badge !== undefined ? (
+                <span className="ml-1.5 inline-flex align-middle text-muted-foreground">
+                  {tab.badge}
+                </span>
+              ) : null}
             </TabsPrimitive.Trigger>
           )
           return tab.onClose ? (

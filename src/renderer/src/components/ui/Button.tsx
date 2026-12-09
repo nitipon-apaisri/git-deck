@@ -52,6 +52,7 @@ const buttonVariants = cva(
           'bg-destructive font-medium text-(--window) hover:brightness-110 disabled:hover:brightness-100',
         'danger-ghost': 'bg-transparent px-3 text-(--danger-text) hover:bg-(--danger-bg)',
         ghost: 'bg-transparent px-3 text-(--accent-text) hover:bg-accent',
+        soft: 'bg-(--selection) font-medium text-(--accent-text) hover:brightness-110 disabled:hover:brightness-100',
         // Conflict sides: soft until chosen, then solid.
         ours: 'bg-(--ours-bg) font-medium text-(--ours-text) hover:brightness-110 disabled:hover:brightness-100',
         'ours-solid':
@@ -125,7 +126,7 @@ export function IconButton({
     <button
       type={type}
       className={cn(
-        'inline-grid flex-none cursor-pointer place-items-center border-0 p-0 transition-[background-color,color,transform] duration-(--motion-fast) ease-(--ease-out) active:scale-[0.97] disabled:cursor-default disabled:opacity-45 disabled:active:scale-100',
+        'inline-grid flex-none cursor-pointer place-items-center border-0 p-0 transition-[background-color,color,transform] duration-(--motion-fast) ease-out active:scale-[0.97] disabled:cursor-default disabled:opacity-45 disabled:active:scale-100',
         size === 'rail' ? 'size-9 rounded-lg' : 'size-8 rounded-md',
         active
           ? 'bg-card text-(--accent)'

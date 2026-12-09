@@ -2,6 +2,35 @@
 
 What changed in each GitDeck release, newest first. The app shows this file in Settings > About. `docs/RELEASING.md` says how an entry is added: one `## X.Y.Z` heading per release, with the sections Fixes, Contents and Known limits.
 
+## 0.5.0
+
+### Fixes
+
+- Double-clicking a branch pill to check it out no longer selects the branch name.
+- Creating, pushing or deleting a tag shows a spinner on the Create tag button or on that tag's row.
+
+### Contents
+
+- Shift+click selects a range of commits in the graph: cherry-pick them all, list the files they change by path or tree, and open a file's diff over the range.
+- A details panel in the sidebar shows the open repository's remotes, tags, worktrees and stashes, with a right-click menu on each row.
+- Hidden branches and tags are listed in the sidebar, each with an unhide button, and Show hidden refs moved there from the toolbar.
+- Unlink folder is a red icon in the dock and asks first. The dock Stash button and the Tags, Remotes and Worktrees menu entries are gone; they open from the sidebar.
+- The Committed card on the Home profile sums up the account's year (commits, heatmap, streaks, busiest day and month, languages) and saves as a PNG.
+- An eye button on the Home profile hides repository names.
+- The Tags dialog marks pushed and changed tags, lists remote-only tags, and has All, Local and Remote tabs and a Push to remote switch.
+- In Split View the inactive pane dims.
+- The Remotes dialog uses icon buttons with an inline add form, marks the remote in use and warns about a duplicate URL.
+- The Stash dialog matches the Tags dialog layout.
+
+### Known limits
+
+- Not notarised (no Apple Developer ID): macOS still asks to confirm the first launch.
+- The x64 build is cross-built on an arm64 runner and has not been run on an Intel Mac.
+- The update check is manual only (Settings, About).
+- A commit range that spans two branches can show changes from unselected commits in between.
+- On GitLab, the Committed figures are estimates from push events.
+- Several of these UI changes have not been checked in a running window, including the sidebar details panel and Hidden section, the Tags dialog marks and tabs, and the hide-names button.
+
 ## 0.4.0
 
 ### Fixes

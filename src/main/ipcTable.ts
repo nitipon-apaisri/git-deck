@@ -53,6 +53,7 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     repoActivity: ([key, refresh]) => api.repo.activity(key as string, refresh as boolean),
     repoTags: ([key, refresh]) => api.repo.tags(key as string, refresh as boolean),
     profileGet: ([id]) => api.profile.get(id as string),
+    profileWrapped: ([id]) => api.profile.wrapped(id as string),
     changesList: ([key]) => api.changes.list(key as string),
     changesChecks: ([key, ref]) => api.changes.checks(key as string, ref as string),
     changesCreate: ([key, input]) =>
@@ -127,7 +128,9 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
       api.local.stashPop(path as string, index as number, hash as string),
     localStashDrop: ([path, index, hash]) =>
       api.local.stashDrop(path as string, index as number, hash as string),
-    localCherryPick: ([path, hash]) => api.local.cherryPick(path as string, hash as string),
+    localCherryPick: ([path, hash]) =>
+      api.local.cherryPick(path as string, hash as string | string[]),
+    localSelection: ([path, hashes]) => api.local.selection(path as string, hashes as string[]),
     localMerge: ([path, branch, mode]) =>
       api.local.merge(path as string, branch as string, mode as MergeMode),
     localTags: ([path]) => api.local.tags(path as string),
@@ -140,6 +143,7 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
       ),
     localDeleteTag: ([path, name]) => api.local.deleteTag(path as string, name as string),
     localPushTag: ([path, name]) => api.local.pushTag(path as string, name as string),
+    localRemoteTags: ([path]) => api.local.remoteTags(path as string),
     localDeleteRemoteTag: ([path, name]) =>
       api.local.deleteRemoteTag(path as string, name as string),
     localRevert: ([path, hash]) => api.local.revert(path as string, hash as string),

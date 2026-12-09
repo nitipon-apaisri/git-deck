@@ -22,6 +22,7 @@ import {
   localDate,
   MAX_TAGS
 } from '../../shared/overview'
+import { topLanguages, yearDays, type WrappedData } from '../../shared/wrapped'
 import { MAX_CONTRIBUTORS, MAX_LANGUAGES, type GitProvider, type VerifiedUser } from './types'
 import { ok, required, sameOrigin, throwIfAllFailed } from './util'
 
@@ -253,6 +254,56 @@ export class GitLabProvider implements GitProvider {
       if (r.status === 'fulfilled' && r.value) names.set(missing[i], r.value.path_with_namespace)
     })
     return names
+  }
+
+  /** Counted from push events, so an estimate: a push can carry other people's commits. */
+  async wrapped(today: Date): Promise<WrappedData> {
+    const user = required(await getJson<GlUser>(`${this.root}/user`, this.headers), 'GitLab')
+    const year = today.getUTCFullYear()
+    const day = (n: number): string => new Date(Date.UTC(year, 0, n)).toISOString().slice(0, 10)
+    const first = `${year}-01-01`
+    const last = today.toISOString().slice(0, 10)
+    const windows: Promise<GlEvent[]>[] = []
+    // after/before are exclusive. Day 0 is 31 December, day 1 is 1 January.
+    for (let start = 1; day(start) <= last; start += WINDOW_DAYS) {
+      windows.push(
+        paginate<GlEvent>(
+          `${this.root}/users/${user.id}/events?action=pushed&per_page=100&after=${day(start - 1)}&before=${day(start + WINDOW_DAYS)}`,
+          this.headers,
+          EVENT_PAGES
+        )
+      )
+    }
+    const counts = new Map<string, number>()
+    const projects = new Map<number, number>()
+    let total = 0
+    for (const e of (await Promise.all(windows)).flat()) {
+      const date = e.created_at.slice(0, 10)
+      const commits = e.push_data?.commit_count ?? 0
+      if (commits <= 0 || date < first || date > last) continue
+      total += commits
+      counts.set(date, (counts.get(date) ?? 0) + commits)
+      if (e.project_id) projects.set(e.project_id, (projects.get(e.project_id) ?? 0) + commits)
+    }
+    const busiest = [...projects].sort((a, b) => b[1] - a[1]).slice(0, 5)
+    const languages = await Promise.allSettled(
+      busiest.map(([id]) =>
+        getJson<Record<string, number>>(`${this.root}/projects/${id}/languages`, this.headers)
+      )
+    )
+    return {
+      year,
+      username: user.username,
+      host: 'gitlab',
+      total,
+      days: yearDays(today, counts),
+      languages: topLanguages(
+        busiest.map(([, commits], i) => ({ commits, languages: ok(languages[i], null) ?? {} }))
+      ),
+      estimated: true,
+      restricted: false,
+      partial: false
+    }
   }
 
   async getProfile(): Promise<ProfileInfo> {

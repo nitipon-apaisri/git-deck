@@ -187,6 +187,24 @@ export function App() {
       setProjectError(errorMessage(err))
     }
   }
+  // The sidebar's details places. Each pane portals its remotes, tags, worktrees and stashes there.
+  const [detailsSlots, setDetailsSlots] = useState<[HTMLElement | null, HTMLElement | null]>([
+    null,
+    null
+  ])
+  const onDetailsSlot = useCallback((pane: 0 | 1, el: HTMLElement | null): void => {
+    setDetailsSlots((slots) => {
+      if (slots[pane] === el) return slots
+      const next: [HTMLElement | null, HTMLElement | null] = [slots[0], slots[1]]
+      next[pane] = el
+      return next
+    })
+  }, [])
+  const shownPanes = layout.enabled ? layout.panes : [layout.panes[layout.active]]
+  const showDetails =
+    !homeVisible &&
+    !overviewVisible &&
+    shownPanes.some((p) => p.repoKey !== null && state.links[p.repoKey] !== undefined)
   const paneMarks: Record<string, 1 | 2> = {}
   if (layout.enabled) {
     const [first, second] = layout.panes
@@ -290,6 +308,8 @@ export function App() {
           links={state.links}
           selectedKey={selectedKey}
           paneMarks={paneMarks}
+          showDetails={showDetails}
+          onDetailsSlot={onDetailsSlot}
           onSelect={selectRepo}
           onOpenInSplit={openRepoInSplit}
           onConnect={() => openSettings('integrations')}
@@ -329,6 +349,8 @@ export function App() {
           links={state.links}
           loading={anyLoading}
           onLinksChanged={() => void refreshLinks()}
+          detailsSlots={detailsSlots}
+          onOpenRepo={selectRepo}
           overviewLabel={homeVisible ? 'Home' : undefined}
           overview={
             homeVisible ? (

@@ -72,7 +72,13 @@ export type MainApi = Omit<Api, 'local'> & {
 export interface Ui {
   /** `null` when cancelled. */
   pickFolder(title: string): Promise<string | null>
-  confirm(options: { message: string; detail: string; confirmLabel: string }): Promise<boolean>
+  confirm(options: {
+    message: string
+    detail: string
+    confirmLabel: string
+    /** Shows the warning icon instead of the question mark. */
+    warning?: boolean
+  }): Promise<boolean>
   reveal(path: string): void
   openExternal(url: string): Promise<void>
   /** Shows the icon in the Dock and on every window. */
@@ -126,6 +132,7 @@ export type GitOps = Pick<
   | 'stashPop'
   | 'stashDrop'
   | 'cherryPick'
+  | 'selectionInfo'
   | 'merge'
   | 'getOperation'
   | 'continueOperation'
@@ -136,6 +143,7 @@ export type GitOps = Pick<
   | 'createTag'
   | 'deleteTag'
   | 'getTagRemote'
+  | 'remoteTags'
   | 'pushTag'
   | 'deleteRemoteTag'
   | 'revert'
@@ -460,7 +468,15 @@ function checkDiffRequest(request: unknown): DiffRequest {
   }
   const [path] = checkFileList([r.path])
   if (r.source === 'commit' && typeof r.hash !== 'string') throw new Error('Invalid commit hash')
-  return { source: r.source, path, hash: r.source === 'commit' ? r.hash : undefined }
+  if (r.from !== undefined && (r.source !== 'commit' || typeof r.from !== 'string')) {
+    throw new Error('Invalid commit hash')
+  }
+  return {
+    source: r.source,
+    path,
+    hash: r.source === 'commit' ? r.hash : undefined,
+    ...(r.from !== undefined ? { from: r.from } : {})
+  }
 }
 
 export function createService(deps: ServiceDeps): {
@@ -1111,6 +1127,10 @@ export function createService(deps: ServiceDeps): {
       get: guard(async (accountId) => {
         const account = requireAccount(accountId)
         return makeProvider(account, requireToken(account)).getProfile()
+      }),
+      wrapped: guard(async (accountId) => {
+        const account = requireAccount(accountId)
+        return makeProvider(account, requireToken(account)).wrapped(new Date())
       })
     },
     changes: {
@@ -1133,6 +1153,14 @@ export function createService(deps: ServiceDeps): {
         if (parseRepoKey(repoKey).accountId === LOCAL_ACCOUNT) {
           throw new Error('Use Remove to forget a local repository')
         }
+        const folder = store.getLinks()[repoKey as string]
+        const ok = await ui.confirm({
+          message: 'Unlink this folder?',
+          detail: `GitDeck stops using ${folder ?? 'the folder'} for this repository. Nothing on disk is deleted, and you can link it again later.`,
+          confirmLabel: 'Unlink',
+          warning: true
+        })
+        if (!ok) return
         await store.removeLink(repoKey)
       }),
       clone: guard(cloneInto),
@@ -1504,8 +1532,16 @@ export function createService(deps: ServiceDeps): {
       }),
       cherryPick: guard(async (path, hash) => {
         linkedRepoKey(path)
-        if (typeof hash !== 'string') throw new Error('Invalid commit hash')
-        return serial(path, () => git.cherryPick(path, hash))
+        const list = Array.isArray(hash) ? hash : [hash]
+        if (list.length === 0 || list.length > 500 || list.some((h) => typeof h !== 'string')) {
+          throw new Error('Invalid commit hash')
+        }
+        return serial(path, () => git.cherryPick(path, list))
+      }),
+      selection: guard(async (path, hashes) => {
+        linkedRepoKey(path)
+        if (!Array.isArray(hashes) || hashes.length > 500) throw new Error('Invalid commit hash')
+        return git.selectionInfo(path, hashes)
       }),
       merge: guard(async (path, branch, mode) => {
         linkedRepoKey(path)
@@ -1603,6 +1639,13 @@ export function createService(deps: ServiceDeps): {
           (env, onLine) => git.pushTag(path, tag, env, onLine),
           git.getTagRemote
         )
+      }),
+      remoteTags: guard(async (path) => {
+        const repoKey = linkedRepoKey(path)
+        if ((await git.getRemotes(path)).length === 0) return null
+        // Not through withRemote: a read must not block, or be blocked by, a push or pull.
+        const target = await git.getTagRemote(path)
+        return git.remoteTags(path, remoteAuthEnv(repoKey, target.url))
       }),
       deleteRemoteTag: guard(async (path, name) => {
         linkedRepoKey(path)

@@ -3,6 +3,7 @@ import { cn } from '@/lib/cn'
 
 const TONE = {
   neutral: 'bg-secondary text-muted-foreground',
+  accent: 'bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-(--accent-text)',
   warning: 'bg-(--warning-bg) text-(--warning-text)',
   success: 'bg-(--success-bg) text-(--success-text)',
   danger: 'bg-(--danger-bg) text-(--danger-text)',
