@@ -358,6 +358,7 @@ export function RepoDetails({
         type="button"
         className="sticky top-0 z-1 flex h-7.5 cursor-pointer items-center gap-2 rounded-md border-0 bg-card px-2.5 text-left font-semibold text-foreground hover:bg-accent"
         aria-expanded={paneOpen}
+        title={branch ? `${repoName} · ${branch}` : repoName}
         onClick={() => toggle('pane')}
       >
         <Chevron open={paneOpen} />
@@ -367,9 +368,10 @@ export function RepoDetails({
         >
           {paneNumber}
         </span>
-        <span className="min-w-0 flex-1 truncate">{repoName}</span>
+        {/* The name keeps its width; the branch only gets what is left. */}
+        <span className="min-w-0 truncate">{repoName}</span>
         {branch ? (
-          <span className="truncate font-mono text-[12px] font-normal text-muted-foreground">
+          <span className="min-w-0 flex-1 truncate text-right font-mono text-[12px] font-normal text-muted-foreground">
             {branch}
           </span>
         ) : null}
