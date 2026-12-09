@@ -1470,3 +1470,16 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - Whether the branch was checked in a running window. The Known limits list has no "not checked" bullet for the range feature, because the branch notes do not say either way.
   - Whether a merge commit inside a selected range is picked against its first parent, as a single merge commit is. `tests/git-merge.test.ts` covers only a single merge commit.
   - The `Shift+Up` and `Shift+Down` keys, which are taken from the branch notes and were not run here.
+
+## 2026-12-09: README sync for the details panel gap (fix/details-sticky-gap)
+
+- **Question:** the branch moves 4 px of top padding in the sidebar's repository details panel, from the scroll container onto the non-split wrapper of `RepoDetails`, so the sticky pane header sits flush. Does the README need a change?
+- **Decision and why:**
+  - Features, Install, Known limits and More detail unchanged. The README never describes the header gap, and the sidebar details panel is already listed under Known limits as not checked in a running window.
+  - Progress stays at 46 of 46. `PLAN.md` has no unticked boxes, so the checklist matches it.
+  - Token-use block refreshed with `pnpm usage`: date 2026-12-09, 113 subagent runs (was 111). The token figures are unchanged, and the table keeps the Prettier alignment used before.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine.
+  - `pnpm format:check` was not run, because this sync was limited to read-only git and `pnpm usage`. The commit `📝 (docs): sync README` is left to the caller.
+- **Not verified:**
+  - Prettier on `README.md` and `docs/DECISIONS.md` (`pnpm format:check` not run).
+  - The header gap in a running window. The change was read from the diff only.

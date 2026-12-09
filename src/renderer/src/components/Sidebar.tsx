@@ -400,7 +400,7 @@ export function Sidebar({
               <DetailsGrip ratio={ratio} onChange={saveRatio} />
               <section
                 aria-label="Repository details"
-                className="min-h-0 overflow-y-auto pt-1 pb-2"
+                className="min-h-0 overflow-y-auto pb-2"
                 style={{ flex: `${100 - ratio} 1 0` }}
               >
                 <div ref={slotRefs[0]} />

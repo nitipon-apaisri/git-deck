@@ -350,7 +350,7 @@ export function RepoDetails({
     </>
   )
 
-  if (!split) return <div className="flex flex-col">{body}</div>
+  if (!split) return <div className="flex flex-col pt-1">{body}</div>
   const paneOpen = isOpen('pane')
   return (
     <div className="flex flex-col">
