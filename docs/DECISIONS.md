@@ -8,6 +8,20 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-09: README sync for fix/details-header-name
+
+- **Question:** commit 7e0f155 changes the Split View pane header in the sidebar's details panel (`RepoDetails.tsx`). The repo name keeps its width, the branch truncates first, and the header gets a `title` tooltip with `repo · branch`. Does the README change?
+- **Options considered:** a Features table change (not chosen: no Features row describes this header); a More detail change to the Sidebar bullet (not chosen: the bullet already says the Split View panel is headed by the pane number, the repository name and the branch, and that is still true); a Known limits line for the header (not chosen: the existing line that says the sidebar details panel was not checked in a running window already covers this header, and the diff does not say it was checked); a Progress change (not chosen: this is a fix, not a PLAN.md phase); a CHANGELOG entry (not chosen: CHANGELOG.md is written at release time and has no Unreleased section).
+- **Decision and why:**
+  - README content: unchanged. The header's name and branch are read from `RepoDetails.tsx` (the name span and the branch span, and the `title` on the button). The README sentence still holds.
+  - Token-use block: `pnpm usage` ran on 2026-12-09 (1 machine, 125 sessions, 114 subagent runs, 743M total). The intro sentence now says 114 subagent runs, because the last sync said 113. The table is replaced with the script's output unchanged, not padded to Prettier's columns. The closing sentence is the same as before. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - Install, Features, Known limits and Progress: unchanged. Progress stays at 46 of 46. PLAN.md was read in full and no box in it is unticked. Its 44 numbered phases, with 14a, 14b, 15a and 15b split, make 46, which matches the README list.
+- **Not done:** Prettier and `pnpm format:check` were not run. This sync allows only read-only git and `pnpm usage` in Bash. The pasted token table is not in Prettier's column style, so the caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing. No commit, push or merge was made.
+- **Not verified:**
+  - The header's name-first truncation and the tooltip in a running window. No display was used. The truncation is read from the class names and the code comment only.
+  - The full `git diff develop...HEAD` was not read. This sync allows only `--stat`, which shows one file, 4 insertions and 2 deletions, plus the final `RepoDetails.tsx`.
+  - Tests, typecheck and lint were not run.
+
 ## 2026-12-08: README sync for feat/stash-dialog-style
 
 - **Question:** the branch's one commit (a507ec4) restyles the Stash dialog to match the Tags dialog. It drops the Close footer, labels the field "Message (optional)", and puts a remembered "Include untracked files" switch on the same row as the Stash changes button. That button shows "Stashing…" with a spinner while busy. Apply, Pop and Drop are icon buttons, with a per-row spinner, and Drop turns the danger colour on hover. The list scrolls past `max-h-80`. Does the README need a change?
