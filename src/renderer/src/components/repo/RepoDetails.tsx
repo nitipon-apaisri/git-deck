@@ -356,7 +356,7 @@ export function RepoDetails({
     <div className="flex flex-col">
       <button
         type="button"
-        className="sticky top-0 z-1 flex h-7.5 cursor-pointer items-center gap-2 rounded-md border-0 bg-card px-2.5 text-left font-semibold text-foreground hover:bg-accent"
+        className="sticky -top-1 z-1 flex h-7.5 cursor-pointer items-center gap-2 rounded-md border-0 bg-card px-2.5 text-left font-semibold text-foreground hover:bg-accent"
         aria-expanded={paneOpen}
         onClick={() => toggle('pane')}
       >
