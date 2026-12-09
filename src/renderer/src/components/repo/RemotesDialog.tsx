@@ -1,14 +1,12 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
-import type { BranchList, LocalRemote } from '@shared/types'
+import type { LocalRemote } from '@shared/types'
 import { errorMessage } from '../../lib/errors'
-import { remoteFormProblem, sameUrlRemote, upstreamRemote } from '../../lib/historyView'
+import { remoteFormProblem, sameUrlRemote } from '../../lib/historyView'
 import { Badge, Button, Dialog, ErrorBanner, IconButton, TextInput } from '../ui'
 
 interface RemotesDialogProps {
   /** The linked folder. */
   path: string
-  /** The folder's branches, to mark the remote the current branch tracks. */
-  branches: BranchList | null
   /** Something changed: branches and the push and pull buttons read the folder again. */
   onChanged: () => void
   onClose: () => void
@@ -19,7 +17,7 @@ const ROW = 'flex items-center gap-2 rounded-md bg-secondary px-3 py-2'
 const INPUT = 'h-8 bg-card'
 
 /** Add, rename and remove the remotes of a folder. URLs never carry a token. */
-export function RemotesDialog({ path, branches, onChanged, onClose }: RemotesDialogProps) {
+export function RemotesDialog({ path, onChanged, onClose }: RemotesDialogProps) {
   const [remotes, setRemotes] = useState<LocalRemote[] | null>(null)
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
@@ -49,8 +47,6 @@ export function RemotesDialog({ path, branches, onChanged, onClose }: RemotesDia
     }
   }, [path, version])
 
-  const upstream = branches?.local.find((b) => b.current)?.upstream ?? null
-  const inUse = upstreamRemote(upstream, remotes?.map((r) => r.name) ?? [])
   const empty = remotes?.length === 0
   const addOpen = adding || empty
   const duplicate = remotes ? sameUrlRemote(url, remotes) : null
@@ -106,6 +102,10 @@ export function RemotesDialog({ path, branches, onChanged, onClose }: RemotesDia
     if (!renaming || !renaming.to.trim()) return
     const { from, to } = renaming
     if (await act(() => window.api.local.renameRemote(path, from, to.trim()))) setRenaming(null)
+  }
+
+  function switchTo(remote: LocalRemote): Promise<boolean> {
+    return act(() => window.api.local.setDefaultRemote(path, remote.name))
   }
 
   async function remove(remote: string): Promise<void> {
@@ -196,8 +196,8 @@ export function RemotesDialog({ path, branches, onChanged, onClose }: RemotesDia
                     <div className="min-w-0 flex-1">
                       <p className="m-0 flex items-center gap-2 font-medium [overflow-wrap:anywhere]">
                         {remote.name}
-                        {inUse === remote.name ? (
-                          <span title={`${branches?.current} tracks ${upstream}`}>
+                        {remote.inUse ? (
+                          <span title="Pull and push use it for the current branch">
                             <Badge tone="accent">in use</Badge>
                           </span>
                         ) : null}
@@ -206,6 +206,14 @@ export function RemotesDialog({ path, branches, onChanged, onClose }: RemotesDia
                         {remote.url}
                       </p>
                     </div>
+                    {remotes.length > 1 && !remote.inUse ? (
+                      <IconButton
+                        label={`Use ${remote.name} for pull and push`}
+                        icon="check"
+                        disabled={busy}
+                        onClick={() => void switchTo(remote)}
+                      />
+                    ) : null}
                     <IconButton
                       label={`Rename ${remote.name}`}
                       icon="edit"

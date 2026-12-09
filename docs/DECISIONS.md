@@ -8,6 +8,30 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-09: choosing a remote also moves the branch
+
+- **Question:** the dialog showed **in use** on `origin` (the upstream) and **default** on another remote at once, which confused. Should the choice win over the upstream?
+- **Options considered:** keep two badges (not chosen: confusing, and the choice did nothing for a tracked branch); let the choice override the upstream at pull and push time with an explicit remote and branch (not chosen: more git surface); make the choice move the current branch's upstream (chosen).
+- **Decision and why:** one **in use** badge, from `getRemoteTarget`. Choosing a remote re-points the current branch to `<remote>/<branch>` when that exists, otherwise drops its upstream so the next push publishes there (a pull says to push first). Other branches keep theirs. The same action is in the sidebar remote's right-click menu.
+- **Not verified:** a running window.
+
+## 2026-12-09: README sync for feat/default-remote
+
+- **Question:** the branch adds a default remote per folder (Phase 45). Where is the choice stored, and which remote do pull and push use first? Does the README change, and what is unchecked?
+- **Options considered:** store the choice in `config.json` (not chosen: PLAN.md says the folder's own git config, so no new store); store it as `gitdeck.remote` in the folder's git config (chosen); pull and push use the default before the upstream (not chosen: the branch's upstream remote is the more exact choice, so it wins); a Features row (not chosen: the Change row still holds); a Known limits line for the host link (chosen, because PLAN.md says the link still matches any remote).
+- **Decision and why:**
+  - Storage: `gitdeck.remote` in the folder's git config. A rename carries it along and a removal clears it, both as PLAN.md Phase 45 says.
+  - Order for pull and push: upstream remote, then the chosen default, then `origin`, then the only remote. Upstream wins because it is the remote the branch already tracks.
+  - README: the History operations bullet gets the default-remote sentence and the pull and push order. Known limits gets one line: the badge and check button were not checked in a running window, and the host link still matches any remote.
+  - Features table, Install and Progress: the Change row still holds. Progress now lists Phase 45 as ticked, and the count is 47 of 47. All Phase 45 boxes in PLAN.md are ticked.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-09, 125 sessions, 115 subagent runs, 743M total). Its output replaced the intro sentence and table, unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** Prettier and `pnpm format:check` were not run. This sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing. The pasted token table is not in Prettier's column style. No commit, push or merge was made.
+- **Not verified:**
+  - The Remotes dialog's default badge and check button, light and dark. No display was used.
+  - The pull and push order and the rename and removal rules in `getRemoteTarget` (`src/main/git.ts`) were not read. They are taken from PLAN.md Phase 45.
+  - That the host link matches any remote. This is taken from the PLAN.md out-of-scope note, not from `service.ts`.
+  - `tests/git-remote.test.ts`, tests, typecheck and lint were not run.
+
 ## 2026-12-09: README sync for fix/details-header-name
 
 - **Question:** commit 7e0f155 changes the Split View pane header in the sidebar's details panel (`RepoDetails.tsx`). The repo name keeps its width, the branch truncates first, and the header gets a `title` tooltip with `repo · branch`. Does the README change?

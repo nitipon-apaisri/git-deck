@@ -145,6 +145,13 @@ export function RepoDetails({
       : [])
   ]
   const remoteMenu = (r: LocalRemote): MenuEntry[] => [
+    ...(lists && lists.remotes.length > 1 && !r.inUse
+      ? [
+          item('use', 'Use for pull and push', 'check', () =>
+            onRun(`Could not switch to ${r.name}`, () => api.setDefaultRemote(path, r.name))
+          )
+        ]
+      : []),
     copy('copy', 'Copy URL', r.url),
     item('rename', 'Rename…', 'edit', () => onOpenDialog('remotes')),
     sep,
@@ -220,7 +227,11 @@ export function RepoDetails({
             onClick={() => onOpenDialog('remotes')}
             onContextMenu={openMenu(`Actions for ${r.name}`, () => remoteMenu(r))}
           >
-            {r.name} <span className="font-mono text-[12px] text-muted-foreground">{r.url}</span>
+            {r.name}
+            {r.inUse ? (
+              <span className="text-[11px] text-(--accent-text)"> · in use</span>
+            ) : null}{' '}
+            <span className="font-mono text-[12px] text-muted-foreground">{r.url}</span>
           </TreeRow>
         ))}
       </Section>
