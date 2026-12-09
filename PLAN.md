@@ -864,10 +864,11 @@ Runs on `phase/44-overview-dashboard`. Redesign of the Overview tab in the style
 Runs on `feat/default-remote`. With several remotes and none named `origin`, pull and push stopped with "Set an upstream first". The user can now choose a default remote per folder.
 
 - [x] Stored in the folder's own git config as `gitdeck.remote`; no new store. `getRemoteTarget` order: the branch's upstream remote, the chosen remote (ignored when it no longer exists), `origin`, the only remote, else an error that points to the Remotes dialog. A rename carries the choice along; a removal clears it.
-- [x] IPC `local:setDefaultRemote` (`null` clears). `local.remotes` marks the chosen one with `isDefault`. The Remotes dialog shows a **default** badge and a check button on each row when there are two or more remotes; clicking the current default clears it.
+- [x] Choosing a remote also moves the current branch onto it: its upstream becomes `<remote>/<branch>` when that exists, else the upstream is dropped so the next push publishes there. Other branches keep their upstream.
+- [x] IPC `local:setDefaultRemote`. `local.remotes` marks the remote pull and push use for the current branch with `inUse`: one **in use** badge, no second badge. A check button in the Remotes dialog and **Use for pull and push** in a sidebar remote's right-click menu choose a remote (shown with two or more remotes, on those not in use); the sidebar row also shows "in use".
 - Out of scope: using the chosen remote for the host link (`service.ts` matches any remote), a per-branch remote.
 
-**Verify:** `tests/git-remote.test.ts` (tie-break, upstream wins, rename, remove); `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format:check`; open the Remotes dialog with two remotes and check the badge and button, light and dark.
+**Verify:** `tests/git-remote.test.ts` (tie-break, the branch moves onto the chosen remote, rename, remove); `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format:check`; open the Remotes dialog with two remotes and check the badge and button, light and dark.
 
 ---
 

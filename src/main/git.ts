@@ -775,15 +775,40 @@ export async function getDefaultRemote(cwd: string): Promise<string | null> {
   return name && (await remoteExists(cwd, name)) ? name : null
 }
 
-/** Chooses the remote pull and push use when the branch has no upstream. `null` clears it. */
+/**
+ * Chooses the remote pull and push use: the default for branches with no upstream, and now
+ * for the current branch too. A branch tracking another remote follows `name/<branch>` when it
+ * exists there; otherwise it loses its upstream, so the next push publishes it on `name`.
+ * `null` only clears the default.
+ */
 export async function setDefaultRemote(cwd: string, name: string | null): Promise<void> {
   if (name === null) {
     await tryRun(cwd, ['config', '--local', '--unset', DEFAULT_REMOTE_KEY])
     return
   }
   await assertRemoteName(cwd, name)
-  if (!(await remoteExists(cwd, name))) throw new Error(`There is no remote "${name}"`)
+  const remotes = await getRemotes(cwd)
+  if (!remotes.some((r) => r.name === name)) throw new Error(`There is no remote "${name}"`)
   await run(cwd, ['config', '--local', DEFAULT_REMOTE_KEY, name])
+  const branch = await currentBranch(cwd)
+  if (!branch) return
+  const upstream = await tryRun(cwd, [
+    'rev-parse',
+    '--abbrev-ref',
+    '--symbolic-full-name',
+    `${branch}@{upstream}`
+  ])
+  if (!upstream) return
+  const current = remotes
+    .map((r) => r.name)
+    .filter((n) => upstream.startsWith(`${n}/`))
+    .sort((a, b) => b.length - a.length)[0]
+  if (!current || current === name) return
+  if (await refExists(cwd, `refs/remotes/${name}/${branch}`)) {
+    await run(cwd, ['branch', '--set-upstream-to', `${name}/${branch}`, branch])
+  } else {
+    await run(cwd, ['branch', '--unset-upstream', branch])
+  }
 }
 
 /**

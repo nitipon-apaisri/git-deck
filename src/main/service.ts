@@ -1699,11 +1699,13 @@ export function createService(deps: ServiceDeps): {
       }),
       remotes: guard(async (path) => {
         linkedRepoKey(path)
-        const [remotes, chosen] = await Promise.all([
-          git.getRemotes(path),
-          git.getDefaultRemote(path)
-        ])
-        return remotes.map((r) => ({ ...r, isDefault: r.name === chosen }))
+        const remotes = await git.getRemotes(path)
+        // Detached HEAD or an unresolved tie: no remote is in use.
+        const used = await git.getRemoteTarget(path).then(
+          (t) => t.remote,
+          () => null
+        )
+        return remotes.map((r) => ({ ...r, inUse: r.name === used }))
       }),
       setDefaultRemote: guard(async (path, name) => {
         linkedRepoKey(path)

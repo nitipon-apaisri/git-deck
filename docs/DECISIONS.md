@@ -8,6 +8,13 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-09: choosing a remote also moves the branch
+
+- **Question:** the dialog showed **in use** on `origin` (the upstream) and **default** on another remote at once, which confused. Should the choice win over the upstream?
+- **Options considered:** keep two badges (not chosen: confusing, and the choice did nothing for a tracked branch); let the choice override the upstream at pull and push time with an explicit remote and branch (not chosen: more git surface); make the choice move the current branch's upstream (chosen).
+- **Decision and why:** one **in use** badge, from `getRemoteTarget`. Choosing a remote re-points the current branch to `<remote>/<branch>` when that exists, otherwise drops its upstream so the next push publishes there (a pull says to push first). Other branches keep theirs. The same action is in the sidebar remote's right-click menu.
+- **Not verified:** a running window.
+
 ## 2026-12-09: README sync for feat/default-remote
 
 - **Question:** the branch adds a default remote per folder (Phase 45). Where is the choice stored, and which remote do pull and push use first? Does the README change, and what is unchecked?

@@ -294,8 +294,8 @@ export interface LocalRemote {
   name: string
   /** Credentials already stripped. */
   url: string
-  /** Chosen for pull and push when a branch has no upstream. Set only by `local.remotes`. */
-  isDefault?: boolean
+  /** The remote pull and push use for the current branch. Set only by `local.remotes`. */
+  inUse?: boolean
 }
 
 export interface LocalBranch {
