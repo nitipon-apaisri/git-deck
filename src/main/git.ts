@@ -767,9 +767,28 @@ export interface RemoteTarget {
   branch: string
 }
 
+const DEFAULT_REMOTE_KEY = 'gitdeck.remote'
+
+/** The remote the user chose for this folder, or `null` when none is set or it no longer exists. */
+export async function getDefaultRemote(cwd: string): Promise<string | null> {
+  const name = await tryRun(cwd, ['config', '--local', '--get', DEFAULT_REMOTE_KEY])
+  return name && (await remoteExists(cwd, name)) ? name : null
+}
+
+/** Chooses the remote pull and push use when the branch has no upstream. `null` clears it. */
+export async function setDefaultRemote(cwd: string, name: string | null): Promise<void> {
+  if (name === null) {
+    await tryRun(cwd, ['config', '--local', '--unset', DEFAULT_REMOTE_KEY])
+    return
+  }
+  await assertRemoteName(cwd, name)
+  if (!(await remoteExists(cwd, name))) throw new Error(`There is no remote "${name}"`)
+  await run(cwd, ['config', '--local', DEFAULT_REMOTE_KEY, name])
+}
+
 /**
- * The remote a pull or push talks to: the upstream's remote, else `origin`, else the only
- * remote. Never a guess between several.
+ * The remote a pull or push talks to: the upstream's remote, else the one the user chose, else
+ * `origin`, else the only remote. Never a guess between several.
  */
 export async function getRemoteTarget(cwd: string): Promise<RemoteTarget> {
   const branch = await currentBranch(cwd)
@@ -781,9 +800,13 @@ export async function getRemoteTarget(cwd: string): Promise<RemoteTarget> {
   const hasUpstream = !!tracked && tracked !== '.' && !!merge
   const name = hasUpstream
     ? tracked
-    : (remotes.find((r) => r.name === 'origin') ?? (remotes.length === 1 ? remotes[0] : null))?.name
+    : ((await getDefaultRemote(cwd)) ??
+      (remotes.find((r) => r.name === 'origin') ?? (remotes.length === 1 ? remotes[0] : null))
+        ?.name)
   if (!name)
-    throw new Error('Several remotes exist and none is named origin. Set an upstream first.')
+    throw new Error(
+      'Several remotes exist and none is named origin. Choose a default remote in the Remotes dialog.'
+    )
   const remote = remotes.find((r) => r.name === name)
   if (!remote) throw new Error(`The remote "${name}" is not configured`)
   return { remote: remote.name, url: remote.url, hasUpstream, branch }
@@ -1981,13 +2004,18 @@ export async function renameRemote(cwd: string, from: string, to: string): Promi
   await assertRemoteName(cwd, to)
   if (!(await remoteExists(cwd, from))) throw new Error(`There is no remote "${from}"`)
   if (await remoteExists(cwd, to)) throw new Error(`The remote "${to}" already exists`)
+  const chosen = await getDefaultRemote(cwd)
   await run(cwd, ['remote', 'rename', '--', from, to])
+  if (chosen === from) await setDefaultRemote(cwd, to)
 }
 
 export async function removeRemote(cwd: string, name: string): Promise<void> {
   await assertRemoteName(cwd, name)
   if (!(await remoteExists(cwd, name))) throw new Error(`There is no remote "${name}"`)
+  const chosen = await getDefaultRemote(cwd)
   await run(cwd, ['remote', 'remove', '--', name])
+  // A later remote of the same name must not inherit the choice.
+  if (chosen === name) await setDefaultRemote(cwd, null)
 }
 
 // Rebase and hunk staging

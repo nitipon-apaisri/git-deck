@@ -8,7 +8,11 @@ import {
   deleteBranch,
   deleteRemoteBranch,
   getRemoteBranchTarget,
+  getDefaultRemote,
   getRemoteTarget,
+  removeRemote,
+  renameRemote,
+  setDefaultRemote,
   listBranches,
   pull,
   push,
@@ -316,6 +320,34 @@ test('push picks origin among several remotes and refuses to guess otherwise', a
   assert.equal((await getRemoteTarget(work)).remote, 'origin')
   git(work, 'remote', 'rename', 'origin', 'upstream')
   await assert.rejects(getRemoteTarget(work), /Several remotes/)
+})
+
+test('a chosen default remote breaks the tie, but an upstream still wins', async () => {
+  const { work } = cloned()
+  const extra = tempDir('gitdeck-extra-')
+  git(extra, 'init', '-q', '--bare', '-b', 'main')
+  git(work, 'remote', 'add', 'backup', extra)
+  git(work, 'remote', 'rename', 'origin', 'upstream')
+  await createBranch(work, 'topic', null, true)
+  await setDefaultRemote(work, 'backup')
+  assert.equal((await getRemoteTarget(work)).remote, 'backup')
+  // `main` tracks `upstream/main`: git follows that, not the choice.
+  await checkout(work, { kind: 'branch', name: 'main' })
+  assert.equal((await getRemoteTarget(work)).remote, 'upstream')
+  await assert.rejects(setDefaultRemote(work, 'nope'), /no remote/)
+})
+
+test('the default remote follows a rename and is dropped with its remote', async () => {
+  const { work } = cloned()
+  const extra = tempDir('gitdeck-extra-')
+  git(extra, 'init', '-q', '--bare', '-b', 'main')
+  git(work, 'remote', 'add', 'backup', extra)
+  await setDefaultRemote(work, 'backup')
+  await renameRemote(work, 'backup', 'mirror')
+  assert.equal(await getDefaultRemote(work), 'mirror')
+  await removeRemote(work, 'mirror')
+  git(work, 'remote', 'add', 'mirror', extra)
+  assert.equal(await getDefaultRemote(work), null)
 })
 
 test('push and pull leave no token in the repository config', async () => {

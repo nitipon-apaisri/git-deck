@@ -859,6 +859,18 @@ Runs on `phase/44-overview-dashboard`. Redesign of the Overview tab in the style
 
 **Verify:** tests for local README path resolution (case, missing, oversize), provider `readme` normalisation (base64, raw, 404) and the sanitizer (script, `onerror`, `javascript:` URL, relative image, table kept); `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format:check`, `pnpm build`; run the app and check Overview wide and in a narrow Split View pane, light and dark, loading, empty and error states, and a README with tables, images and code; `impeccable detect` on changed files and the `design-qa` subagent.
 
+## Phase 45 — Default remote
+
+Runs on `feat/default-remote`. With several remotes and none named `origin`, pull and push stopped with "Set an upstream first". The user can now choose a default remote per folder.
+
+- [x] Stored in the folder's own git config as `gitdeck.remote`; no new store. `getRemoteTarget` order: the branch's upstream remote, the chosen remote (ignored when it no longer exists), `origin`, the only remote, else an error that points to the Remotes dialog. A rename carries the choice along; a removal clears it.
+- [x] IPC `local:setDefaultRemote` (`null` clears). `local.remotes` marks the chosen one with `isDefault`. The Remotes dialog shows a **default** badge and a check button on each row when there are two or more remotes; clicking the current default clears it.
+- Out of scope: using the chosen remote for the host link (`service.ts` matches any remote), a per-branch remote.
+
+**Verify:** `tests/git-remote.test.ts` (tie-break, upstream wins, rename, remove); `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format:check`; open the Remotes dialog with two remotes and check the badge and button, light and dark.
+
+---
+
 ---
 
 ## Graph algorithm (src/shared/graph-layout.ts)

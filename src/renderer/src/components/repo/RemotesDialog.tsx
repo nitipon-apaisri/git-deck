@@ -108,6 +108,11 @@ export function RemotesDialog({ path, branches, onChanged, onClose }: RemotesDia
     if (await act(() => window.api.local.renameRemote(path, from, to.trim()))) setRenaming(null)
   }
 
+  /** Clicking the current default clears it, back to upstream, then `origin`. */
+  function chooseDefault(remote: LocalRemote): Promise<boolean> {
+    return act(() => window.api.local.setDefaultRemote(path, remote.isDefault ? null : remote.name))
+  }
+
   async function remove(remote: string): Promise<void> {
     if (await act(() => window.api.local.removeRemote(path, remote))) setRemoving(null)
   }
@@ -201,11 +206,28 @@ export function RemotesDialog({ path, branches, onChanged, onClose }: RemotesDia
                             <Badge tone="accent">in use</Badge>
                           </span>
                         ) : null}
+                        {remote.isDefault ? (
+                          <span title="Pull and push use it when the branch has no upstream">
+                            <Badge tone="accent">default</Badge>
+                          </span>
+                        ) : null}
                       </p>
                       <p className="m-0 font-mono text-[12px] text-muted-foreground [overflow-wrap:anywhere]">
                         {remote.url}
                       </p>
                     </div>
+                    {remotes.length > 1 ? (
+                      <IconButton
+                        label={
+                          remote.isDefault
+                            ? `Stop using ${remote.name} as the default`
+                            : `Use ${remote.name} as the default`
+                        }
+                        icon="check"
+                        disabled={busy}
+                        onClick={() => void chooseDefault(remote)}
+                      />
+                    ) : null}
                     <IconButton
                       label={`Rename ${remote.name}`}
                       icon="edit"
