@@ -35,7 +35,7 @@ Browse every repository you can reach, read its commit graph, group repositories
 - **Sync button.** In the repository's floating dock, one button runs the next step for the current branch, and its label says which: `Pull ↓3` when the branch is behind its upstream (fast-forward only), else `Push ↑2` when it is ahead, `Publish` when the branch has no upstream yet (it pushes and sets the upstream), else `Fetch`. The `⋯` next to it opens a menu with Pull (fast-forward only), Pull and merge, Push, Fetch and Force push (with lease). In a narrow pane, a pull or push with a count shows only its arrow and number.
 - **Commit graph.** Each row is tinted in its lane's colour behind the graph column. Ref pills take their lane's colour and connect to the commit's node. The node shows the author's avatar: the host's photo when the host sends one for that email (the connected account's photo for the repository's `user.email`), else a pattern made from the email, the same each time. Authors are matched by exact email only. The author column is gone, the graph column is wider by default, and lanes are wider with rounded edges. Each time the graph is shown (a repository opened or switched to, or the Graph tab returned to), skeleton rows cover it for 0.5 s, and longer if the first rows are still loading. The list has one row of empty room after the last commit, so the last commit can be scrolled above the floating dock.
 - **Commit range.** Shift+click a commit, or hold Shift and press Up or Down, to select a range. Two or more commits open a panel with the list, the files they change and a **Cherry pick N commits** button. The button applies them oldest first. It is off when some of them are already on HEAD, and its hover text says so. Files are listed by **Path** or **Tree**, with counts of added (A), modified (M), deleted (D) and renamed (R) files. Clicking a file opens its diff over the whole range, from before the oldest commit to the newest. Drag the divider between the list and the files, or focus it and press Up or Down (20 px a step). Its height is remembered.
-- **History operations.** Tags (create, annotate, push, delete here or on the remote), cherry-pick (a merge commit is picked against its first parent), revert, reset (soft, mixed or hard, with a confirm for hard), remotes (add, rename, remove; the remote the current branch tracks is marked **in use**, and an add that repeats an existing URL shows a warning), rebase onto a branch or commit, and interactive rebase from a graph row (reorder, reword, squash, fixup, drop). Revert and rebase reuse the conflict banner, and a rebase can skip the commit it stopped on. The Tags dialog reads the remote's tags with `git ls-remote --tags` when it opens and after each action. A tag pushed as it is here shows a cloud mark; a tag that differs from the remote shows an alert mark; a tag only on the remote is listed too. All, Local (not pushed) and Remote tabs show a count each. The create form has a name, a message box and a **Push to remote** switch (remembered across the app, off and disabled with no remote) beside one **Create tag** button. URLs never carry a token. While a tag is created, pushed or deleted, the Create tag button or that tag's row shows a spinner.
+- **History operations.** Tags (create, annotate, push, delete here or on the remote), cherry-pick (a merge commit is picked against its first parent), revert, reset (soft, mixed or hard, with a confirm for hard), remotes (add, rename, remove; the remote the current branch tracks is marked **in use**, and an add that repeats an existing URL shows a warning; with two or more remotes, a check button sets the folder's **default** remote, kept in the folder's git config as `gitdeck.remote`), rebase onto a branch or commit, and interactive rebase from a graph row (reorder, reword, squash, fixup, drop). Revert and rebase reuse the conflict banner, and a rebase can skip the commit it stopped on. The Tags dialog reads the remote's tags with `git ls-remote --tags` when it opens and after each action. A tag pushed as it is here shows a cloud mark; a tag that differs from the remote shows an alert mark; a tag only on the remote is listed too. All, Local (not pushed) and Remote tabs show a count each. The create form has a name, a message box and a **Push to remote** switch (remembered across the app, off and disabled with no remote) beside one **Create tag** button. URLs never carry a token. While a tag is created, pushed or deleted, the Create tag button or that tag's row shows a spinner. Pull and push pick their remote in this order: the branch's upstream remote, the folder's default, `origin`, then the only remote.
 - **Merge.** From a branch's menu: fast-forward, a merge commit (`--no-ff`), or squash. A squash makes one commit with no message dialog. A squash that conflicts is undone and reported, not resolved in the app.
 - **Conflicts.** A file with conflict regions opens in a full-window view. A is ours and B is theirs, each the whole file with syntax colours, and the two panes scroll together. A checkbox per conflict takes a side (A only, B only, or both, A then B). A checkbox in each pane's header takes that side for every conflict. The Output pane below shows the file as it will be saved, each line marked with its origin: A, B, C (common ancestor), E (edited) or `!` (unresolved). The bar has previous and next conflict (Alt+Up and Alt+Down), Use the ancestor, Edit and Undo; Undo all is in the footer. A whole-file conflict, such as a file deleted on one side, keeps the small dialog.
 - **Branch picker.** A click or Enter on a branch checks it out. The picker groups the current branch, Recent (up to 5, from the reflog), Local, and Remote (origin) with only the remote branches that have no local copy. Each row has a `⋯` that opens its actions (merge, delete, copy) after a short hover, on click, or with the Right arrow.
@@ -208,6 +208,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - Line staging checkboxes appear in the Unified view only. Split view stages whole hunks.
 - The branch picker (checkout on click, Recent, the hover `⋯`) was not checked in a running window. There is no stash-and-switch prompt for a dirty tree (see `docs/DECISIONS.md`).
 - The Tags dialog's remote marks, its All, Local and Remote tabs and the Push to remote switch were not checked in a running window. The remote read needs network access to the tag remote and gives up after 20 seconds. Without it the dialog shows "Couldn't reach the remote" with a Retry, and no marks. It was not checked against a live remote.
+- The **default** badge and check button in the Remotes dialog were not checked in a running window. The host link (Open on host) still matches any remote, not the chosen default.
 - Split View has two panes at most.
 - The Close pane button in the Split View dock, and the header row that now shows only for an archived or fork repository or a description, were not checked in a running window.
 - Restoring a scope's saved view (repositories, tabs, Split View and overview) was not checked in a running window.
@@ -245,7 +246,7 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-09 (125 sessions and 114 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-09 (125 sessions and 115 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
@@ -259,7 +260,7 @@ Most of the total is cache reads, which are billed at a much lower rate, so the 
 
 ## Progress
 
-**46 of 46 phases done.** Tick a phase here when its PLAN.md checkboxes are done and its branch is merged.
+**47 of 47 phases done.** Tick a phase here when its PLAN.md checkboxes are done and its branch is merged.
 
 <details>
 <summary>Phase checklist</summary>
@@ -310,5 +311,6 @@ Most of the total is cache reads, which are billed at a much lower rate, so the 
 - [x] Phase 42: Git worktrees
 - [x] Phase 43: Home profile
 - [x] Phase 44: Repo Overview dashboard
+- [x] Phase 45: Default remote
 
 </details>
