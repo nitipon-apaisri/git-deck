@@ -245,7 +245,7 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-08 (125 sessions and 111 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-09 (125 sessions and 113 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
