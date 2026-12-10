@@ -8,6 +8,20 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-10: README sync for fix/ghost-pill-margin
+
+- **Question:** commit 328fc3e adds `pr-2` to the hover ghost ref pill in `RefPills.tsx`, so the pill keeps clear of the column edge. Does the README change?
+- **Options considered:** a Features or More detail sentence on the hover ghost pill (not chosen: the README does not describe hover pills, and this is a one-class padding fix); a Known limits line for the unchecked look (not chosen: the diff does not say it was checked or not checked in a running window); a CHANGELOG entry (not chosen: CHANGELOG.md has no Unreleased section and is written at release time).
+- **Decision and why:**
+  - README content: unchanged for this fix. The Commit graph bullet already says ref pills take their lane's colour and connect to the node, and that still holds.
+  - Progress: stays at 47 of 47. PLAN.md has 0 unticked boxes and 225 ticked (counted with grep in this run), and this branch is not a PLAN.md phase. The Phase 45 boxes are all ticked, as the README list shows.
+  - Token-use block: `pnpm usage` ran on 2026-12-10 (1 machine, 125 sessions, 116 subagent runs, 743M total). Its output replaced the intro sentence, unchanged in wording and figures. The table keeps the README's Prettier column widths, because `pnpm format:check` flagged the table as pasted. Only the subagent count and date changed (115 to 116, 2026-12-09 to 2026-12-10).
+  - `docs/token-usage.json` was updated by the script (this machine's entry only): `subagents` 115 to 116.
+- **Not done:** no commit, push or merge. `pnpm format:check` was run after the edit: README.md is no longer flagged. Seven files under `.superpowers/sdd/` are still flagged. They were not touched by this sync and are outside README and docs.
+- **Not verified:**
+  - The ghost pill's padding in a running window. No display was used.
+  - Tests, typecheck and lint were not run.
+
 ## 2026-12-09: choosing a remote also moves the branch
 
 - **Question:** the dialog showed **in use** on `origin` (the upstream) and **default** on another remote at once, which confused. Should the choice win over the upstream?
