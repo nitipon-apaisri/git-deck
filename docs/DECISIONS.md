@@ -1535,3 +1535,23 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Not verified:**
   - Prettier on `README.md` and `docs/DECISIONS.md` (`pnpm format:check` not run).
   - The header gap in a running window. The change was read from the diff only.
+
+## 2026-12-11: README sync for panel resizing (feat/resize-panels)
+
+- **Question:** the branch makes the sidebar, the right-hand panel and the panel under the graph resizable. How is this written in the README, and what stays as it was? The branch adds no PLAN.md phase.
+- **Decision and why:**
+  - The sizes are the ones the user approved: sidebar 240 to 480 px (default 300); right-hand panel 280 to 640 px (default 360), graph at least 360 px; panel under the graph 160 px to 70% of the pane (default 40%). Arrow keys move 16 px. Double-click, Home or Enter reset. No snap to the rail, so `Mod+B` and the collapse button still fold it. Sizes are shared by all repositories and both Split View panes and are kept across restarts.
+  - The right-hand panel name is kept apart from the existing "details panel" (the sidebar's Remotes, Tags, Worktrees and Stashes block). The new bullet is **Panel sizes.** in More detail, right after **Sidebar**. Commit details, a commit range and Changes share one size: in `GitGraph.tsx` the three panels are children of the same grid, which takes the saved size when a row is selected. The Changes panel is in that grid too, and is hidden unless the WIP row is selected (read from the code, not run).
+  - Known limits: one bullet for the handles (drag feel, when the line shows, double-click reset, layout when the sidebar widens), not checked in a running window. One bullet for Home and Project overview side columns, which are not resizable (the user's call).
+  - Features table unchanged. Adding a word to the table would re-pad every row by hand, and the sidebar is not in the table.
+  - Keyboard shortcuts table unchanged. It is not in the sections this sync may edit. Its divider row covers the Split View divider (2%) only. The new handles' keys (arrow keys 16 px, Home, Enter) are not listed there. A later sync should decide whether to add them.
+  - Install unchanged: the diff does not touch `package.json` or the install steps.
+  - Progress unchanged at 47 of 47. `PLAN.md` has no unticked box, and no phase covers this change.
+  - Built with Claude Code block replaced with the `pnpm usage` output: 117 subagent runs (was 116), date 2026-12-10 as printed. The table keeps the Prettier column alignment used in earlier syncs, so only spacing differs from the printed output. The totals are unchanged.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine. It is the only file besides README.md and this log that this sync touched on purpose.
+  - CHANGELOG.md has no unreleased section and was not changed.
+- **Verified:** the diff (`git diff develop...HEAD --stat`: 7 files, `Sidebar.tsx`, `GitGraph.tsx`, `GraphHeader.tsx`, `ResizeHandle.tsx`, `panelSize.ts` in `lib` and `state`, and `tests/panel-size.test.ts`) was read. The limits and defaults match `src/renderer/src/lib/panelSize.ts`. The 760 px narrow threshold and the Split View stacking below 732 px match `lib/splitLayout.ts`.
+- **Not verified:**
+  - The test, typecheck, lint and build results. The user reports they pass; they were not re-run in this sync, because it allows only read-only git and `pnpm usage`.
+  - `pnpm format:check` on `README.md` and this file. The table is padded by eye to the existing Prettier style.
+  - Every resize behaviour in a running window: drag feel, handle visibility, double-click and keyboard reset, and the layout when the sidebar widens.

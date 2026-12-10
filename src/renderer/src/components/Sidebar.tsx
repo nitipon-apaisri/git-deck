@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent
+} from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Account, Project, Repo } from '@shared/types'
 import { timeAgo } from '../lib/format'
@@ -16,7 +23,10 @@ import {
 } from '../lib/sidebarTree'
 import type { AccountRepos } from '../lib/workspaceReducer'
 import { readCollapsed, toggleCollapsed } from '../state/collapsed'
+import { usePanelSize } from '../state/panelSize'
 import { readStored, writeStored } from '../state/storage'
+import { PANEL_SIZES } from '../lib/panelSize'
+import { ResizeHandle } from './ui/ResizeHandle'
 import { clampRatio, DEFAULT_RATIO, DETAILS_RATIO_KEY, parseRatio } from '../lib/detailsSplit'
 import { useNow } from '../state/useNow'
 import { cn } from '../lib/cn'
@@ -126,6 +136,8 @@ export function Sidebar({
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed)
   /** The repo list's share of the height, in percent, when the details panel shows. */
   const [ratio, setRatio] = useState(() => parseRatio(readStored(DETAILS_RATIO_KEY)))
+  const [width, setWidth] = usePanelSize('sidebar')
+  const [resizing, setResizing] = useState(false)
   // Stable refs: a new callback each render would hand the slot back and forth forever.
   const slotRefs = useMemo(
     () =>
@@ -282,162 +294,180 @@ export function Sidebar({
   )
 
   return (
-    <Island
-      as="aside"
-      aria-label="Repositories"
-      // The content keeps its full width while the panel opens, so text does not rewrap.
-      className={cn(
-        'w-(--sidebar-width) flex-none [&>div]:min-w-(--sidebar-width) [&>nav]:min-w-(--sidebar-width)',
-        WIDTH_MOTION
-      )}
-    >
-      {/* Without the filter row, the collapse button still needs its place. */}
-      {loading || loadError || isEmpty ? (
-        <div className="flex justify-end px-2.5 pt-2.5">{collapseButton}</div>
-      ) : null}
-      {loading ? (
-        <SidebarSkeleton />
-      ) : loadError ? (
-        <div className="p-3">
-          <ErrorBanner onRetry={onRetryLoad}>Could not load your accounts: {loadError}</ErrorBanner>
-        </div>
-      ) : isEmpty ? (
-        <div className="flex flex-1 flex-col items-stretch gap-2 p-4">
-          <h2 className="m-0 text-[15px] leading-5.5 font-semibold">No repositories</h2>
-          <p className="m-0 mb-2 text-muted-foreground">
-            Open a local repository, or add an account in Settings.
-          </p>
-          <Button
-            variant="primary"
-            icon="folder"
-            className="w-full justify-center"
-            onClick={onOpenLocal}
-          >
-            Open a repository
-          </Button>
-          <Button className="w-full justify-center" onClick={onConnect}>
-            Connect to
-            <BrandLogo brand="gitlab" />
-            GitLab
-            <span aria-hidden="true">/</span>
-            <BrandLogo brand="github" />
-            GitHub
-          </Button>
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-col gap-2 px-2.5 pt-2.5 pb-2">
-            <div className="flex items-center gap-1">
-              <div className="min-w-0 flex-1">
-                <RepoFilter value={query} onChange={setQuery} scoped={scope !== null} />
-              </div>
-              {collapseButton}
-            </div>
-            {proj.loadError ? (
-              <ErrorBanner onRetry={proj.onRetryLoad}>
-                Could not load your projects: {proj.loadError}
-              </ErrorBanner>
-            ) : null}
-            {proj.error ? (
-              <ErrorBanner onDismiss={proj.onDismissError}>{proj.error}</ErrorBanner>
-            ) : null}
-            {scope ? (
-              <button
-                type="button"
-                className="flex h-7.5 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2.5 text-left text-foreground transition-[background-color,color] duration-(--motion-fast) ease-out hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:font-medium"
-                aria-pressed={proj.overviewActive}
-                onClick={proj.onOverview}
-              >
-                <Icon name="layers" size="sm" />
-                Project overview
-              </button>
-            ) : null}
+    <>
+      <Island
+        as="aside"
+        aria-label="Repositories"
+        // The content keeps its full width while the panel opens, so text does not rewrap.
+        className={cn(
+          'w-(--sidebar-width) flex-none [&>div]:min-w-(--sidebar-width) [&>nav]:min-w-(--sidebar-width)',
+          // The edge follows the pointer, so no easing during a drag.
+          !resizing && WIDTH_MOTION
+        )}
+        style={{ '--sidebar-width': `${width}px` } as CSSProperties}
+      >
+        {/* Without the filter row, the collapse button still needs its place. */}
+        {loading || loadError || isEmpty ? (
+          <div className="flex justify-end px-2.5 pt-2.5">{collapseButton}</div>
+        ) : null}
+        {loading ? (
+          <SidebarSkeleton />
+        ) : loadError ? (
+          <div className="p-3">
+            <ErrorBanner onRetry={onRetryLoad}>
+              Could not load your accounts: {loadError}
+            </ErrorBanner>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col">
-            <nav
-              ref={scrollRef}
-              className="min-h-0 overflow-y-auto pb-2"
-              style={{ flex: `${showDetails ? ratio : 100} 1 0` }}
-              aria-label="Accounts and repositories"
+        ) : isEmpty ? (
+          <div className="flex flex-1 flex-col items-stretch gap-2 p-4">
+            <h2 className="m-0 text-[15px] leading-5.5 font-semibold">No repositories</h2>
+            <p className="m-0 mb-2 text-muted-foreground">
+              Open a local repository, or add an account in Settings.
+            </p>
+            <Button
+              variant="primary"
+              icon="folder"
+              className="w-full justify-center"
+              onClick={onOpenLocal}
             >
-              <div className="relative w-full" style={{ height: virtual.getTotalSize() }}>
-                {virtual.getVirtualItems().map((item) => (
-                  <div
-                    key={item.key}
-                    className="absolute top-0 left-0 w-full"
-                    style={{ height: item.size, transform: `translateY(${item.start}px)` }}
-                  >
-                    <SidebarRow
-                      row={rows[item.index]}
-                      searching={searching}
-                      byAccount={byAccount}
-                      links={links}
-                      selectedKey={selectedKey}
-                      paneMarks={paneMarks}
-                      onSelect={onSelect}
-                      onOpenInSplit={onOpenInSplit}
-                      onToggle={toggle}
-                      onRefresh={onRefresh}
-                      onMenu={(repo, x, y) => setMenu({ repo, x, y })}
-                      onRemoveLocal={onRemoveLocal}
-                      onRemoveUnavailable={proj.onRemoveUnavailable}
-                    />
-                  </div>
-                ))}
-              </div>
-              {scope && !searching && scope.repoKeys.length === 0 ? (
-                <p className="m-0 px-4 py-3 text-muted-foreground">
-                  This project has no repositories yet.
-                </p>
-              ) : null}
-              {searching && nodes.length === 0 && unavailable.length === 0 ? (
-                <p className="m-0 px-4 py-3 text-muted-foreground">
-                  No repositories match “{query.trim()}”{scope ? ' in this project' : ''}.
-                </p>
-              ) : null}
-            </nav>
-            <div className={showDetails ? 'contents' : 'hidden'}>
-              <DetailsGrip ratio={ratio} onChange={saveRatio} />
-              <section
-                aria-label="Repository details"
-                className="min-h-0 overflow-y-auto pb-2"
-                style={{ flex: `${100 - ratio} 1 0` }}
-              >
-                <div ref={slotRefs[0]} />
-                <div ref={slotRefs[1]} />
-              </section>
-            </div>
+              Open a repository
+            </Button>
+            <Button className="w-full justify-center" onClick={onConnect}>
+              Connect to
+              <BrandLogo brand="gitlab" />
+              GitLab
+              <span aria-hidden="true">/</span>
+              <BrandLogo brand="github" />
+              GitHub
+            </Button>
           </div>
-        </>
-      )}
-      {loading || loadError || isEmpty ? null : (
-        <div className="mt-auto flex border-t border-border px-1 py-2">
-          <IconButton
-            label={scope ? 'Add repositories' : 'Add'}
-            icon="plus"
-            aria-haspopup={scope ? undefined : 'menu'}
-            onClick={(e) => (scope ? proj.onEditScope() : openAddMenu(e.currentTarget))}
-          />
-          {accounts.length > 0 ? (
+        ) : (
+          <>
+            <div className="flex flex-col gap-2 px-2.5 pt-2.5 pb-2">
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1">
+                  <RepoFilter value={query} onChange={setQuery} scoped={scope !== null} />
+                </div>
+                {collapseButton}
+              </div>
+              {proj.loadError ? (
+                <ErrorBanner onRetry={proj.onRetryLoad}>
+                  Could not load your projects: {proj.loadError}
+                </ErrorBanner>
+              ) : null}
+              {proj.error ? (
+                <ErrorBanner onDismiss={proj.onDismissError}>{proj.error}</ErrorBanner>
+              ) : null}
+              {scope ? (
+                <button
+                  type="button"
+                  className="flex h-7.5 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2.5 text-left text-foreground transition-[background-color,color] duration-(--motion-fast) ease-out hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:font-medium"
+                  aria-pressed={proj.overviewActive}
+                  onClick={proj.onOverview}
+                >
+                  <Icon name="layers" size="sm" />
+                  Project overview
+                </button>
+              ) : null}
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col">
+              <nav
+                ref={scrollRef}
+                className="min-h-0 overflow-y-auto pb-2"
+                style={{ flex: `${showDetails ? ratio : 100} 1 0` }}
+                aria-label="Accounts and repositories"
+              >
+                <div className="relative w-full" style={{ height: virtual.getTotalSize() }}>
+                  {virtual.getVirtualItems().map((item) => (
+                    <div
+                      key={item.key}
+                      className="absolute top-0 left-0 w-full"
+                      style={{ height: item.size, transform: `translateY(${item.start}px)` }}
+                    >
+                      <SidebarRow
+                        row={rows[item.index]}
+                        searching={searching}
+                        byAccount={byAccount}
+                        links={links}
+                        selectedKey={selectedKey}
+                        paneMarks={paneMarks}
+                        onSelect={onSelect}
+                        onOpenInSplit={onOpenInSplit}
+                        onToggle={toggle}
+                        onRefresh={onRefresh}
+                        onMenu={(repo, x, y) => setMenu({ repo, x, y })}
+                        onRemoveLocal={onRemoveLocal}
+                        onRemoveUnavailable={proj.onRemoveUnavailable}
+                      />
+                    </div>
+                  ))}
+                </div>
+                {scope && !searching && scope.repoKeys.length === 0 ? (
+                  <p className="m-0 px-4 py-3 text-muted-foreground">
+                    This project has no repositories yet.
+                  </p>
+                ) : null}
+                {searching && nodes.length === 0 && unavailable.length === 0 ? (
+                  <p className="m-0 px-4 py-3 text-muted-foreground">
+                    No repositories match “{query.trim()}”{scope ? ' in this project' : ''}.
+                  </p>
+                ) : null}
+              </nav>
+              <div className={showDetails ? 'contents' : 'hidden'}>
+                <DetailsGrip ratio={ratio} onChange={saveRatio} />
+                <section
+                  aria-label="Repository details"
+                  className="min-h-0 overflow-y-auto pb-2"
+                  style={{ flex: `${100 - ratio} 1 0` }}
+                >
+                  <div ref={slotRefs[0]} />
+                  <div ref={slotRefs[1]} />
+                </section>
+              </div>
+            </div>
+          </>
+        )}
+        {loading || loadError || isEmpty ? null : (
+          <div className="mt-auto flex border-t border-border px-1 py-2">
             <IconButton
-              className="ml-auto"
-              label={
-                anyLoading
-                  ? 'Updating…'
-                  : lastFetched !== null
-                    ? `Refresh all (updated ${timeAgo(lastFetched, now)})`
-                    : 'Refresh all'
-              }
-              icon="refresh"
-              activity={anyLoading ? 'busy' : undefined}
-              onClick={onRefreshAll}
+              label={scope ? 'Add repositories' : 'Add'}
+              icon="plus"
+              aria-haspopup={scope ? undefined : 'menu'}
+              onClick={(e) => (scope ? proj.onEditScope() : openAddMenu(e.currentTarget))}
             />
-          ) : null}
-        </div>
-      )}
-      {projectMenu}
-      {addMenu}
-    </Island>
+            {accounts.length > 0 ? (
+              <IconButton
+                className="ml-auto"
+                label={
+                  anyLoading
+                    ? 'Updating…'
+                    : lastFetched !== null
+                      ? `Refresh all (updated ${timeAgo(lastFetched, now)})`
+                      : 'Refresh all'
+                }
+                icon="refresh"
+                activity={anyLoading ? 'busy' : undefined}
+                onClick={onRefreshAll}
+              />
+            ) : null}
+          </div>
+        )}
+        {projectMenu}
+        {addMenu}
+      </Island>
+      {/* Sits in the gap beside the panel, which clips its own content. */}
+      <ResizeHandle
+        edge="right"
+        label="Resize sidebar"
+        className="relative z-10 -mx-1.5 w-1.5 flex-none"
+        min={PANEL_SIZES.sidebar.min}
+        max={PANEL_SIZES.sidebar.max}
+        value={width}
+        onChange={setWidth}
+        onReset={() => setWidth(PANEL_SIZES.sidebar.initial)}
+        onDragging={setResizing}
+      />
+    </>
   )
 }
 
