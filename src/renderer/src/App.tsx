@@ -281,7 +281,7 @@ export function App() {
         orientation={layout.orientation}
         onToggleSplit={split.toggle}
         homeActive={homeVisible}
-        onHome={() => setHomeOn(true)}
+        onHome={() => setHomeOn(!homeVisible)}
         onToggleOrientation={() =>
           split.setOrientation(layout.orientation === 'horizontal' ? 'vertical' : 'horizontal')
         }
