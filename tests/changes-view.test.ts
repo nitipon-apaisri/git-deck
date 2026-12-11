@@ -5,6 +5,7 @@ import {
   canStageHunks,
   commitBlocker,
   countText,
+  diffKey,
   diffTotalsText,
   groupStatus,
   keepSelection,
@@ -16,7 +17,7 @@ import {
   unstagedKind,
   visibleLineCount
 } from '../src/renderer/src/lib/changesView'
-import type { DiffHunk, StatusEntry } from '../src/shared/types'
+import type { DiffHunk, DiffRequest, StatusEntry } from '../src/shared/types'
 
 const entry = (over: Partial<StatusEntry> & { path: string }): StatusEntry => ({
   origPath: null,
@@ -129,4 +130,11 @@ test('hunks can be staged for a tracked, unconflicted, unrenamed file with a cha
   assert.equal(canStageHunks({ ...entry, conflicted: true }, 'worktree'), false)
   assert.equal(canStageHunks({ ...entry, origPath: 'old.txt' }, 'worktree'), false)
   assert.equal(canStageHunks(undefined, 'worktree'), false)
+})
+
+test('diffKey carries the whole request, so the oldest commit of a range is not lost', () => {
+  const one: DiffRequest = { source: 'commit', path: 'a.ts', hash: 'bbbb' }
+  const range: DiffRequest = { ...one, from: 'aaaa' }
+  assert.deepEqual(JSON.parse(diffKey('/repo', range)), ['/repo', range])
+  assert.notEqual(diffKey('/repo', range), diffKey('/repo', one))
 })
