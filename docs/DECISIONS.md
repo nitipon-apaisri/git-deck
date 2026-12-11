@@ -8,6 +8,23 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-12: README sync for fix/profile-toggle
+
+- **Question:** commit b8b3736 makes a second click on the toolbar Profile button go back to the previous view (repository and tab, project overview, or Split View). Does the README change? The task also says graph scroll and the selected commit reset on return. Is that in the README?
+- **Options considered:** one sentence in the Home bullet of More detail (chosen); a Known limits line for the unchecked toggle (not chosen: the existing line already says the toolbar Profile button was not checked in a running window); a sentence on the graph reset (not chosen: the graph code was not read in this run); a CHANGELOG entry (not chosen: CHANGELOG.md has no Unreleased section and is written at release time).
+- **Decision and why:**
+  - Home bullet (More detail): "Clicking it again goes back to the view you had before." The toggle is `onHome={() => setHomeOn(!homeVisible)}` in `App.tsx`. The repository selection (split layout), the project overview (`overviewOn`) and Split View are not reset by it, so they show again.
+  - Features table, Install, Known limits: unchanged. The Features row still holds. Known limits already says the toolbar Profile button was not checked in a running window.
+  - Progress: stays at 47 of 47. PLAN.md was read in full in this run and has no unticked box. This branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran. Its printed date is 2026-12-11 (the system date is 2026-12-12), with 125 sessions, 118 subagent runs and 743M total. The intro sentence changed only in its date and subagent count (2026-12-10 to 2026-12-11, 117 to 118). The table figures are the same as before, so the table keeps the README's Prettier column widths. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit, merge or push. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - The toggle, and the return to a repository tab, project overview or Split View, in a running window. No display was used.
+  - That graph scroll and the selected commit reset on return. This comes from the task, not from the code read here.
+  - Edge case: with the All scope and no repository selected, Home is shown by default (`homeVisible` in `App.tsx`), so a click on Profile leaves Home on screen. Read from `App.tsx` only, not seen in a window.
+  - The full `git diff develop...HEAD` was not read. This sync allows only `--stat`, which shows one file with one line changed, plus `App.tsx`.
+  - Tests, typecheck and lint were not run.
+
 ## 2026-12-10: README sync for fix/ghost-pill-margin
 
 - **Question:** commit 328fc3e adds `pr-2` to the hover ghost ref pill in `RefPills.tsx`, so the pill keeps clear of the column edge. Does the README change?
