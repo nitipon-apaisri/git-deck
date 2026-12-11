@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useState } from 'react'
 import { emptyResource, resourceReducer } from '../lib/resource'
 import { errorMessage } from '../lib/errors'
+import { diffKey } from '../lib/changesView'
 import type { DiffRequest, FileDiff, RepoStatus } from '@shared/types'
 
 // Like the hooks in repoData.ts: the key is an argument and the state stays in the
@@ -53,9 +54,6 @@ export interface DiffState {
   reload: () => void
 }
 
-const diffKey = (path: string, r: DiffRequest): string =>
-  [path, r.source, r.hash ?? '', r.path].join('\n')
-
 /** One file's diff. `request` of `null` loads nothing. */
 export function useDiff(
   path: string | null,
@@ -64,18 +62,16 @@ export function useDiff(
 ): DiffState {
   const [state, dispatch] = useReducer(resourceReducer<FileDiff>, emptyResource<FileDiff>())
   const [nonce, setNonce] = useState(0)
-  const source = request?.source
-  const file = request?.path
-  const hash = request?.hash
-  const key = path !== null && source && file ? diffKey(path, { source, path: file, hash }) : null
+  const key = path !== null && request ? diffKey(path, request) : null
 
   useEffect(() => {
-    if (path === null || !source || !file || key === null) return
+    if (key === null) return
+    const [repo, wanted] = JSON.parse(key) as [string, DiffRequest]
     let cancelled = false
     void (async () => {
       dispatch({ type: 'start', key })
       try {
-        const diff = await window.api.local.diff(path, { source, path: file, hash })
+        const diff = await window.api.local.diff(repo, wanted)
         if (!cancelled) dispatch({ type: 'data', key, data: diff, fetchedAt: null, done: true })
       } catch (err) {
         if (!cancelled) dispatch({ type: 'failed', key, error: errorMessage(err) })
@@ -84,7 +80,7 @@ export function useDiff(
     return () => {
       cancelled = true
     }
-  }, [path, source, file, hash, key, reloadToken, nonce])
+  }, [key, reloadToken, nonce])
 
   const reload = useCallback(() => setNonce((n) => n + 1), [])
   if (key === null || state.key !== key) {
