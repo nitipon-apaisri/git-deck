@@ -1572,3 +1572,19 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - The test, typecheck, lint and build results. The user reports they pass; they were not re-run in this sync, because it allows only read-only git and `pnpm usage`.
   - `pnpm format:check` on `README.md` and this file. The table is padded by eye to the existing Prettier style.
   - Every resize behaviour in a running window: drag feel, handle visibility, double-click and keyboard reset, and the layout when the sidebar widens.
+
+## 2026-12-12: README sync for the range diff fix (fix/multi-select-diff)
+
+- **Question:** the branch fixes a multi-commit file diff that showed only the newest commit. The `from` field was dropped in `useDiff`, and the diff now uses the whole request as its key. The known limit is that a range spanning parallel branches can show an empty diff for a file changed only on a side branch. Does the README need a change, and should the commit be made here?
+- **Decision and why:**
+  - Features and More detail unchanged. The **Commit range** bullet already says the file diff runs over the whole range, from before the oldest commit to the newest, which is what the fix does.
+  - Known limits: one new bullet under the existing range bullet, for the empty diff on parallel branches, with "Not checked in a running window". The existing two-branch bullet is kept, because it describes the other symptom (extra commits shown).
+  - Install, Keyboard shortcuts and Progress unchanged. The diff touches no `package.json` and no shortcut, and no PLAN.md phase was ticked for this fix. Progress stays at 47 of 47.
+  - Built with Claude Code block: only the subagent run count changed, 118 to 119, as `pnpm usage` printed it. The date (2026-12-11) and the token cells are as printed. The table keeps the Prettier alignment used in earlier syncs, so its spacing differs from the printed form.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine.
+  - No commit was made. The sync agent is limited to read-only git and `pnpm usage`, and it may not commit. The caller's request named a commit message, so the caller commits `📝 (docs): sync README`.
+- **Verified:** `git log develop..HEAD --oneline` shows one commit (`db304f0`). `git diff develop...HEAD --stat` shows 3 files: `src/renderer/src/lib/changesView.ts`, `src/renderer/src/state/changesData.ts` and `tests/changes-view.test.ts`. The current code in `changesData.ts` and `changesView.ts` has `diffKey` over the whole request, as the note says.
+- **Not verified:**
+  - The test, typecheck, lint and build results. They were not run here.
+  - The fix and the empty-diff limit in a running window. The limit is taken from the branch notes; the code was read, not run.
+  - `pnpm format:check` on `README.md` and this file.

@@ -220,6 +220,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - The app icon changes the Dock and window icon only while GitDeck runs. The Finder and `.app` icon is always the default, Sun (`build/icon.icns`). Windows and Linux are not packaged, so the icon is not checked there.
 - The graph shows the history that `git log` reports for the linked folder. Detached HEAD and graphs with more than about ten lanes at once were not checked.
 - A commit range that spans two branches can show changes from unselected commits in between. Its diff runs from before the oldest selected commit to the newest, so it includes the commits that lie between them.
+- A commit range that spans parallel branches can show an empty diff for a file that changed only on a side branch. Its diff runs from the parent of the oldest selected commit to the newest. Not checked in a running window.
 - Worktrees were tested against temporary repositories. The Worktrees dialog and the nested sidebar rows were not run in a window. Moving a worktree is not supported.
 - The sidebar details panel (its sections, row clicks, the resize divider and the right-click menus) was not checked in a running window.
 - The Hidden section of the details panel (its kind icons, the row eye buttons and the header eye that shows hidden refs in the graph) was not checked in a running window.
@@ -249,7 +250,7 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 
 ## Built with Claude Code
 
-GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-11 (125 sessions and 118 subagent runs since 2026-11-05):
+GitDeck was written with Claude Code. Token use for this repository, read from Claude Code transcripts on 1 machine on 2026-12-11 (125 sessions and 119 subagent runs since 2026-11-05):
 
 | Tokens      |   Amount |
 | ----------- | -------: |
