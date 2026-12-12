@@ -2,6 +2,29 @@
 
 What changed in each GitDeck release, newest first. The app shows this file in Settings > About. `docs/RELEASING.md` says how an entry is added: one `## X.Y.Z` heading per release, with the sections Fixes, Contents and Known limits.
 
+## 0.6.0
+
+### Fixes
+
+- Selecting several commits and opening a file now shows the real diff over the range, not an empty file or only the newest commit.
+- Clicking Profile again goes back to the view you came from.
+- The hover ghost pill in the graph keeps clear of the column edge.
+- The repo details pane header sticks flush to the top, with no top padding, and the repo name stays readable in a split pane header.
+
+### Contents
+
+- Choose a default remote per folder. Pull and push use it, and choosing a remote re-points the branch.
+- Remotes show one in-use mark, and you switch the remote from the sidebar menu.
+- The sidebar and the commit details panel resize by dragging, up to what fits in the graph area, and the sizes are remembered.
+
+### Known limits
+
+- Not notarised (no Apple Developer ID): macOS still asks to confirm the first launch.
+- The x64 build is cross-built on an arm64 runner and has not been run on an Intel Mac.
+- The update check is manual only (Settings, About).
+- A commit range that spans two branches can show changes from unselected commits in between.
+- The range diff fix and the resizable panels have not been checked in a running window.
+
 ## 0.5.0
 
 ### Fixes
