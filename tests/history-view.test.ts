@@ -4,7 +4,6 @@ import {
   inTagTab,
   remoteFormProblem,
   sameUrlRemote,
-  upstreamRemote,
   resetModeHint,
   tagDetail,
   tagKind,
@@ -53,13 +52,6 @@ test('a new remote URL is matched against existing ones across https, ssh and sc
   assert.equal(sameUrlRemote('https://github.com/me/deck.git', remotes), null)
   assert.equal(sameUrlRemote('https://github.com/Me/other.git', remotes), null)
   assert.equal(sameUrlRemote('', remotes), null)
-})
-
-test('the remote in use is the one the upstream lives on, longest name first', () => {
-  assert.equal(upstreamRemote('origin/main', ['origin', 'upstream']), 'origin')
-  assert.equal(upstreamRemote('team/a/main', ['team', 'team/a']), 'team/a')
-  assert.equal(upstreamRemote('originx/main', ['origin']), null)
-  assert.equal(upstreamRemote(null, ['origin']), null)
 })
 
 test('tag rows mark where each tag lives and list remote-only tags last', () => {

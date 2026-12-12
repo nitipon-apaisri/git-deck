@@ -8,6 +8,75 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-12: README sync for fix/profile-toggle
+
+- **Question:** commit b8b3736 makes a second click on the toolbar Profile button go back to the previous view (repository and tab, project overview, or Split View). Does the README change? The task also says graph scroll and the selected commit reset on return. Is that in the README?
+- **Options considered:** one sentence in the Home bullet of More detail (chosen); a Known limits line for the unchecked toggle (not chosen: the existing line already says the toolbar Profile button was not checked in a running window); a sentence on the graph reset (not chosen: the graph code was not read in this run); a CHANGELOG entry (not chosen: CHANGELOG.md has no Unreleased section and is written at release time).
+- **Decision and why:**
+  - Home bullet (More detail): "Clicking it again goes back to the view you had before." The toggle is `onHome={() => setHomeOn(!homeVisible)}` in `App.tsx`. The repository selection (split layout), the project overview (`overviewOn`) and Split View are not reset by it, so they show again.
+  - Features table, Install, Known limits: unchanged. The Features row still holds. Known limits already says the toolbar Profile button was not checked in a running window.
+  - Progress: stays at 47 of 47. PLAN.md was read in full in this run and has no unticked box. This branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran. Its printed date is 2026-12-11 (the system date is 2026-12-12), with 125 sessions, 118 subagent runs and 743M total. The intro sentence changed only in its date and subagent count (2026-12-10 to 2026-12-11, 117 to 118). The table figures are the same as before, so the table keeps the README's Prettier column widths. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** no commit, merge or push. Prettier and `pnpm format:check` were not run, because this sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing.
+- **Not verified:**
+  - The toggle, and the return to a repository tab, project overview or Split View, in a running window. No display was used.
+  - That graph scroll and the selected commit reset on return. This comes from the task, not from the code read here.
+  - Edge case: with the All scope and no repository selected, Home is shown by default (`homeVisible` in `App.tsx`), so a click on Profile leaves Home on screen. Read from `App.tsx` only, not seen in a window.
+  - The full `git diff develop...HEAD` was not read. This sync allows only `--stat`, which shows one file with one line changed, plus `App.tsx`.
+  - Tests, typecheck and lint were not run.
+
+## 2026-12-10: README sync for fix/ghost-pill-margin
+
+- **Question:** commit 328fc3e adds `pr-2` to the hover ghost ref pill in `RefPills.tsx`, so the pill keeps clear of the column edge. Does the README change?
+- **Options considered:** a Features or More detail sentence on the hover ghost pill (not chosen: the README does not describe hover pills, and this is a one-class padding fix); a Known limits line for the unchecked look (not chosen: the diff does not say it was checked or not checked in a running window); a CHANGELOG entry (not chosen: CHANGELOG.md has no Unreleased section and is written at release time).
+- **Decision and why:**
+  - README content: unchanged for this fix. The Commit graph bullet already says ref pills take their lane's colour and connect to the node, and that still holds.
+  - Progress: stays at 47 of 47. PLAN.md has 0 unticked boxes and 225 ticked (counted with grep in this run), and this branch is not a PLAN.md phase. The Phase 45 boxes are all ticked, as the README list shows.
+  - Token-use block: `pnpm usage` ran on 2026-12-10 (1 machine, 125 sessions, 116 subagent runs, 743M total). Its output replaced the intro sentence, unchanged in wording and figures. The table keeps the README's Prettier column widths, because `pnpm format:check` flagged the table as pasted. Only the subagent count and date changed (115 to 116, 2026-12-09 to 2026-12-10).
+  - `docs/token-usage.json` was updated by the script (this machine's entry only): `subagents` 115 to 116.
+- **Not done:** no commit, push or merge. `pnpm format:check` was run after the edit: README.md is no longer flagged. Seven files under `.superpowers/sdd/` are still flagged. They were not touched by this sync and are outside README and docs.
+- **Not verified:**
+  - The ghost pill's padding in a running window. No display was used.
+  - Tests, typecheck and lint were not run.
+
+## 2026-12-09: choosing a remote also moves the branch
+
+- **Question:** the dialog showed **in use** on `origin` (the upstream) and **default** on another remote at once, which confused. Should the choice win over the upstream?
+- **Options considered:** keep two badges (not chosen: confusing, and the choice did nothing for a tracked branch); let the choice override the upstream at pull and push time with an explicit remote and branch (not chosen: more git surface); make the choice move the current branch's upstream (chosen).
+- **Decision and why:** one **in use** badge, from `getRemoteTarget`. Choosing a remote re-points the current branch to `<remote>/<branch>` when that exists, otherwise drops its upstream so the next push publishes there (a pull says to push first). Other branches keep theirs. The same action is in the sidebar remote's right-click menu.
+- **Not verified:** a running window.
+
+## 2026-12-09: README sync for feat/default-remote
+
+- **Question:** the branch adds a default remote per folder (Phase 45). Where is the choice stored, and which remote do pull and push use first? Does the README change, and what is unchecked?
+- **Options considered:** store the choice in `config.json` (not chosen: PLAN.md says the folder's own git config, so no new store); store it as `gitdeck.remote` in the folder's git config (chosen); pull and push use the default before the upstream (not chosen: the branch's upstream remote is the more exact choice, so it wins); a Features row (not chosen: the Change row still holds); a Known limits line for the host link (chosen, because PLAN.md says the link still matches any remote).
+- **Decision and why:**
+  - Storage: `gitdeck.remote` in the folder's git config. A rename carries it along and a removal clears it, both as PLAN.md Phase 45 says.
+  - Order for pull and push: upstream remote, then the chosen default, then `origin`, then the only remote. Upstream wins because it is the remote the branch already tracks.
+  - README: the History operations bullet gets the default-remote sentence and the pull and push order. Known limits gets one line: the badge and check button were not checked in a running window, and the host link still matches any remote.
+  - Features table, Install and Progress: the Change row still holds. Progress now lists Phase 45 as ticked, and the count is 47 of 47. All Phase 45 boxes in PLAN.md are ticked.
+  - Token-use block: `pnpm usage` ran (1 machine, 2026-12-09, 125 sessions, 115 subagent runs, 743M total). Its output replaced the intro sentence and table, unchanged. `docs/token-usage.json` was updated by the script (this machine's entry only).
+- **Not done:** Prettier and `pnpm format:check` were not run. This sync allows only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing. The pasted token table is not in Prettier's column style. No commit, push or merge was made.
+- **Not verified:**
+  - The Remotes dialog's default badge and check button, light and dark. No display was used.
+  - The pull and push order and the rename and removal rules in `getRemoteTarget` (`src/main/git.ts`) were not read. They are taken from PLAN.md Phase 45.
+  - That the host link matches any remote. This is taken from the PLAN.md out-of-scope note, not from `service.ts`.
+  - `tests/git-remote.test.ts`, tests, typecheck and lint were not run.
+
+## 2026-12-09: README sync for fix/details-header-name
+
+- **Question:** commit 7e0f155 changes the Split View pane header in the sidebar's details panel (`RepoDetails.tsx`). The repo name keeps its width, the branch truncates first, and the header gets a `title` tooltip with `repo · branch`. Does the README change?
+- **Options considered:** a Features table change (not chosen: no Features row describes this header); a More detail change to the Sidebar bullet (not chosen: the bullet already says the Split View panel is headed by the pane number, the repository name and the branch, and that is still true); a Known limits line for the header (not chosen: the existing line that says the sidebar details panel was not checked in a running window already covers this header, and the diff does not say it was checked); a Progress change (not chosen: this is a fix, not a PLAN.md phase); a CHANGELOG entry (not chosen: CHANGELOG.md is written at release time and has no Unreleased section).
+- **Decision and why:**
+  - README content: unchanged. The header's name and branch are read from `RepoDetails.tsx` (the name span and the branch span, and the `title` on the button). The README sentence still holds.
+  - Token-use block: `pnpm usage` ran on 2026-12-09 (1 machine, 125 sessions, 114 subagent runs, 743M total). The intro sentence now says 114 subagent runs, because the last sync said 113. The table is replaced with the script's output unchanged, not padded to Prettier's columns. The closing sentence is the same as before. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - Install, Features, Known limits and Progress: unchanged. Progress stays at 46 of 46. PLAN.md was read in full and no box in it is unticked. Its 44 numbered phases, with 14a, 14b, 15a and 15b split, make 46, which matches the README list.
+- **Not done:** Prettier and `pnpm format:check` were not run. This sync allows only read-only git and `pnpm usage` in Bash. The pasted token table is not in Prettier's column style, so the caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check` before committing. No commit, push or merge was made.
+- **Not verified:**
+  - The header's name-first truncation and the tooltip in a running window. No display was used. The truncation is read from the class names and the code comment only.
+  - The full `git diff develop...HEAD` was not read. This sync allows only `--stat`, which shows one file, 4 insertions and 2 deletions, plus the final `RepoDetails.tsx`.
+  - Tests, typecheck and lint were not run.
+
 ## 2026-12-08: README sync for feat/stash-dialog-style
 
 - **Question:** the branch's one commit (a507ec4) restyles the Stash dialog to match the Tags dialog. It drops the Close footer, labels the field "Message (optional)", and puts a remembered "Include untracked files" switch on the same row as the Stash changes button. That button shows "Stashing…" with a spinner while busy. Apply, Pop and Drop are icon buttons, with a per-row spinner, and Drop turns the danger colour on hover. The list scrolls past `max-h-80`. Does the README need a change?
@@ -1470,3 +1539,52 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - Whether the branch was checked in a running window. The Known limits list has no "not checked" bullet for the range feature, because the branch notes do not say either way.
   - Whether a merge commit inside a selected range is picked against its first parent, as a single merge commit is. `tests/git-merge.test.ts` covers only a single merge commit.
   - The `Shift+Up` and `Shift+Down` keys, which are taken from the branch notes and were not run here.
+
+## 2026-12-09: README sync for the details panel gap (fix/details-sticky-gap)
+
+- **Question:** the branch moves 4 px of top padding in the sidebar's repository details panel, from the scroll container onto the non-split wrapper of `RepoDetails`, so the sticky pane header sits flush. Does the README need a change?
+- **Decision and why:**
+  - Features, Install, Known limits and More detail unchanged. The README never describes the header gap, and the sidebar details panel is already listed under Known limits as not checked in a running window.
+  - Progress stays at 46 of 46. `PLAN.md` has no unticked boxes, so the checklist matches it.
+  - Token-use block refreshed with `pnpm usage`: date 2026-12-09, 113 subagent runs (was 111). The token figures are unchanged, and the table keeps the Prettier alignment used before.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine.
+  - `pnpm format:check` was not run, because this sync was limited to read-only git and `pnpm usage`. The commit `📝 (docs): sync README` is left to the caller.
+- **Not verified:**
+  - Prettier on `README.md` and `docs/DECISIONS.md` (`pnpm format:check` not run).
+  - The header gap in a running window. The change was read from the diff only.
+
+## 2026-12-11: README sync for panel resizing (feat/resize-panels)
+
+- **Question:** the branch makes the sidebar, the right-hand panel and the panel under the graph resizable. How is this written in the README, and what stays as it was? The branch adds no PLAN.md phase.
+- **Decision and why:**
+  - The sizes are the ones the user approved: sidebar 240 to 480 px (default 300); right-hand panel 280 to 640 px (default 360), graph at least 360 px; panel under the graph 160 px to 70% of the pane (default 40%). Arrow keys move 16 px. Double-click, Home or Enter reset. No snap to the rail, so `Mod+B` and the collapse button still fold it. Sizes are shared by all repositories and both Split View panes and are kept across restarts.
+  - The right-hand panel name is kept apart from the existing "details panel" (the sidebar's Remotes, Tags, Worktrees and Stashes block). The new bullet is **Panel sizes.** in More detail, right after **Sidebar**. Commit details, a commit range and Changes share one size: in `GitGraph.tsx` the three panels are children of the same grid, which takes the saved size when a row is selected. The Changes panel is in that grid too, and is hidden unless the WIP row is selected (read from the code, not run).
+  - Known limits: one bullet for the handles (drag feel, when the line shows, double-click reset, layout when the sidebar widens), not checked in a running window. One bullet for Home and Project overview side columns, which are not resizable (the user's call).
+  - Features table unchanged. Adding a word to the table would re-pad every row by hand, and the sidebar is not in the table.
+  - Keyboard shortcuts table unchanged. It is not in the sections this sync may edit. Its divider row covers the Split View divider (2%) only. The new handles' keys (arrow keys 16 px, Home, Enter) are not listed there. A later sync should decide whether to add them.
+  - Install unchanged: the diff does not touch `package.json` or the install steps.
+  - Progress unchanged at 47 of 47. `PLAN.md` has no unticked box, and no phase covers this change.
+  - Built with Claude Code block replaced with the `pnpm usage` output: 117 subagent runs (was 116), date 2026-12-10 as printed. The table keeps the Prettier column alignment used in earlier syncs, so only spacing differs from the printed output. The totals are unchanged.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine. It is the only file besides README.md and this log that this sync touched on purpose.
+  - CHANGELOG.md has no unreleased section and was not changed.
+- **Verified:** the diff (`git diff develop...HEAD --stat`: 7 files, `Sidebar.tsx`, `GitGraph.tsx`, `GraphHeader.tsx`, `ResizeHandle.tsx`, `panelSize.ts` in `lib` and `state`, and `tests/panel-size.test.ts`) was read. The limits and defaults match `src/renderer/src/lib/panelSize.ts`. The 760 px narrow threshold and the Split View stacking below 732 px match `lib/splitLayout.ts`.
+- **Not verified:**
+  - The test, typecheck, lint and build results. The user reports they pass; they were not re-run in this sync, because it allows only read-only git and `pnpm usage`.
+  - `pnpm format:check` on `README.md` and this file. The table is padded by eye to the existing Prettier style.
+  - Every resize behaviour in a running window: drag feel, handle visibility, double-click and keyboard reset, and the layout when the sidebar widens.
+
+## 2026-12-12: README sync for the range diff fix (fix/multi-select-diff)
+
+- **Question:** the branch fixes a multi-commit file diff that showed only the newest commit. The `from` field was dropped in `useDiff`, and the diff now uses the whole request as its key. The known limit is that a range spanning parallel branches can show an empty diff for a file changed only on a side branch. Does the README need a change, and should the commit be made here?
+- **Decision and why:**
+  - Features and More detail unchanged. The **Commit range** bullet already says the file diff runs over the whole range, from before the oldest commit to the newest, which is what the fix does.
+  - Known limits: one new bullet under the existing range bullet, for the empty diff on parallel branches, with "Not checked in a running window". The existing two-branch bullet is kept, because it describes the other symptom (extra commits shown).
+  - Install, Keyboard shortcuts and Progress unchanged. The diff touches no `package.json` and no shortcut, and no PLAN.md phase was ticked for this fix. Progress stays at 47 of 47.
+  - Built with Claude Code block: only the subagent run count changed, 118 to 119, as `pnpm usage` printed it. The date (2026-12-11) and the token cells are as printed. The table keeps the Prettier alignment used in earlier syncs, so its spacing differs from the printed form.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine.
+  - No commit was made. The sync agent is limited to read-only git and `pnpm usage`, and it may not commit. The caller's request named a commit message, so the caller commits `📝 (docs): sync README`.
+- **Verified:** `git log develop..HEAD --oneline` shows one commit (`db304f0`). `git diff develop...HEAD --stat` shows 3 files: `src/renderer/src/lib/changesView.ts`, `src/renderer/src/state/changesData.ts` and `tests/changes-view.test.ts`. The current code in `changesData.ts` and `changesView.ts` has `diffKey` over the whole request, as the note says.
+- **Not verified:**
+  - The test, typecheck, lint and build results. They were not run here.
+  - The fix and the empty-diff limit in a running window. The limit is taken from the branch notes; the code was read, not run.
+  - `pnpm format:check` on `README.md` and this file.

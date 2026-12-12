@@ -119,6 +119,7 @@ const api: Api = {
     addRemote: (path, name, url) => call(IPC.localAddRemote, path, name, url),
     renameRemote: (path, from, to) => call(IPC.localRenameRemote, path, from, to),
     removeRemote: (path, name) => call(IPC.localRemoveRemote, path, name),
+    setDefaultRemote: (path, name) => call(IPC.localSetDefaultRemote, path, name),
     rebase: (path, onto) => call(IPC.localRebase, path, onto),
     rebasePlan: (path, base) => call(IPC.localRebasePlan, path, base),
     rebaseRun: (path, base, todo) => call(IPC.localRebaseRun, path, base, todo),

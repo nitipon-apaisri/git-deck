@@ -145,6 +145,13 @@ export function RepoDetails({
       : [])
   ]
   const remoteMenu = (r: LocalRemote): MenuEntry[] => [
+    ...(lists && lists.remotes.length > 1 && !r.inUse
+      ? [
+          item('use', 'Use for pull and push', 'check', () =>
+            onRun(`Could not switch to ${r.name}`, () => api.setDefaultRemote(path, r.name))
+          )
+        ]
+      : []),
     copy('copy', 'Copy URL', r.url),
     item('rename', 'Rename…', 'edit', () => onOpenDialog('remotes')),
     sep,
@@ -220,7 +227,11 @@ export function RepoDetails({
             onClick={() => onOpenDialog('remotes')}
             onContextMenu={openMenu(`Actions for ${r.name}`, () => remoteMenu(r))}
           >
-            {r.name} <span className="font-mono text-[12px] text-muted-foreground">{r.url}</span>
+            {r.name}
+            {r.inUse ? (
+              <span className="text-[11px] text-(--accent-text)"> · in use</span>
+            ) : null}{' '}
+            <span className="font-mono text-[12px] text-muted-foreground">{r.url}</span>
           </TreeRow>
         ))}
       </Section>
@@ -350,7 +361,7 @@ export function RepoDetails({
     </>
   )
 
-  if (!split) return <div className="flex flex-col">{body}</div>
+  if (!split) return <div className="flex flex-col pt-1">{body}</div>
   const paneOpen = isOpen('pane')
   return (
     <div className="flex flex-col">
@@ -358,6 +369,7 @@ export function RepoDetails({
         type="button"
         className="sticky top-0 z-1 flex h-7.5 cursor-pointer items-center gap-2 rounded-md border-0 bg-card px-2.5 text-left font-semibold text-foreground hover:bg-accent"
         aria-expanded={paneOpen}
+        title={branch ? `${repoName} · ${branch}` : repoName}
         onClick={() => toggle('pane')}
       >
         <Chevron open={paneOpen} />
@@ -367,9 +379,10 @@ export function RepoDetails({
         >
           {paneNumber}
         </span>
-        <span className="min-w-0 flex-1 truncate">{repoName}</span>
+        {/* The name keeps its width; the branch only gets what is left. */}
+        <span className="min-w-0 truncate">{repoName}</span>
         {branch ? (
-          <span className="truncate font-mono text-[12px] font-normal text-muted-foreground">
+          <span className="min-w-0 flex-1 truncate text-right font-mono text-[12px] font-normal text-muted-foreground">
             {branch}
           </span>
         ) : null}

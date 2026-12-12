@@ -65,14 +65,6 @@ export function sameUrlRemote(url: string, remotes: readonly LocalRemote[]): str
   return remotes.find((r) => remoteKey(r.url) === key)?.name ?? null
 }
 
-/** The remote an upstream like `origin/main` lives on. The longest name wins, as names may hold `/`. */
-export function upstreamRemote(upstream: string | null, names: readonly string[]): string | null {
-  if (!upstream) return null
-  return names
-    .filter((n) => upstream.startsWith(`${n}/`))
-    .reduce<string | null>((best, n) => (best && best.length >= n.length ? best : n), null)
-}
-
 /** Where a tag lives: only here, pushed, on the remote at another commit, or only on the remote. */
 export type TagSync = 'local' | 'pushed' | 'differs' | 'remote'
 

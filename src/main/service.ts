@@ -153,6 +153,8 @@ export type GitOps = Pick<
   | 'addRemote'
   | 'renameRemote'
   | 'removeRemote'
+  | 'setDefaultRemote'
+  | 'getDefaultRemote'
   | 'rebase'
   | 'rebasePlan'
   | 'rebaseRun'
@@ -1697,7 +1699,18 @@ export function createService(deps: ServiceDeps): {
       }),
       remotes: guard(async (path) => {
         linkedRepoKey(path)
-        return git.getRemotes(path)
+        const remotes = await git.getRemotes(path)
+        // Detached HEAD or an unresolved tie: no remote is in use.
+        const used = await git.getRemoteTarget(path).then(
+          (t) => t.remote,
+          () => null
+        )
+        return remotes.map((r) => ({ ...r, inUse: r.name === used }))
+      }),
+      setDefaultRemote: guard(async (path, name) => {
+        linkedRepoKey(path)
+        const remote = name === null ? null : checkRemoteText(name, 'remote name', 100)
+        return serial(path, () => git.setDefaultRemote(path, remote))
       }),
       addRemote: guard(async (path, name, url) => {
         linkedRepoKey(path)

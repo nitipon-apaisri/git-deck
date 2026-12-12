@@ -242,6 +242,8 @@ export interface Api {
     renameRemote(path: string, from: string, to: string): Promise<void>
     /** Asks first. Resolves `false` when declined. */
     removeRemote(path: string, name: string): Promise<boolean>
+    /** `null` clears the choice. */
+    setDefaultRemote(path: string, name: string | null): Promise<void>
     /** `onto` is a local or remote branch (`origin/x`) or a commit hash. Non-interactive. */
     rebase(path: string, onto: string): Promise<OperationResult>
     /** The commits `rebaseRun` would replay onto `base`, a commit of this branch. Throws when it cannot. */
@@ -427,6 +429,7 @@ export const IPC = {
   localAddRemote: 'local:addRemote',
   localRenameRemote: 'local:renameRemote',
   localRemoveRemote: 'local:removeRemote',
+  localSetDefaultRemote: 'local:setDefaultRemote',
   localRebase: 'local:rebase',
   localRebasePlan: 'local:rebase-plan',
   localRebaseRun: 'local:rebase-run',
