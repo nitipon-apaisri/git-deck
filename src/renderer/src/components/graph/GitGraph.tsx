@@ -38,6 +38,9 @@ import {
 } from '../../lib/graphView'
 import { avatarMap } from '../../lib/commitAvatar'
 import { detailPlacement } from '../../lib/splitLayout'
+import { GRAPH_MIN_WIDTH, PANEL_SIZES } from '../../lib/panelSize'
+import { usePanelSize } from '../../state/panelSize'
+import { ResizeHandle } from '../ui/ResizeHandle'
 import { Button, ErrorBanner, Icon, Menu, Modal, Skeleton, type MenuEntry } from '../ui'
 import { useDiff, useStatus } from '../../state/changesData'
 import { DiffView } from '../repo/DiffView'
@@ -209,24 +212,37 @@ export function GitGraph({
   if (!visible && stillHash !== selectedHash) setStillHash(selectedHash)
   else if (stillHash !== null && stillHash !== selectedHash) setStillHash(null)
   const placement = detailPlacement(split, narrow)
+  const side = placement === 'side'
+  const [detailWidth, setDetailWidth] = usePanelSize('detailWidth')
+  const [detailHeight, setDetailHeight] = usePanelSize('detailHeight')
+  // The panel as drawn, which is smaller than the saved size when it gives way to the graph.
+  const [drawnPanel, setDrawnPanel] = useState({ size: 0, area: 0, max: 0 })
   useLayoutEffect(() => {
     const el = grid.current
-    if (!el || !onInset) return
+    if (!el) return
     const report = (): void => {
-      // A side panel is the grid's second column; the gap sits between the two.
-      const cols = getComputedStyle(el).gridTemplateColumns.split(' ')
-      onInset(
-        cols.length === 2 ? parseFloat(cols[1]) + parseFloat(getComputedStyle(el).columnGap) : 0
-      )
+      const style = getComputedStyle(el)
+      // The panel is the grid's second column or row; the gap sits between the two.
+      const tracks = (side ? style.gridTemplateColumns : style.gridTemplateRows).split(' ')
+      const size = tracks.length === 2 ? parseFloat(tracks[1]) : 0
+      const gap = parseFloat(side ? style.columnGap : style.rowGap) || 0
+      onInset?.(side && size > 0 ? size + gap : 0)
+      // No dragging past what fits, or the saved size would differ from the drawn one.
+      const area = side ? el.clientWidth : el.clientHeight
+      const max = side
+        ? Math.min(PANEL_SIZES.detailWidth.max, area - gap - GRAPH_MIN_WIDTH)
+        : (area * PANEL_SIZES.detailHeight.max) / 100
+      setDrawnPanel({ size, area, max })
     }
     report()
     const observer = new ResizeObserver(report)
     observer.observe(el)
     return () => {
       observer.disconnect()
-      onInset(0)
+      onInset?.(0)
     }
-  }, [onInset, panelOpen, placement])
+    // The saved sizes move the tracks without resizing the grid, so the observer misses them.
+  }, [onInset, panelOpen, side, detailWidth, detailHeight])
   const wipSelected = selected?.hash === WIP_HASH && !multi
   // The WIP row has no commit behind it, so it has no detail to read.
   const selectedCommit = selected && !wipSelected && !multi ? selected : null
@@ -566,11 +582,19 @@ export function GitGraph({
         ref={grid}
         className={cn(
           'relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3',
-          selected && placement === 'side' && 'grid-cols-[minmax(0,1fr)_minmax(280px,360px)]',
-          selected && placement === 'below' && 'grid-rows-[minmax(0,1fr)_minmax(160px,40%)]',
           stillHash !== null && '*:animate-none',
           skeleton && 'invisible'
         )}
+        style={
+          selected
+            ? side
+              ? // The graph keeps its minimum, so the panel gives way in a small window.
+                {
+                  gridTemplateColumns: `minmax(${GRAPH_MIN_WIDTH}px, 1fr) minmax(280px, ${detailWidth}px)`
+                }
+              : { gridTemplateRows: `minmax(0, 1fr) minmax(160px, ${detailHeight}%)` }
+            : undefined
+        }
       >
         {emptyRepo ? (
           <div className={EMPTY}>
@@ -652,6 +676,34 @@ export function GitGraph({
           ) : null}
         </div>
 
+        {/* Absolute, so it takes no grid cell: it covers the gap before the panel. */}
+        {selected && drawnPanel.size > 0 ? (
+          side ? (
+            <ResizeHandle
+              edge="left"
+              label="Resize details panel"
+              className="absolute inset-y-0 z-10 w-3"
+              style={{ right: drawnPanel.size }}
+              min={PANEL_SIZES.detailWidth.min}
+              max={Math.max(PANEL_SIZES.detailWidth.min, drawnPanel.max)}
+              value={drawnPanel.size}
+              onChange={setDetailWidth}
+              onReset={() => setDetailWidth(PANEL_SIZES.detailWidth.initial)}
+            />
+          ) : (
+            <ResizeHandle
+              edge="top"
+              label="Resize details panel"
+              className="absolute inset-x-0 z-10 h-3"
+              style={{ bottom: drawnPanel.size }}
+              min={160}
+              max={Math.max(160, drawnPanel.max)}
+              value={drawnPanel.size}
+              onChange={(px) => setDetailHeight((px / drawnPanel.area) * 100)}
+              onReset={() => setDetailHeight(PANEL_SIZES.detailHeight.initial)}
+            />
+          )
+        ) : null}
         {multi ? (
           <MultiCommitPanel
             commits={multiCommits}

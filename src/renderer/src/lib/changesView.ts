@@ -146,3 +146,7 @@ export function canStageHunks(
   if (!entry || entry.untracked || entry.conflicted || entry.origPath) return false
   return source === 'staged' ? entry.index !== null : entry.worktree !== null
 }
+
+/** The identity of one diff: the whole request, so no field (such as `from`) can be left out. */
+export const diffKey = (path: string, request: DiffRequest): string =>
+  JSON.stringify([path, request])

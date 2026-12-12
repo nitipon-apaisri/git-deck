@@ -155,6 +155,8 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     localRenameRemote: ([path, from, to]) =>
       api.local.renameRemote(path as string, from as string, to as string),
     localRemoveRemote: ([path, name]) => api.local.removeRemote(path as string, name as string),
+    localSetDefaultRemote: ([path, name]) =>
+      api.local.setDefaultRemote(path as string, name as string | null),
     localRebase: ([path, onto]) => api.local.rebase(path as string, onto as string),
     localRebasePlan: ([path, base]) => api.local.rebasePlan(path as string, base as string),
     localRebaseRun: ([path, base, todo]) =>

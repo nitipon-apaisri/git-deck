@@ -8,7 +8,11 @@ import {
   deleteBranch,
   deleteRemoteBranch,
   getRemoteBranchTarget,
+  getDefaultRemote,
   getRemoteTarget,
+  removeRemote,
+  renameRemote,
+  setDefaultRemote,
   listBranches,
   pull,
   push,
@@ -316,6 +320,49 @@ test('push picks origin among several remotes and refuses to guess otherwise', a
   assert.equal((await getRemoteTarget(work)).remote, 'origin')
   git(work, 'remote', 'rename', 'origin', 'upstream')
   await assert.rejects(getRemoteTarget(work), /Several remotes/)
+})
+
+test('choosing a remote breaks the tie and moves the current branch onto it', async () => {
+  const { work } = cloned()
+  const extra = tempDir('gitdeck-extra-')
+  git(extra, 'init', '-q', '--bare', '-b', 'main')
+  git(work, 'remote', 'add', 'backup', extra)
+  git(work, 'push', '-q', 'backup', 'main')
+  git(work, 'fetch', '-q', 'backup')
+  git(work, 'remote', 'rename', 'origin', 'upstream')
+  await createBranch(work, 'topic', null, true)
+  await setDefaultRemote(work, 'backup')
+  assert.equal((await getRemoteTarget(work)).remote, 'backup')
+  // `main` tracked `upstream/main` and `backup/main` exists: it follows the choice.
+  await checkout(work, { kind: 'branch', name: 'main' })
+  assert.equal(git(work, 'rev-parse', '--abbrev-ref', 'main@{upstream}'), 'upstream/main')
+  await setDefaultRemote(work, 'backup')
+  assert.equal(git(work, 'rev-parse', '--abbrev-ref', 'main@{upstream}'), 'backup/main')
+  assert.equal((await getRemoteTarget(work)).remote, 'backup')
+  await assert.rejects(setDefaultRemote(work, 'nope'), /no remote/)
+})
+
+test('choosing a remote the branch is not on drops its old upstream', async () => {
+  const { work } = cloned()
+  const extra = tempDir('gitdeck-extra-')
+  git(extra, 'init', '-q', '--bare', '-b', 'main')
+  git(work, 'remote', 'add', 'backup', extra)
+  await setDefaultRemote(work, 'backup')
+  assert.equal((await getRemoteTarget(work)).hasUpstream, false)
+  assert.equal((await getRemoteTarget(work)).remote, 'backup')
+})
+
+test('the default remote follows a rename and is dropped with its remote', async () => {
+  const { work } = cloned()
+  const extra = tempDir('gitdeck-extra-')
+  git(extra, 'init', '-q', '--bare', '-b', 'main')
+  git(work, 'remote', 'add', 'backup', extra)
+  await setDefaultRemote(work, 'backup')
+  await renameRemote(work, 'backup', 'mirror')
+  assert.equal(await getDefaultRemote(work), 'mirror')
+  await removeRemote(work, 'mirror')
+  git(work, 'remote', 'add', 'mirror', extra)
+  assert.equal(await getDefaultRemote(work), null)
 })
 
 test('push and pull leave no token in the repository config', async () => {
