@@ -8,6 +8,63 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-15: Project icon as an image (feat/project-image-icon)
+
+- **Question:** a project icon can now be an image, from a local file or an image URL. Where is the image kept, how big is it, which formats are allowed, how is a URL checked, and does an animated GIF stay animated?
+- **Options considered:** a file under the user data folder, referenced by path (not chosen: a file to move, lose or clean up); a custom protocol to serve it (not chosen: a new protocol to add and secure); a data URL in `config.json` (chosen). Size: 96 px (chosen), full size (not chosen: a large file in config), or 48 px (not chosen: too soft on high-density screens). SVG: refuse (chosen), or sanitise and allow (not chosen). Format: trust the `Content-Type` header (not chosen), or read the first bytes (chosen). GIF: keep the animation (not chosen), or store a still first frame (chosen).
+- **Decision and why:**
+  - Data URL in config: the image lives in the same field as the glyph id and the emoji, so there is no file to manage and no protocol. The CSP already allows `img-src data:` (from the task, not re-read in this run). `isImageIcon` in `src/shared/projects.ts` checks the PNG prefix, the base64 and a 64 KB cap on the decoded bytes.
+  - 96 px PNG: the largest tile is `size-12` (48 px, read from `ProjectIcon.tsx`), so 96 px is 2x for a 48 px tile on high-density screens. `toIconPng` tries 96, then 64, then 48 px, so the stored string stays under the cap.
+  - SVG refused: an SVG can carry script and reference other resources. A PNG drawn on a canvas carries neither. The main process refuses it by its bytes, and the renderer refuses it by MIME type in `toIconPng`.
+  - Magic bytes: the server sets `Content-Type`, so it can say anything. `sniff` in `src/main/iconImage.ts` reads the first bytes and accepts PNG, JPEG, WebP or GIF only.
+  - GIF becomes a still: the canvas draws one frame, so the stored PNG is the first frame.
+  - Fetch limits: no request headers, a 10 s timeout, and a 2 MB cap checked on the declared length and again while the body streams.
+- **Calls still open (the user should decide):**
+  - The URL is checked for `http` or `https` only. It is not checked against a host list or private addresses, so it can point at a host on the local network. The reply differs by outcome: "Could not reach that URL" against "not a PNG, JPEG, WebP or GIF image". So the feature can show which URLs answer. Left as the task asked. Not decided.
+  - Redirects: not checked. `appFetch` in `src/main/http.ts` was not read, so it is not known whether it follows redirects or what TLS settings it applies.
+  - Size: `config.json` grows by up to about 86 KB per image icon (64 KB of base64 is about 4/3 of the bytes). Not measured.
+  - A stored copy does not follow the host. A later change to the image on the host does not reach the project. This is the point of the design.
+- **Not done:** no commit. Tests, typecheck and lint were not run in this run.
+- **Not verified:**
+  - Upload, URL fetch, the square crop, Remove, and light and dark themes, in a running window. No display was used.
+  - `tests/project-icon.test.ts` was not run in this run.
+  - The CSP `img-src data:` claim, `appFetch` and the redirect behaviour. Not read in this run.
+
+## 2026-12-15: README sync for feat/project-image-icon
+
+- **Question:** the branch lets a project icon be an uploaded or fetched image. Which README parts change? Does the token-use block refresh, and is the Projects section or the Architecture text now stale?
+- **Options considered:** a Features table change on the Organise row (not chosen: the table has no icon text, and a wider cell would need re-padding); a More detail bullet after Project form (chosen); a Known limits bullet (chosen); a change to the Projects section step 2 and the Architecture line (not chosen: outside the sections this sync may edit, see below); a Progress change (not chosen: this is not a PLAN.md phase); an Install change (not chosen: no `package.json` change is in `git status`); a CHANGELOG entry (not chosen: CHANGELOG.md is written at release time).
+- **Decision and why:**
+  - Features, More detail: one new bullet, **Project icon.**, after **Project form.** It says the three kinds of icon, the upload and URL controls, the 96 px square PNG kept with the project, the SVG refusal and Remove. Read from `ProjectFormDialog.tsx` (button labels and placeholder) and `src/renderer/src/lib/iconImage.ts`.
+  - Known limits: one new bullet. The image icon was not checked in a running window. A URL is fetched once and the copy is kept, so a host change does not reach the project. Animated GIFs keep only their first frame. Both facts come from `fetchIconImage` and `toIconPng`.
+  - Token-use block: CLAUDE.md requires `pnpm usage` for a README sync, so it was run. It printed 1 machine, 2026-12-15, 126 sessions, 124 subagent runs, 743M total. Its output replaced the intro sentence and table, unchanged. The table is in the script's style, not Prettier's. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - Install and Progress: unchanged. Progress stays at 47 of 47. This is not a PLAN.md phase, and no checkbox was read or changed.
+- **Stale text, fixed afterwards on the branch:** Projects step 2 now says an image is allowed, and the Architecture line now names both URLs the renderer can pass (the browser link and `projects.fetchIcon`) with the limits main enforces on the image one.
+- **Not verified:**
+  - Upload, URL fetch, the square crop, Remove, and light and dark themes, in a running window. No display was used.
+  - `tests/project-icon.test.ts` was not run in this run.
+  - The CSP `img-src data:` claim, `appFetch` and the redirect behaviour. Not read in this run.
+
+## 2026-12-15: README sync for feat/project-image-icon
+
+- **Question:** the branch lets a project icon be an uploaded or fetched image. Which README parts change? Does the token-use block refresh, and is the Projects section or the Architecture text now stale?
+- **Options considered:** a Features table change on the Organise row (not chosen: the table has no icon text, and a wider cell would need re-padding); a More detail bullet after Project form (chosen); a Known limits bullet (chosen); a change to the Projects section step 2 and the Architecture line (not chosen: outside the sections this sync may edit, see below); a Progress change (not chosen: this is not a PLAN.md phase); an Install change (not chosen: no `package.json` change is in `git status`); a CHANGELOG entry (not chosen: CHANGELOG.md is written at release time).
+- **Decision and why:**
+  - Features, More detail: one new bullet, **Project icon.**, after **Project form.** It says the three kinds of icon, the upload and URL controls, the 96 px square PNG kept with the project, the SVG refusal and Remove. Read from `ProjectFormDialog.tsx` (button labels and placeholder) and `src/renderer/src/lib/iconImage.ts`.
+  - Known limits: one new bullet. The image icon was not checked in a running window. A URL is fetched once and the copy is kept, so a host change does not reach the project. Animated GIFs keep only their first frame. Both facts come from `fetchIconImage` and `toIconPng`.
+  - Token-use block: CLAUDE.md requires `pnpm usage` for a README sync, so it was run. It printed 1 machine, 2026-12-15, 126 sessions, 124 subagent runs, 743M total. Its output replaced the intro sentence and table, unchanged. The table is in the script's style, not Prettier's. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - Install and Progress: unchanged. Progress stays at 47 of 47. This is not a PLAN.md phase, and no checkbox was read or changed.
+- **Stale text, not edited (outside the sections this sync may edit):**
+  - Projects section, step 2 (`README.md`): "an icon (built in, or one emoji)". An image is now also allowed.
+  - Architecture, How it fits together (`README.md`): "The one URL it can pass is a web link to open in your browser, and main refuses anything but `http` and `https`." The renderer now also sends an image URL to `projects.fetchIcon`, and main fetches it. This sentence is no longer the whole story, and it is a security statement. It needs a decision on wording.
+- **Not done:**
+  - Prettier was not run. The launch rules allow only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check`. The pasted token table will probably be reformatted.
+  - No commit, merge or push. The caller commits as `📝 (docs): sync README`.
+- **Not verified:**
+  - The README text was read from `git status`, `git diff` for the changed files, and the new files `src/main/iconImage.ts` and `src/renderer/src/lib/iconImage.ts`. `git diff` was run per file, not as the full branch diff.
+  - The new bullet's button labels and the 96 px size are read from the code, not seen in a window.
+  - Tests, typecheck and lint were not run for this sync.
+
 ## 2026-12-15: README sync for feat/graph-follow-branch
 
 - **Question:** the branch makes the graph select HEAD and scroll to it when the checked-out branch changes (see the 2026-12-15 entry "the graph follows the checked-out branch" at the end of this file). Does the README change? Does it go in the Features table, the More detail bullet or Known limits? Does the Progress count change?
