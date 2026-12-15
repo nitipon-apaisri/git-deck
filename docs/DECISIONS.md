@@ -1601,3 +1601,16 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - A vertical divider sits between each pill, including after "All". While dragging, the divider at the drop point is the insertion line. There are no dividers beside the dropdown or the buttons.
 - **Verified:** typecheck, tests and build pass, and lint has no errors. The user ran the app and said it looks good.
 - **Not verified:** the individual behaviours were not reported one by one: fades, drag auto-scroll past the visible edge, the right-click menu, window dragging from empty toolbar space, and both themes.
+
+## 2026-12-15: README sync for feat/toolbar-project-pills
+
+- **Question:** which parts of `README.md` the project pills change. The brief also asked to check the Projects section, but the sync rules only allow Features, Install, Known limits and Progress to change.
+- **Decision and why** (taken by the agent, not agreed with the user):
+  - Changed: the Features table's Organise row ("Projects in the toolbar"), a "Project pills" bullet in More detail, a Known limits bullet for the pill behaviours that were not checked one by one, and the Built with Claude Code block. The Organise row is padded so the table keeps its column width.
+  - Not changed: the Projects section. Its text is still true, because the scope switcher still picks a project. It does not yet mention the pills or the saved order. Needs the user's OK to edit, since it is outside the sync scope.
+  - Not changed: Keyboard shortcuts. Shift+F10 opens the pill menu, but that table is outside the sync scope. Needs the user's OK to add it.
+  - Progress: unchanged at 47 of 47. This branch is not a PLAN.md phase. The last phase in PLAN.md is Phase 45, and its boxes are ticked.
+  - Install: unchanged. The diff has no install change.
+  - Built with Claude Code: `pnpm usage` output pasted unchanged, as the sync rules say. Its table is not padded the way Prettier pads tables, so `pnpm format:check` may flag `README.md`. Its run updated `docs/token-usage.json` (this machine's entry only).
+- **Verified:** the branch diff stat and log. The pill behaviours in `ProjectPills.tsx`, `useScrollFade.ts` and `Toolbar.tsx`: the All pill and a divider before each pill, the Edit project, Move left and Move right menu (Shift+F10 and the Menu key open it), the wheel scroll, the selected pill scrolled into view, and the row hidden with no projects. The user ran the app and said it looks good.
+- **Not verified:** the pill behaviours in a running window, one by one. `pnpm format:check` and Prettier on `README.md` (not run; only `pnpm usage` is allowed in this sync). That the order shows in every project list (not traced in this sync).
