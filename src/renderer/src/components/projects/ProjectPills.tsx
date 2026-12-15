@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { cn } from '@/lib/cn'
 import { moveProject } from '@shared/projects'
 import type { Project } from '@shared/types'
@@ -132,43 +132,50 @@ export function ProjectPills({
             All
           </button>
           {projects.map((p, i) => (
-            <button
-              key={p.id}
-              type="button"
-              data-project
-              draggable
-              className={cn(
-                PILL,
-                dragId === p.id && 'opacity-50',
-                // The insertion line sits in the gap before this pill, or after the last one.
-                gap === i &&
-                  'before:absolute before:inset-y-1 before:-left-0.75 before:w-0.5 before:bg-primary',
-                gap === projects.length &&
-                  i === projects.length - 1 &&
-                  'after:absolute after:inset-y-1 after:right-0 after:w-0.5 after:bg-primary'
-              )}
-              title={p.name}
-              aria-pressed={scopeId === p.id}
-              onClick={() => onSelect(p.id)}
-              onContextMenu={(e) => {
-                e.preventDefault()
-                openMenu(p.id, e.currentTarget, e.clientX)
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return
-                e.preventDefault()
-                openMenu(p.id, e.currentTarget, e.currentTarget.getBoundingClientRect().left)
-              }}
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = 'move'
-                e.dataTransfer.setData('application/x-gitdeck-project', p.id)
-                setDragId(p.id)
-              }}
-              onDragEnd={endDrag}
-            >
-              <ProjectIcon icon={p.icon} color={p.color} size="sm" />
-              <span className="max-w-32 truncate">{p.name}</span>
-            </button>
+            <Fragment key={p.id}>
+              {/* The divider before a pill doubles as the insertion line while dragging. */}
+              <span
+                className={cn(
+                  'h-5 w-px flex-none bg-border',
+                  gap === i && 'scale-x-200 bg-primary'
+                )}
+                aria-hidden="true"
+              />
+              <button
+                type="button"
+                data-project
+                draggable
+                className={cn(
+                  PILL,
+                  dragId === p.id && 'opacity-50',
+                  // The end of the row has no divider, so the last pill draws that line.
+                  gap === projects.length &&
+                    i === projects.length - 1 &&
+                    'after:absolute after:inset-y-1 after:right-0 after:w-0.5 after:bg-primary'
+                )}
+                title={p.name}
+                aria-pressed={scopeId === p.id}
+                onClick={() => onSelect(p.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  openMenu(p.id, e.currentTarget, e.clientX)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return
+                  e.preventDefault()
+                  openMenu(p.id, e.currentTarget, e.currentTarget.getBoundingClientRect().left)
+                }}
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('application/x-gitdeck-project', p.id)
+                  setDragId(p.id)
+                }}
+                onDragEnd={endDrag}
+              >
+                <ProjectIcon icon={p.icon} color={p.color} size="sm" />
+                <span className="max-w-32 truncate">{p.name}</span>
+              </button>
+            </Fragment>
           ))}
         </div>
       </div>

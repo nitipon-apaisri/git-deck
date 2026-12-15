@@ -51,19 +51,13 @@ export function Toolbar({
   onOpenPreferences,
   onOpenNotification
 }: ToolbarProps) {
-  const showPills = showScope && projects.length > 0
-  // Frames the project pills: one after the dropdown, one before the buttons.
-  const divider = showPills ? (
-    <span className="h-5 w-px flex-none bg-border" aria-hidden="true" />
-  ) : null
-
   return (
     <header
       className="flex h-(--toolbar-height) flex-none items-center gap-2 px-3 data-[inset=true]:pl-(--titlebar-inset) [-webkit-app-region:drag] [&_button]:[-webkit-app-region:no-drag] [&_label]:[-webkit-app-region:no-drag]"
       data-inset={insetTitleBar ? 'true' : undefined}
     >
       {showScope ? (
-        <div className="ml-4 w-60 min-w-0">
+        <div className="w-60 min-w-0 mx-4">
           <ScopeSwitcher
             projects={projects}
             scope={scope}
@@ -73,9 +67,8 @@ export function Toolbar({
           />
         </div>
       ) : null}
-      {divider}
       <div className="min-w-0 flex-1">
-        {showPills ? (
+        {showScope && projects.length > 0 ? (
           <ProjectPills
             projects={projects}
             scopeId={scope?.id ?? null}
@@ -85,7 +78,6 @@ export function Toolbar({
           />
         ) : null}
       </div>
-      {divider}
       <div className="flex items-center justify-end gap-1" role="group" aria-label="Split view">
         {splitEnabled ? (
           <>
