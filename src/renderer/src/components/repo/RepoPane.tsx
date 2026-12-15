@@ -498,6 +498,7 @@ export function RepoPane({
                 ci={ci}
                 visible={tab === 'graph' && !showFile}
                 reveal={reveal}
+                onBranchSwitch={(hash) => setReveal((r) => ({ hash, n: (r?.n ?? 0) + 1 }))}
                 reloadToken={actions.reloadToken}
                 watchToken={actions.watchToken}
                 onChanged={actions.refresh}

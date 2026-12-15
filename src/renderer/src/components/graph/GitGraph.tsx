@@ -9,7 +9,9 @@ import {
   ROW_HEIGHT,
   WIP_HASH,
   moveIndex,
+  branchSwitchTarget,
   needsNextPage,
+  type SeenBranch,
   scrollToRow,
   visibleRange,
   widestLane
@@ -66,6 +68,8 @@ interface GitGraphProps {
   visible: boolean
   /** Select this commit and scroll to it, loading more history until it is found. */
   reveal?: { hash: string; n: number } | null
+  /** HEAD is on another branch now: the commit to show. The pane answers with a `reveal`. */
+  onBranchSwitch?: (hash: string) => void
   /** Changes after a fetch, a clone or a link: the history is read again. */
   reloadToken: number
   /** Changes when files or refs change on disk: status and diff reload, the graph only if HEAD moved. */
@@ -147,6 +151,7 @@ export function GitGraph({
   ci,
   visible,
   reveal = null,
+  onBranchSwitch,
   reloadToken,
   watchToken,
   onChanged,
@@ -167,6 +172,18 @@ export function GitGraph({
   const hidden = useHiddenRefs(path)
   const graph = useGraph(path, reloadToken, wipHead, status?.head ?? null, hidden.active)
   const { rows, loading, done, error, loadMore, reload } = graph
+
+  // After a checkout, from here or from anywhere else: show the commit now at HEAD. The
+  // request goes after `useGraph`'s own effect, so both land in one render.
+  const seenBranch = useRef<SeenBranch | null>(null)
+  useEffect(() => {
+    if (path === null || !status) return
+    const target = branchSwitchTarget(seenBranch.current, path, status)
+    seenBranch.current = { path, branch: status.branch }
+    if (target) onBranchSwitch?.(target)
+    // `status.head` alone (a commit) must not re-run it, and `onBranchSwitch` is only a setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, status?.branch])
 
   const viewport = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
