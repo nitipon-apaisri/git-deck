@@ -2,8 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Account, NotifyEvent, Project, Repo } from '@shared/types'
 import { ALL_NOTIFY_EVENTS, NOTIFY_EVENTS, allNotifyOn } from '@shared/notify'
-import { DEFAULT_ICON, PROJECT_COLORS } from '@shared/projects'
+import { DEFAULT_ICON, PROJECT_COLORS, isImageIcon } from '@shared/projects'
 import { cn } from '@/lib/cn'
+import { toIconPng } from '../../lib/iconImage'
 import { LOCAL_ACCOUNT_ID } from '../../lib/localRepos'
 import { hostTileOf } from '../../lib/presets'
 import {
@@ -77,9 +78,13 @@ export function ProjectFormDialog({
   const [touched, setTouched] = useState(false)
   const [icon, setIcon] = useState(editing?.icon ?? DEFAULT_ICON)
   const [emojiText, setEmojiText] = useState(
-    editing && !isBuiltInIcon(editing.icon) ? editing.icon : ''
+    editing && !isBuiltInIcon(editing.icon) && !isImageIcon(editing.icon) ? editing.icon : ''
   )
   const [iconQuery, setIconQuery] = useState('')
+  const [imageUrl, setImageUrl] = useState('')
+  const [imageBusy, setImageBusy] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [color, setColor] = useState(editing?.color ?? PROJECT_COLORS[0])
   const [repoQuery, setRepoQuery] = useState('')
   const [hostFilter, setHostFilter] = useState('all')
@@ -189,12 +194,29 @@ export function ProjectFormDialog({
     setEmojiText(text)
     const next = readEmojiField(text)
     if (next.kind === 'ok') setIcon(next.icon)
-    else if (next.kind === 'empty' && !isBuiltInIcon(icon)) setIcon(DEFAULT_ICON)
+    else if (next.kind === 'empty' && !isBuiltInIcon(icon) && !isImageIcon(icon)) {
+      setIcon(DEFAULT_ICON)
+    }
+  }
+
+  async function setImageFrom(load: () => Promise<string | Blob>): Promise<void> {
+    setImageBusy(true)
+    setImageError(null)
+    try {
+      setIcon(await toIconPng(await load()))
+      setEmojiText('')
+      setImageUrl('')
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : 'Could not use that image')
+    } finally {
+      setImageBusy(false)
+    }
   }
 
   function pickBuiltIn(id: string): void {
     setIcon(id)
     setEmojiText('')
+    setImageError(null)
   }
 
   function toggle(key: string, on: boolean): void {
@@ -330,6 +352,59 @@ export function ProjectFormDialog({
               >
                 <Icon name="alert" size="sm" />
                 Use one emoji, or pick an icon below.
+              </span>
+            ) : null}
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInput}
+                type="file"
+                hidden
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) void setImageFrom(async () => file)
+                }}
+              />
+              <Button type="button" disabled={imageBusy} onClick={() => fileInput.current?.click()}>
+                Upload image…
+              </Button>
+              <TextInput
+                className="h-8 min-w-0 flex-1"
+                aria-label="Image URL"
+                placeholder="Or paste an image URL"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  if (imageUrl.trim() && !imageBusy) {
+                    void setImageFrom(() => window.api.projects.fetchIcon(imageUrl.trim()))
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                disabled={imageBusy || imageUrl.trim() === ''}
+                onClick={() =>
+                  void setImageFrom(() => window.api.projects.fetchIcon(imageUrl.trim()))
+                }
+              >
+                {imageBusy ? 'Loading…' : 'Fetch'}
+              </Button>
+              {isImageIcon(icon) ? (
+                <Button type="button" onClick={() => setIcon(DEFAULT_ICON)}>
+                  Remove
+                </Button>
+              ) : null}
+            </div>
+            {imageError ? (
+              <span
+                role="alert"
+                className="flex items-start gap-2 text-[12px] leading-4 text-destructive"
+              >
+                <Icon name="alert" size="sm" />
+                {imageError}
               </span>
             ) : null}
             <div className="grid grid-cols-8 gap-1.5">

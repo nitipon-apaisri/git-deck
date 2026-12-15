@@ -1,4 +1,4 @@
-import { PROJECT_ICONS } from '../../../../shared/projects'
+import { PROJECT_ICONS, isImageIcon } from '../../../../shared/projects'
 import { Icon, isIconName, type IconName } from './Icon'
 import { cn } from '@/lib/cn'
 
@@ -7,7 +7,7 @@ const _drawn: readonly IconName[] = PROJECT_ICONS
 void _drawn
 
 interface ProjectIconProps {
-  /** A glyph id or a single emoji, as stored on the project. */
+  /** A glyph id, a single emoji or an image data URL, as stored on the project. */
   icon: string
   /** One of the eight palette ids: blue, teal, violet, amber, rose, green, pink, gray, or `primary` for the theme's primary. */
   color: string
@@ -29,11 +29,12 @@ const COLORS: Record<string, string> = {
 
 /** The tile that names a project. Pair it with the name: colour alone never does. */
 export function ProjectIcon({ icon, color, size = 'md' }: ProjectIconProps) {
-  const isEmoji = /\p{Extended_Pictographic}/u.test(icon)
+  const isImage = isImageIcon(icon)
+  const isEmoji = !isImage && /\p{Extended_Pictographic}/u.test(icon)
   return (
     <span
       className={cn(
-        'inline-grid flex-none place-items-center  text-(--tile)',
+        'inline-grid flex-none place-items-center overflow-hidden text-(--tile)',
         COLORS[color] ?? COLORS.gray,
         size === 'lg' && 'size-12 rounded-(--radius-dialog) text-[24px] [&_svg]:size-6.5',
         size === 'md' && 'size-9 rounded-lg',
@@ -41,7 +42,13 @@ export function ProjectIcon({ icon, color, size = 'md' }: ProjectIconProps) {
       )}
       aria-hidden="true"
     >
-      {isEmoji ? icon : <Icon name={isIconName(icon) ? icon : 'folder'} />}
+      {isImage ? (
+        <img src={icon} alt="" className="size-full object-cover" draggable={false} />
+      ) : isEmoji ? (
+        icon
+      ) : (
+        <Icon name={isIconName(icon) ? icon : 'folder'} />
+      )}
     </span>
   )
 }

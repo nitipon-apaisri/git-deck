@@ -64,6 +64,7 @@ import { appendItem, markAllItemsRead, markItemRead, restoreItems } from '../sha
 import type { InboxItem } from '../shared/inbox'
 import { allowHostTemporarily, setInsecureHosts } from './tls'
 import { isHttp } from './urls'
+import { fetchIconImage } from './iconImage'
 
 /** `Api` minus the renderer-only event subscription. */
 export type MainApi = Omit<Api, 'local'> & {
@@ -1994,6 +1995,7 @@ export function createService(deps: ServiceDeps): {
           return { next: projects.map((p) => (p.id === id ? project : p)), result: project }
         })
       }),
+      fetchIcon: guard(async (url) => fetchIconImage(text(url, 'image URL') as string)),
       // Events flow main to renderer; preload implements this, the service never does.
       onNotifyOpen: () => () => {}
     }
