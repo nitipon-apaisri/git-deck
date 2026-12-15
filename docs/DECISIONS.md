@@ -1598,4 +1598,6 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - The pills use the free space between the dropdown and the right-hand buttons. On overflow: no scrollbar, faded edges, the mouse wheel scrolls sideways, and the selected pill scrolls into view.
   - Right-click (or Shift+F10) offers Edit project, Move left and Move right. Delete stays in Manage projects.
   - Dragging reorders. The order is the array order in the config, so it needs no migration and shows in every project list. New IPC call: `projects:reorder`.
-- **Not verified:** nothing was checked in a running window: scrolling, fades, drag and drop (including auto-scroll past the visible edge), the right-click menu, window dragging from empty toolbar space, and both themes.
+  - A vertical divider sits between each pill, including after "All". While dragging, the divider at the drop point is the insertion line. There are no dividers beside the dropdown or the buttons.
+- **Verified:** typecheck, tests and build pass, and lint has no errors. The user ran the app and said it looks good.
+- **Not verified:** the individual behaviours were not reported one by one: fades, drag auto-scroll past the visible edge, the right-click menu, window dragging from empty toolbar space, and both themes.
