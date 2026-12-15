@@ -292,6 +292,8 @@ export function App() {
         onScope={chooseScope}
         onNewProject={() => setForm({ editId: null, repoKeys: [] })}
         onManage={() => setDialog('projects')}
+        onEditProject={(id) => setForm({ editId: id, repoKeys: [] })}
+        onReorderProjects={(ids) => void guarded(projectsApi.reorder(ids))}
         onOpenPreferences={() => openSettings('appearance')}
         onOpenNotification={openNotification}
       />

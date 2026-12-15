@@ -1,5 +1,6 @@
 import type { Account, Project } from '@shared/types'
 import type { Orientation } from '../lib/splitState'
+import { ProjectPills } from './projects/ProjectPills'
 import { ScopeSwitcher } from './projects/ScopeSwitcher'
 import { NotificationBell } from './NotificationBell'
 import { IconButton } from './ui'
@@ -24,6 +25,8 @@ interface ToolbarProps {
   onScope: (projectId: string | null) => void
   onNewProject: () => void
   onManage: () => void
+  onEditProject: (projectId: string) => void
+  onReorderProjects: (projectIds: string[]) => void
   onOpenPreferences: () => void
   onOpenNotification: (target: { repoKey: string; projectId: string }) => void
 }
@@ -43,6 +46,8 @@ export function Toolbar({
   onScope,
   onNewProject,
   onManage,
+  onEditProject,
+  onReorderProjects,
   onOpenPreferences,
   onOpenNotification
 }: ToolbarProps) {
@@ -62,7 +67,17 @@ export function Toolbar({
           />
         </div>
       ) : null}
-      <span className="flex-1" />
+      <div className="min-w-0 flex-1">
+        {showScope && projects.length > 0 ? (
+          <ProjectPills
+            projects={projects}
+            scopeId={scope?.id ?? null}
+            onSelect={onScope}
+            onEdit={onEditProject}
+            onReorder={onReorderProjects}
+          />
+        ) : null}
+      </div>
       <div className="flex items-center justify-end gap-1" role="group" aria-label="Split view">
         {splitEnabled ? (
           <>

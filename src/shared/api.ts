@@ -339,6 +339,8 @@ export interface Api {
     create(input: ProjectCreateInput): Promise<Project>
     update(id: string, patch: ProjectPatchInput): Promise<Project>
     remove(id: string): Promise<void>
+    /** Saves the order the projects are listed in. `ids` names every project once. */
+    reorder(ids: string[]): Promise<Project[]>
     addRepos(id: string, repoKeys: string[]): Promise<Project>
     removeRepos(id: string, repoKeys: string[]): Promise<Project>
     /** A notification was clicked: show that repository's PR/MR tab. */
@@ -473,6 +475,7 @@ export const IPC = {
   projectsCreate: 'projects:create',
   projectsUpdate: 'projects:update',
   projectsRemove: 'projects:remove',
+  projectsReorder: 'projects:reorder',
   projectsAddRepos: 'projects:addRepos',
   projectsRemoveRepos: 'projects:removeRepos',
   /** Main to renderer event, not a request. */

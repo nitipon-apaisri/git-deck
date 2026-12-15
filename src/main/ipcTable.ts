@@ -203,6 +203,7 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     projectsCreate: ([input]) => api.projects.create(input as ProjectCreateInput),
     projectsUpdate: ([id, patch]) => api.projects.update(id as string, patch as ProjectPatchInput),
     projectsRemove: ([id]) => api.projects.remove(id as string),
+    projectsReorder: ([ids]) => api.projects.reorder(ids as string[]),
     projectsAddRepos: ([id, keys]) => api.projects.addRepos(id as string, keys as string[]),
     projectsRemoveRepos: ([id, keys]) => api.projects.removeRepos(id as string, keys as string[])
   }
