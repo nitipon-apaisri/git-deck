@@ -43,7 +43,12 @@ export function ProjectIcon({ icon, color, size = 'md' }: ProjectIconProps) {
       aria-hidden="true"
     >
       {isImage ? (
-        <img src={icon} alt="" className="size-full object-cover" draggable={false} />
+        <img
+          src={icon}
+          alt=""
+          className="size-[72%] rounded-[22%] object-cover"
+          draggable={false}
+        />
       ) : isEmoji ? (
         icon
       ) : (
