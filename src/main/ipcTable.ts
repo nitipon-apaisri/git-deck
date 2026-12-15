@@ -205,7 +205,8 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     projectsRemove: ([id]) => api.projects.remove(id as string),
     projectsReorder: ([ids]) => api.projects.reorder(ids as string[]),
     projectsAddRepos: ([id, keys]) => api.projects.addRepos(id as string, keys as string[]),
-    projectsRemoveRepos: ([id, keys]) => api.projects.removeRepos(id as string, keys as string[])
+    projectsRemoveRepos: ([id, keys]) => api.projects.removeRepos(id as string, keys as string[]),
+    projectsFetchIcon: ([url]) => api.projects.fetchIcon(url as string)
   }
 }
 

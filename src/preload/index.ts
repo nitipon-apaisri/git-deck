@@ -198,6 +198,7 @@ const api: Api = {
     reorder: (ids) => call(IPC.projectsReorder, ids),
     addRepos: (id, repoKeys) => call(IPC.projectsAddRepos, id, repoKeys),
     removeRepos: (id, repoKeys) => call(IPC.projectsRemoveRepos, id, repoKeys),
+    fetchIcon: (url) => call(IPC.projectsFetchIcon, url),
     onNotifyOpen: (cb) => {
       const listener = (_event: unknown, target: NotifyTarget): void => cb(target)
       ipcRenderer.on(IPC.notifyOpen, listener)
