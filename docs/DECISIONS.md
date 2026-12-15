@@ -8,6 +8,25 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-15: README sync for feat/graph-follow-branch
+
+- **Question:** the branch makes the graph select HEAD and scroll to it when the checked-out branch changes (see the 2026-12-15 entry "the graph follows the checked-out branch" at the end of this file). Does the README change? Does it go in the Features table, the More detail bullet or Known limits? Does the Progress count change?
+- **Options considered:** a Features table sentence on the Read row (not chosen: the table is padded to its longest cell, and the change is a detail of the graph); a sentence in the Commit graph bullet of More detail (chosen); a Known limits line for the unchecked jump and the detached-to-detached gap (chosen); a Progress change (not chosen: this branch is not a PLAN.md phase).
+- **Decision and why:**
+  - Commit graph bullet (More detail): one set of sentences after the end-room sentence. They say when the jump happens (a checkout from GitDeck, a terminal or another tool), what it does (selects HEAD, scrolls just far enough, so the detail panel opens), and what does not trigger it (first load, a repository switch in a pane, a commit on the same branch). Read from `branchSwitchTarget` in `src/renderer/src/lib/graphView.ts` and from the call in `GitGraph.tsx` (`onBranchSwitch`, line 183). The wiring in `RepoPane.tsx` (line 501) sets a `reveal` for the pane.
+  - Known limits: one new bullet before the end-room line. It says the jump was not checked in a running window, that a detached-to-detached checkout is not seen as a switch (the `shortcut:` note in `graphView.ts`), and that after a reload the old row order is used until the next page, so a WIP row or a reorder could leave the commit one row off the edge. The last part is taken from the decision entry, not from a run.
+  - Features table: unchanged. The Read row still holds, and no table cell was widened, so the padding needs no change.
+  - Install: unchanged. The branch diff has no `package.json` change.
+  - Progress: stays at 47 of 47. PLAN.md has 0 unticked boxes and 225 ticked (counted with grep in this run). This branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran. It printed 1 machine, 2026-12-15, 125 sessions, 123 subagent runs, 743M total. The intro sentence, the figures and the closing sentence are the same as the block already in README.md, so the block was left as it is. Only the table's spacing differs from the script's output. The README table keeps the column widths Prettier uses. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - CHANGELOG.md: not edited. Its top entry is 0.6.0, and the branch has no entry there. A release step can add one.
+- **Not done:** `pnpm exec prettier --write README.md` and `pnpm exec prettier --check README.md` were not run. This sync is allowed only read-only git and `pnpm usage` in Bash, so the caller must run both before committing. No commit, merge or push was made.
+- **Not verified:**
+  - The jump, the reveal, the detail panel opening and the no-jump cases in a running window. No display was used.
+  - The full `git diff develop...HEAD` was not run, because this sync allows only `--stat` and the log. The code was read from `graphView.ts` (the new function) and from `GitGraph.tsx` and `RepoPane.tsx` by grep and in part. The text follows the caller's summary and the decision entry.
+  - Prettier and `pnpm format:check` (see Not done). The table is the same as before, so it should pass, but this is not checked.
+  - Tests, typecheck and lint were not run for this sync.
+
 ## 2026-12-12: README sync for fix/profile-toggle
 
 - **Question:** commit b8b3736 makes a second click on the toolbar Profile button go back to the previous view (repository and tab, project overview, or Split View). Does the README change? The task also says graph scroll and the selected commit reset on return. Is that in the README?
@@ -1614,3 +1633,11 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - Built with Claude Code: `pnpm usage` output pasted unchanged, as the sync rules say. Its table is not padded the way Prettier pads tables, so `pnpm format:check` may flag `README.md`. Its run updated `docs/token-usage.json` (this machine's entry only).
 - **Verified:** the branch diff stat and log. The pill behaviours in `ProjectPills.tsx`, `useScrollFade.ts` and `Toolbar.tsx`: the All pill and a divider before each pill, the Edit project, Move left and Move right menu (Shift+F10 and the Menu key open it), the wheel scroll, the selected pill scrolled into view, and the row hidden with no projects. The user ran the app and said it looks good.
 - **Not verified:** the pill behaviours in a running window, one by one. `pnpm format:check` and Prettier on `README.md` (not run; only `pnpm usage` is allowed in this sync). That the order shows in every project list (not traced in this sync).
+
+## 2026-12-15: the graph follows the checked-out branch
+
+- **Question:** what the graph should do when the current branch changes.
+- **Decision** (agreed with the user): when `status.branch` differs from the one the pane last saw for the same folder, the graph selects the commit now at HEAD and scrolls only as far as needed (the existing reveal path). The selection and any range are replaced, so the detail panel opens. A first load, a repo switch in a pane and a commit on the same branch do nothing. A branch to a detached HEAD, and back, count. It works the same for a checkout from GitDeck, a terminal or another tool, because the file watcher refreshes the status.
+- **Known limit:** a checkout from one detached commit to another is not seen as a switch, because a commit made while detached looks the same. Upgrade by comparing the detached HEAD against the commit the pane last showed.
+- **Hidden tab or Split View:** each `RepoPane` handles its own repo. If the graph tab is hidden, the jump happens when it is shown, like any reveal. It is dropped if the commit is not in the fully loaded history.
+- **Verified:** `pnpm test` (736 pass), typecheck, lint (no errors). **Not verified:** in a running window. After a reload the graph keeps its old rows until the first new page arrives, so a jump to a commit already loaded scrolls by the old row order. A new `// WIP` row or a reorder could leave it one row off the edge.
