@@ -1588,3 +1588,14 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - The test, typecheck, lint and build results. They were not run here.
   - The fix and the empty-diff limit in a running window. The limit is taken from the branch notes; the code was read, not run.
   - `pnpm format:check` on `README.md` and this file.
+
+## 2026-12-15: Project pills in the top toolbar (feat/toolbar-project-pills)
+
+- **Question:** the user asked for groups on the toolbar, scrolling sideways when they reach the maximum width.
+- **Decision and why** (each agreed with the user):
+  - A group is a Project, shown as a pill: "All", then icon and name. No new kind of group.
+  - The scope dropdown stays, because New project and Manage projects live there.
+  - The pills use the free space between the dropdown and the right-hand buttons. On overflow: no scrollbar, faded edges, the mouse wheel scrolls sideways, and the selected pill scrolls into view.
+  - Right-click (or Shift+F10) offers Edit project, Move left and Move right. Delete stays in Manage projects.
+  - Dragging reorders. The order is the array order in the config, so it needs no migration and shows in every project list. New IPC call: `projects:reorder`.
+- **Not verified:** nothing was checked in a running window: scrolling, fades, drag and drop (including auto-scroll past the visible edge), the right-click menu, window dragging from empty toolbar space, and both themes.

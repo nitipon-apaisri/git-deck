@@ -13,6 +13,7 @@ export interface Projects {
   /** Creates (`id` null) or edits, including the repository changes. Rejects with a message. */
   save: (id: string | null, value: ProjectFormValue) => Promise<Project>
   remove: (id: string) => Promise<void>
+  reorder: (ids: string[]) => Promise<void>
   addRepos: (id: string, repoKeys: string[]) => Promise<void>
   removeRepos: (id: string, repoKeys: string[]) => Promise<void>
 }
@@ -109,6 +110,15 @@ export function useProjects(): Projects {
     setProjects(latest.current)
   }, [])
 
+  const reorder = useCallback(async (ids: string[]) => {
+    try {
+      latest.current = await window.api.projects.reorder(ids)
+    } catch (err) {
+      throw new Error(errorMessage(err), { cause: err })
+    }
+    setProjects(latest.current)
+  }, [])
+
   const addRepos = useCallback(
     async (id: string, repoKeys: string[]) => {
       try {
@@ -131,5 +141,5 @@ export function useProjects(): Projects {
     [put]
   )
 
-  return { projects, ready, loadError, reload, save, remove, addRepos, removeRepos }
+  return { projects, ready, loadError, reload, save, remove, reorder, addRepos, removeRepos }
 }

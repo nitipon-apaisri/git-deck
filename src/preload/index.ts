@@ -195,6 +195,7 @@ const api: Api = {
     create: (input) => call(IPC.projectsCreate, input),
     update: (id, patch) => call(IPC.projectsUpdate, id, patch),
     remove: (id) => call(IPC.projectsRemove, id),
+    reorder: (ids) => call(IPC.projectsReorder, ids),
     addRepos: (id, repoKeys) => call(IPC.projectsAddRepos, id, repoKeys),
     removeRepos: (id, repoKeys) => call(IPC.projectsRemoveRepos, id, repoKeys),
     onNotifyOpen: (cb) => {

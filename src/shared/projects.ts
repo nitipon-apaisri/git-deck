@@ -173,6 +173,30 @@ export function removeRepos(
   }
 }
 
+/** The same projects in the order of `ids`, which must name each of them exactly once. */
+export function reorderProjects(projects: readonly Project[], ids: readonly string[]): Project[] {
+  const left = new Map(projects.map((p) => [p.id, p]))
+  const next: Project[] = []
+  for (const id of Array.isArray(ids) ? ids : []) {
+    const project = left.get(id)
+    if (project) next.push(project)
+    left.delete(id)
+  }
+  if (!Array.isArray(ids) || ids.length !== projects.length || left.size > 0) {
+    throw new Error('Invalid project order')
+  }
+  return next
+}
+
+/** `ids` with `id` moved into the gap before position `beforeIndex` (`ids.length` is the end). */
+export function moveProject(ids: readonly string[], id: string, beforeIndex: number): string[] {
+  const from = ids.indexOf(id)
+  if (from < 0) return [...ids]
+  const next = ids.filter((other) => other !== id)
+  next.splice(beforeIndex > from ? beforeIndex - 1 : beforeIndex, 0, id)
+  return next
+}
+
 /** Remove every repo of a deleted account from all projects. Projects themselves stay. */
 export function pruneAccount(projects: readonly Project[], accountId: string): Project[] {
   const prefix = `${accountId}:`

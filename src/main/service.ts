@@ -10,6 +10,7 @@ import {
   addRepos,
   createProject,
   removeRepos,
+  reorderProjects,
   updateProject,
   checkNotify,
   type ProjectInput,
@@ -1967,6 +1968,12 @@ export function createService(deps: ServiceDeps): {
         mutateProjects((projects) => {
           if (!projects.some((p) => p.id === id)) throw new Error('Project not found')
           return { next: projects.filter((p) => p.id !== id), result: undefined }
+        })
+      ),
+      reorder: guard(async (ids) =>
+        mutateProjects((projects) => {
+          const next = reorderProjects(projects, ids)
+          return { next, result: next }
         })
       ),
       addRepos: guard(async (id, repoKeys) => {
