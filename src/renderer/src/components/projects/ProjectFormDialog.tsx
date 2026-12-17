@@ -425,7 +425,7 @@ export function ProjectFormDialog({
                 <button
                   key={id}
                   type="button"
-                  className="grid h-11 cursor-pointer place-items-center rounded-lg border border-border bg-transparent text-foreground hover:bg-accent aria-pressed:border-transparent aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
+                  className="grid h-11 cursor-pointer place-items-center rounded-lg border border-border bg-transparent text-foreground hover:bg-accent aria-pressed:border-(--accent) aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
                   aria-label={iconLabel(id)}
                   aria-pressed={icon === id}
                   title={iconLabel(id)}
