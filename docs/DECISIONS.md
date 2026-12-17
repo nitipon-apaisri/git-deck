@@ -1698,3 +1698,27 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Known limit:** a checkout from one detached commit to another is not seen as a switch, because a commit made while detached looks the same. Upgrade by comparing the detached HEAD against the commit the pane last showed.
 - **Hidden tab or Split View:** each `RepoPane` handles its own repo. If the graph tab is hidden, the jump happens when it is shown, like any reveal. It is dropped if the commit is not in the fully loaded history.
 - **Verified:** `pnpm test` (736 pass), typecheck, lint (no errors). **Not verified:** in a running window. After a reload the graph keeps its old rows until the first new page arrives, so a jump to a commit already loaded scrolls by the old row order. A new `// WIP` row or a reorder could leave it one row off the edge.
+
+## 2026-12-17: README sync for feat/reload-account
+
+- **Question:** the branch adds reload buttons for one account: the sidebar host rows, Settings > Integrations, and the project form's Repositories tab. It also changes the host filter chip's selected style to the soft style. What is "reload", and what changes in the README?
+- **Decision and why:**
+  - "Reload" re-fetches that account's repository list only, not the Home profile cache. This is the interpretation the sync was given; it was not confirmed with the user. The README says "re-fetches that account's repository list" and says nothing about the profile.
+  - Sidebar: one sentence in More detail under **Sidebar**. The reload icon sits in the host row's action slot, shown on hover or keyboard focus (`ui/TreeRow.tsx`). The local row has none.
+  - Accounts and Project form: one sentence each in More detail. The project form's reload covers every host with the All chip, or only the chosen host, and skips the Local group.
+  - Known limits: one bullet, the three reload places not checked in a running window.
+  - Features table unchanged. Adding words to Connect or Organise would widen the column and re-pad every row by hand, as in earlier syncs.
+  - The soft host chip style is not in the README, so nothing changes for it.
+  - Install unchanged: the diff touches no `package.json` and no install step.
+  - Progress unchanged at 47 of 47. This branch is not a PLAN.md phase, and every PLAN.md box is ticked.
+  - Built with Claude Code: the intro date changed to 2026-12-17, as `pnpm usage` printed it. The figures and cells match the printed output. The table keeps the Prettier alignment used in earlier syncs.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine.
+  - `pnpm exec prettier --write` from the brief was not run. This sync allows only read-only git and `pnpm usage`, so the new lines are not checked against Prettier.
+- **Verified:** `git log develop..HEAD --oneline` (4 commits) and `git diff develop...HEAD` (5 files: `App.tsx`, `Sidebar.tsx`, `ProjectFormDialog.tsx`, `IntegrationsSection.tsx`, `SettingsDialog.tsx`) were read. The reload wording follows the diff's `onReload` and `onRefresh` props and the `Could not reload:` text.
+- **Not verified:**
+  - That `refresh(id)` in `App.tsx` does not also refresh the Home profile. It was not traced.
+  - That the local row has no reload icon. The diff adds the action to `HostRow` only; the local group was not traced.
+  - That the reload spinner or busy state shows as described. `IconButton` was not read.
+  - Prettier on `README.md` and this file (not run).
+  - Typecheck, lint, tests and build (not run here).
+  - Every reload behaviour in a running window.
