@@ -434,6 +434,8 @@ export function App() {
           secureStorage={state.secureStorage}
           onAccountAdded={accountAdded}
           onAccountRemove={removeAccount}
+          byAccount={state.byAccount}
+          onAccountReload={(id) => void refresh(id)}
         />
       ) : null}
     </div>

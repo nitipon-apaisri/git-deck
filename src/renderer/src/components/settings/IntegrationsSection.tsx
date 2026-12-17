@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Account, AccountInput } from '@shared/types'
 import { cn } from '@/lib/cn'
+import type { AccountRepos } from '../../lib/workspaceReducer'
 import { BrandLogo } from '../ui/BrandLogo'
 import { errorMessage } from '../../lib/errors'
 import {
@@ -32,6 +33,10 @@ interface IntegrationsSectionProps {
   secureStorage: boolean | null
   onAdded: (account: Account) => void
   onRemove: (accountId: string) => Promise<void>
+  /** Loading and error state of each account's repository list. */
+  byAccount: Record<string, AccountRepos>
+  /** Re-fetch one account's repositories from the host. */
+  onReload: (accountId: string) => void
 }
 
 type Status =
@@ -76,7 +81,9 @@ export function IntegrationsSection({
   accounts,
   secureStorage,
   onAdded,
-  onRemove
+  onRemove,
+  byAccount,
+  onReload
 }: IntegrationsSectionProps) {
   const [presetId, setPresetId] = useState<PresetId>('github')
   const [label, setLabel] = useState('GitHub')
@@ -303,6 +310,11 @@ export function IntegrationsSection({
                   <span className="truncate text-[12px] text-muted-foreground">
                     {account.username} · {account.host}
                   </span>
+                  {byAccount[account.id]?.error ? (
+                    <span className="text-[12px] text-warning">
+                      Could not reload: {byAccount[account.id]?.error}
+                    </span>
+                  ) : null}
                 </span>
                 {confirmRemove === account.id ? (
                   <span className="flex gap-2">
@@ -311,6 +323,13 @@ export function IntegrationsSection({
                   </span>
                 ) : (
                   <>
+                    <IconButton
+                      label={`Reload repositories of ${account.label}`}
+                      icon="refresh"
+                      activity={byAccount[account.id]?.loading ? 'busy' : undefined}
+                      disabled={byAccount[account.id]?.loading}
+                      onClick={() => onReload(account.id)}
+                    />
                     <IconButton
                       label={`Edit ${account.label}`}
                       icon="edit"

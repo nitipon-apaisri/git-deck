@@ -698,6 +698,15 @@ function HostRow({ node, expanded, searching, state, onToggle, onRefresh }: Host
           <HostTile tile={tile} host={host} brand={account.type} />
         </>
       }
+      action={
+        <IconButton
+          label={`Reload repositories of ${account.label}`}
+          icon="refresh"
+          className="size-6"
+          disabled={state?.loading}
+          onClick={onRefresh}
+        />
+      }
       trailing={
         <>
           {state?.loading ? <Spinner label={`Loading ${account.label}`} /> : null}
