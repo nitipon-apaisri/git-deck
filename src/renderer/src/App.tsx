@@ -401,6 +401,8 @@ export function App() {
               : state.accounts
           }
           reposByAccount={reposByAccount}
+          byAccount={state.byAccount}
+          onReload={(id) => void refresh(id)}
           onSave={async (value) => {
             const saved = await projectsApi.save(form.editId, value)
             if (form.editId === null) chooseScope(saved.id)
