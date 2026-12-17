@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn'
 import { toIconPng } from '../../lib/iconImage'
 import { LOCAL_ACCOUNT_ID } from '../../lib/localRepos'
 import { hostTileOf } from '../../lib/presets'
+import type { AccountRepos } from '../../lib/workspaceReducer'
 import {
   COLOR_LABELS,
   NAME_LIMIT,
@@ -29,6 +30,7 @@ import {
   Field,
   HostTile,
   Icon,
+  IconButton,
   ProjectIcon,
   SwitchOption,
   Tabs,
@@ -46,6 +48,10 @@ interface ProjectFormDialogProps {
   initialRepoKeys: string[]
   accounts: Account[]
   reposByAccount: Record<string, Repo[]>
+  /** Loading state of each account's repository list. */
+  byAccount: Record<string, AccountRepos>
+  /** Re-fetch one account's repositories from the host. */
+  onReload: (accountId: string) => void
   /** Rejects with a plain message, which the form shows. */
   onSave: (value: ProjectFormValue) => Promise<void>
   onClose: () => void
@@ -70,6 +76,8 @@ export function ProjectFormDialog({
   initialRepoKeys,
   accounts,
   reposByAccount,
+  byAccount,
+  onReload,
   onSave,
   onClose
 }: ProjectFormDialogProps) {
@@ -111,6 +119,11 @@ export function ProjectFormDialog({
   const canSave = nameOk && !emojiBad && !saving
 
   const icons = useMemo(() => filterIcons(iconQuery), [iconQuery])
+  // The Local group has no host to ask, so it is never reloaded.
+  const reloadIds = accounts
+    .filter((a) => a.id !== LOCAL_ACCOUNT_ID && (hostFilter === 'all' || a.id === hostFilter))
+    .map((a) => a.id)
+  const reloading = reloadIds.some((id) => byAccount[id]?.loading)
   const { groups, missing } = useMemo(
     () =>
       pickerGroups(
@@ -493,6 +506,18 @@ export function ProjectFormDialog({
               <span className="flex-none text-[12px] text-muted-foreground" aria-live="polite">
                 {chosen.size} selected
               </span>
+              <IconButton
+                label={
+                  hostFilter === 'all'
+                    ? 'Reload repositories of every host'
+                    : 'Reload repositories of this host'
+                }
+                icon="refresh"
+                type="button"
+                activity={reloading ? 'busy' : undefined}
+                disabled={reloading || reloadIds.length === 0}
+                onClick={() => reloadIds.forEach(onReload)}
+              />
             </div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by host">
               {[{ id: 'all', label: 'All' }, ...accounts].map((a) => {
@@ -502,7 +527,7 @@ export function ProjectFormDialog({
                     key={a.id}
                     type="button"
                     aria-pressed={hostFilter === a.id}
-                    className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-[12px] text-foreground hover:bg-accent aria-pressed:border-(--accent) aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
+                    className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-[12px] text-foreground hover:bg-accent aria-pressed:border-transparent aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
                     onClick={() => setHostFilter(a.id)}
                   >
                     {account && account.id === LOCAL_ACCOUNT_ID ? (
