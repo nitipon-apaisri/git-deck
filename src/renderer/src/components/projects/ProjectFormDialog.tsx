@@ -425,7 +425,7 @@ export function ProjectFormDialog({
                 <button
                   key={id}
                   type="button"
-                  className="grid h-11 cursor-pointer place-items-center rounded-lg border border-border bg-transparent text-foreground hover:bg-accent aria-pressed:border-(--accent) aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
+                  className="grid h-11 cursor-pointer place-items-center rounded-lg border border-border bg-transparent text-foreground hover:bg-accent aria-pressed:border-transparent aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
                   aria-label={iconLabel(id)}
                   aria-pressed={icon === id}
                   title={iconLabel(id)}
@@ -527,7 +527,7 @@ export function ProjectFormDialog({
                     key={a.id}
                     type="button"
                     aria-pressed={hostFilter === a.id}
-                    className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-[12px] text-foreground hover:bg-accent aria-pressed:border-(--accent) aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
+                    className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-[12px] text-foreground hover:bg-accent aria-pressed:border-transparent aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
                     onClick={() => setHostFilter(a.id)}
                   >
                     {account && account.id === LOCAL_ACCOUNT_ID ? (

@@ -279,7 +279,7 @@ export function IntegrationsSection({
                 key={f.id}
                 type="button"
                 aria-pressed={filter === f.id}
-                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-[12px] text-foreground hover:bg-accent aria-pressed:border-(--accent) aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
+                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-[12px] text-foreground hover:bg-accent aria-pressed:border-transparent aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
                 onClick={() => setFilter(f.id)}
               >
                 {f.id !== 'all' ? <BrandLogo brand={f.id} /> : null}
