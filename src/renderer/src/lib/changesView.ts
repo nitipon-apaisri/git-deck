@@ -141,6 +141,51 @@ export function pickFile(
 export const stashFilesMessage = (paths: readonly string[]): string =>
   `WIP: ${paths.length === 1 ? splitPath(paths[0]).name : countText(paths.length, 'file')}`
 
+/** One entry of the "// WIP" row's right-click menu, on every file it applies to. */
+export interface WipAction {
+  id: 'stage' | 'unstage' | 'stash' | 'discard'
+  label: string
+  files: string[]
+  disabled: boolean
+}
+
+export function wipActions(
+  entries: readonly StatusEntry[],
+  /** A merge, rebase or other operation is waiting: a full stash would drop its state. */
+  operationActive: boolean
+): WipAction[] {
+  const { conflicted, staged, unstaged } = groupStatus(entries)
+  const files = (list: StatusEntry[]): string[] => list.map((e) => e.path)
+  const conflicts = conflicted.length > 0
+  return [
+    {
+      id: 'stage',
+      label: 'Stage all changes',
+      files: files(unstaged),
+      // `git add -A` would also mark every conflict as resolved.
+      disabled: unstaged.length === 0 || conflicts
+    },
+    {
+      id: 'unstage',
+      label: 'Unstage all changes',
+      files: files(staged),
+      disabled: staged.length === 0
+    },
+    {
+      id: 'stash',
+      label: 'Stash all changes',
+      files: files([...entries]),
+      disabled: entries.length === 0 || conflicts || operationActive
+    },
+    {
+      id: 'discard',
+      label: 'Discard unstaged changes',
+      files: files(unstaged),
+      disabled: unstaged.length === 0
+    }
+  ]
+}
+
 export function countText(n: number, noun: string): string {
   return `${n.toLocaleString('en-GB')} ${noun}${n === 1 ? '' : 's'}`
 }

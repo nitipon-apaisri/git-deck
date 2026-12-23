@@ -17,7 +17,8 @@ import {
   stagedKind,
   stashFilesMessage,
   unstagedKind,
-  visibleLineCount
+  visibleLineCount,
+  wipActions
 } from '../src/renderer/src/lib/changesView'
 import type { DiffHunk, DiffRequest, StatusEntry } from '../src/shared/types'
 
@@ -158,4 +159,21 @@ test('pickFile picks one, toggles, and takes a range in one list', () => {
 test('stashFilesMessage names one file or counts them', () => {
   assert.equal(stashFilesMessage(['src/app/main.ts']), 'WIP: main.ts')
   assert.equal(stashFilesMessage(['a', 'b', 'c']), 'WIP: 3 files')
+})
+
+test('wipActions offers each action only when it has files and is safe', () => {
+  const on = (entries: StatusEntry[], active = false): string[] =>
+    wipActions(entries, active)
+      .filter((a) => !a.disabled)
+      .map((a) => a.id)
+  const staged = entry({ path: 's', index: 'modified' })
+  const fresh = entry({ path: 'n', untracked: true })
+  const conflict = entry({ path: 'c', conflicted: true })
+  assert.deepEqual(on([staged, fresh]), ['stage', 'unstage', 'stash', 'discard'])
+  assert.deepEqual(on([staged]), ['unstage', 'stash'])
+  assert.deepEqual(on([fresh]), ['stage', 'stash', 'discard'])
+  assert.deepEqual(on([staged, fresh], true), ['stage', 'unstage', 'discard'])
+  assert.deepEqual(on([staged, fresh, conflict]), ['unstage', 'discard'])
+  const discard = wipActions([staged, fresh, conflict], false).find((a) => a.id === 'discard')
+  assert.deepEqual(discard?.files, ['n'], 'staged and conflicted files are never discarded')
 })

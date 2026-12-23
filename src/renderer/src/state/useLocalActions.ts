@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage } from '../lib/errors'
+import type { WipAction } from '../lib/changesView'
 import type { ActivityKind } from '../lib/operationView'
 import type { CloneProtocol, GitProgress } from '@shared/api'
 import type { BisectMark, CheckoutTarget, MergeMode, PullMode, ResetMode } from '@shared/types'
@@ -49,6 +50,8 @@ export interface LocalActions {
   openFolder: () => void
   /** The folder changed (stage, commit, …): graph, Info and Changes read it again. */
   refresh: () => void
+  /** Stage, unstage, stash or discard from the "// WIP" row. A discard asks in main first. */
+  changeFiles: (action: WipAction) => void
   /** A conflict does not fail: the pane's banner (from `operation`) takes it from there. */
   cherryPick: (hash: string | string[]) => void
   merge: (branch: string, mode: MergeMode) => void
@@ -209,6 +212,27 @@ export function useLocalActions(
   }, [run, linkedPath])
 
   const refresh = useCallback(() => setReloadToken((n) => n + 1), [])
+
+  const changeFiles = useCallback(
+    ({ id, files }: WipAction) => {
+      if (!linkedPath) return
+      const { local } = window.api
+      const work = {
+        stage: () => local.stageAll(linkedPath),
+        unstage: () => local.unstage(linkedPath, files),
+        stash: () => local.stashPush(linkedPath, '', true),
+        discard: () => local.discard(linkedPath, files)
+      }
+      void run(null, async () => {
+        try {
+          await work[id]()
+        } finally {
+          setReloadToken((n) => n + 1)
+        }
+      })
+    },
+    [run, linkedPath]
+  )
 
   const pull = useCallback(
     (mode: PullMode) => {
@@ -412,6 +436,7 @@ export function useLocalActions(
     renameBranch,
     openFolder,
     refresh,
+    changeFiles,
     cherryPick,
     merge,
     rebase,

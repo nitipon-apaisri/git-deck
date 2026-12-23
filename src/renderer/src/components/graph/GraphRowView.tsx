@@ -207,6 +207,14 @@ function GraphRowViewBase({
         onClick={(event) => onSelect(commit.hash, event.shiftKey)}
         // Shift+click grows the selection; stop the browser selecting text as well.
         onMouseDown={(event) => event.shiftKey && event.preventDefault()}
+        onContextMenu={
+          onMenu
+            ? (event) => {
+                event.preventDefault()
+                onMenu(commit, { x: event.clientX, y: event.clientY }, null)
+              }
+            : undefined
+        }
       >
         <span className="w-(--col-refs) flex-none overflow-hidden">
           <span className="hash rounded-md border border-dashed border-border px-2 text-[12px] leading-5 text-muted-foreground">
