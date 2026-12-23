@@ -130,6 +130,7 @@ export type GitOps = Pick<
   | 'worktreeDirty'
   | 'listStashes'
   | 'stashPush'
+  | 'stashPaths'
   | 'stashApply'
   | 'stashPop'
   | 'stashDrop'
@@ -1502,7 +1503,7 @@ export function createService(deps: ServiceDeps): {
         linkedRepoKey(path)
         return git.listStashes(path)
       }),
-      stashPush: guard(async (path, message, includeUntracked) => {
+      stashPush: guard(async (path, message, includeUntracked, files) => {
         linkedRepoKey(path)
         if (typeof message !== 'string' || message.length > MAX_STASH_MESSAGE_LENGTH) {
           throw new Error('The stash message is not valid')
@@ -1510,7 +1511,11 @@ export function createService(deps: ServiceDeps): {
         if (typeof includeUntracked !== 'boolean') {
           throw new Error('Include untracked must be true or false')
         }
-        return serial(path, () => git.stashPush(path, message, includeUntracked))
+        if (files === undefined) {
+          return serial(path, () => git.stashPush(path, message, includeUntracked))
+        }
+        const list = checkFileList(files)
+        return serial(path, () => git.stashPaths(path, message, list))
       }),
       stashApply: guard(async (path, index, hash) => {
         linkedRepoKey(path)

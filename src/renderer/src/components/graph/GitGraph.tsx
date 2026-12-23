@@ -28,7 +28,7 @@ import type {
   ResetMode
 } from '@shared/types'
 import { errorMessage } from '../../lib/errors'
-import { canStageHunks } from '../../lib/changesView'
+import { canStageHunks, wipActions, type WipAction } from '../../lib/changesView'
 import { refActions, type RefAction } from '../../lib/branchView'
 import { refMenuEntries } from '../../lib/refMenu'
 import {
@@ -96,6 +96,8 @@ export interface GraphMenuOps {
   /** A write is already running, so the entries are off. */
   busy: boolean
   checkout: (target: CheckoutTarget) => void
+  /** The "// WIP" row's entries. */
+  changeFiles: (action: WipAction) => void
   deleteBranch: (name: string) => void
   /** `origin/topic`: asks, then removes the branch on the remote. */
   deleteRemoteBranch: (name: string) => void
@@ -486,7 +488,25 @@ export function GitGraph({
     }
   }
 
+  function wipEntries(): MenuEntry[] {
+    if (!menuOps) return []
+    return wipActions(status?.entries ?? [], menuOps.operationActive).flatMap((action) => {
+      const item: MenuEntry = {
+        kind: 'item',
+        id: action.id,
+        label: action.label,
+        danger: action.id === 'discard',
+        disabled: menuOps.busy || action.disabled,
+        onSelect: () => menuOps.changeFiles(action)
+      }
+      return action.id === 'stash' || action.id === 'discard'
+        ? [{ kind: 'separator', id: `${action.id}-sep` }, item]
+        : [item]
+    })
+  }
+
   function menuEntries(commit: GraphCommit, ref: BadgeView | null): MenuEntry[] {
+    if (commit.hash === WIP_HASH) return wipEntries()
     if (multi && multiSet.has(commit.hash)) {
       return [
         {
@@ -769,7 +789,7 @@ export function GitGraph({
           <Menu
             // A new menu for each place, so it opens at the pointer and not where the last one was.
             key={`${menu.x}:${menu.y}`}
-            label="Commit actions"
+            label={menu.commit.hash === WIP_HASH ? 'Uncommitted changes' : 'Commit actions'}
             at={{ x: menu.x, y: menu.y }}
             entries={menuEntries(menu.commit, menu.ref)}
             onClose={() => setMenu(null)}

@@ -106,6 +106,86 @@ export function keepSelection(selection: Selection | null, groups: StatusGroups)
 
 export const selectionRequest = (s: Selection): DiffRequest => ({ source: s.source, path: s.path })
 
+/** The rows picked for the right-click menu. They are all in one list. */
+export interface FilePick {
+  source: 'worktree' | 'staged'
+  paths: string[]
+  /** Where a Shift+click range starts. */
+  anchor: string
+}
+
+/** A click on a row: alone, with Cmd or Ctrl (`toggle`), or with Shift (`range`). */
+export function pickFile(
+  pick: FilePick | null,
+  source: FilePick['source'],
+  path: string,
+  how: 'one' | 'toggle' | 'range',
+  order: readonly string[]
+): FilePick | null {
+  const from = pick?.source === source ? pick : null
+  if (from && how === 'toggle') {
+    const paths = from.paths.includes(path)
+      ? from.paths.filter((p) => p !== path)
+      : [...from.paths, path]
+    return paths.length > 0 ? { source, paths, anchor: path } : null
+  }
+  const a = from ? order.indexOf(from.anchor) : -1
+  const b = order.indexOf(path)
+  if (from && how === 'range' && a >= 0 && b >= 0) {
+    return { ...from, paths: order.slice(Math.min(a, b), Math.max(a, b) + 1) }
+  }
+  return { source, paths: [path], anchor: path }
+}
+
+/** The name a stash of these files gets: `WIP: main.ts`, or `WIP: 3 files`. */
+export const stashFilesMessage = (paths: readonly string[]): string =>
+  `WIP: ${paths.length === 1 ? splitPath(paths[0]).name : countText(paths.length, 'file')}`
+
+/** One entry of the "// WIP" row's right-click menu, on every file it applies to. */
+export interface WipAction {
+  id: 'stage' | 'unstage' | 'stash' | 'discard'
+  label: string
+  files: string[]
+  disabled: boolean
+}
+
+export function wipActions(
+  entries: readonly StatusEntry[],
+  /** A merge, rebase or other operation is waiting: a full stash would drop its state. */
+  operationActive: boolean
+): WipAction[] {
+  const { conflicted, staged, unstaged } = groupStatus(entries)
+  const files = (list: StatusEntry[]): string[] => list.map((e) => e.path)
+  const conflicts = conflicted.length > 0
+  return [
+    {
+      id: 'stage',
+      label: 'Stage all changes',
+      files: files(unstaged),
+      // `git add -A` would also mark every conflict as resolved.
+      disabled: unstaged.length === 0 || conflicts
+    },
+    {
+      id: 'unstage',
+      label: 'Unstage all changes',
+      files: files(staged),
+      disabled: staged.length === 0
+    },
+    {
+      id: 'stash',
+      label: 'Stash all changes',
+      files: files([...entries]),
+      disabled: entries.length === 0 || conflicts || operationActive
+    },
+    {
+      id: 'discard',
+      label: 'Discard unstaged changes',
+      files: files(unstaged),
+      disabled: unstaged.length === 0
+    }
+  ]
+}
+
 export function countText(n: number, noun: string): string {
   return `${n.toLocaleString('en-GB')} ${noun}${n === 1 ? '' : 's'}`
 }

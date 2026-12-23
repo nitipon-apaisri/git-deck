@@ -520,6 +520,7 @@ export function RepoPane({
                     ? {
                         busy: actions.busy !== null,
                         checkout: actions.checkout,
+                        changeFiles: actions.changeFiles,
                         deleteBranch: actions.deleteBranch,
                         deleteRemoteBranch: actions.deleteRemoteBranch,
                         pushBranch: actions.pushBranch,
