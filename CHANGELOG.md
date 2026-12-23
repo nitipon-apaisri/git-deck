@@ -2,6 +2,29 @@
 
 What changed in each GitDeck release, newest first. The app shows this file in Settings > About. `docs/RELEASING.md` says how an entry is added: one `## X.Y.Z` heading per release, with the sections Fixes, Contents and Known limits.
 
+## 0.7.0
+
+### Fixes
+
+- Discarding a file reads its name literally, so discarding `[i].ts` no longer also discards `i.ts`.
+
+### Contents
+
+- Project pills in the toolbar: click one to switch project, drag to reorder, or right-click to edit or move it.
+- When the checked-out branch changes, the graph selects HEAD and scrolls to it.
+- A project icon can be an uploaded image or an image fetched from a URL. The project keeps its own copy.
+- Reload one account's repositories from the sidebar, Settings > Integrations or the project form.
+- Select several files in the Changes panel, then right-click to stash or discard them. Other staged files stay staged.
+- Right-click the `// WIP` row in the graph to stage, unstage or stash all changes, or discard the unstaged ones.
+
+### Known limits
+
+- Not notarised (no Apple Developer ID): macOS still asks to confirm the first launch.
+- The x64 build is cross-built on an arm64 runner and has not been run on an Intel Mac.
+- The update check is manual only (Settings, About).
+- An animated GIF used as a project icon keeps only its first frame, and SVG is refused.
+- The graph's jump to HEAD, the image project icons, the reload buttons and the new right-click menus have not been checked in a running window. The project pills were only partly checked.
+
 ## 0.6.0
 
 ### Fixes

@@ -13,6 +13,7 @@ import {
   parseStashSubject,
   stashApply,
   stashDrop,
+  stashPaths,
   stashPop,
   stashPush,
   touchedFiles
@@ -83,6 +84,65 @@ test('stash round trip: push, list, apply, pop and drop', async () => {
   assert.equal(list.length, 1)
   assert.match(list[0].message, /^WIP: /)
   await stashDrop(dir, 0, list[0].hash)
+  assert.equal((await listStashes(dir)).length, 0)
+})
+
+test('stashPaths takes only the chosen files and keeps the rest staged', async () => {
+  const dir = emptyRepo()
+  for (const f of ['a.txt', 'b.txt', '-x.txt', '[i].txt', 'i.txt', 'undone.txt']) {
+    commit(dir, f, `base ${f}`)
+  }
+  commit(dir, 'old.txt', 'a file to rename')
+  const put = (f: string, text: string): void => writeFileSync(join(dir, f), text)
+  put('a.txt', 'edited\n')
+  git(dir, 'mv', 'old.txt', 'new.txt')
+  put('b.txt', 'staged\n')
+  const undone = readFileSync(join(dir, 'undone.txt'), 'utf8')
+  put('undone.txt', 'staged, then undone\n')
+  git(dir, 'add', 'b.txt', 'undone.txt')
+  put('undone.txt', undone)
+  put('b.txt', 'staged\nand unstaged\n')
+  for (const f of ['-x.txt', '[i].txt', 'i.txt']) put(f, 'edited\n')
+  put('fresh.txt', 'new\n')
+  put('other.txt', 'new\n')
+
+  const files = ['a.txt', 'new.txt', '-x.txt', '[i].txt', 'fresh.txt', 'undone.txt']
+  await stashPaths(dir, 'some', files)
+  const left = ['MM b.txt', ' M i.txt', 'MM undone.txt', '?? other.txt']
+  const status = (): string[] =>
+    git(dir, 'status', '--porcelain')
+      .split('\n')
+      .filter((l) => l.trim())
+  assert.deepEqual(
+    status()
+      .map((l) => l.trim())
+      .sort(),
+    left.map((l) => l.trim()).sort()
+  )
+  assert.equal(git(dir, 'show', ':b.txt').trim(), 'staged', 'the staged version is kept')
+  const list = await listStashes(dir)
+  assert.deepEqual(
+    list.map((s) => s.message),
+    ['some']
+  )
+  assert.ok(!git(dir, 'stash', 'show', '--name-only').includes('b.txt'), 'b.txt is not stashed')
+
+  await stashPop(dir, 0, list[0].hash)
+  assert.equal(readFileSync(join(dir, 'a.txt'), 'utf8'), 'edited\n')
+  assert.ok(existsSync(join(dir, 'new.txt')) && !existsSync(join(dir, 'old.txt')))
+  assert.ok(existsSync(join(dir, 'fresh.txt')))
+})
+
+test('stashPaths leaves the staged files alone when there is nothing to stash', async () => {
+  const dir = emptyRepo()
+  commit(dir, 'a.txt', 'base')
+  const base = readFileSync(join(dir, 'a.txt'), 'utf8')
+  writeFileSync(join(dir, 'a.txt'), 'staged\n')
+  git(dir, 'add', 'a.txt')
+  writeFileSync(join(dir, 'a.txt'), base)
+  await assert.rejects(stashPaths(dir, '', ['a.txt']), /no changes to stash/)
+  await assert.rejects(stashPaths(dir, '', ['nope.txt']), /has no changes/)
+  assert.equal(git(dir, 'show', ':a.txt').trim(), 'staged')
   assert.equal((await listStashes(dir)).length, 0)
 })
 

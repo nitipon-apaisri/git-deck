@@ -6,6 +6,7 @@ import {
   type SettingsSection
 } from '../../lib/settingsSections'
 import type { ThemeSetting } from '../../lib/theme'
+import type { AccountRepos } from '../../lib/workspaceReducer'
 import { Icon, IconButton, type IconName } from '../ui'
 import { Modal, ModalTitle } from '../ui/Dialog'
 import { AppearanceSection } from './AppearanceSection'
@@ -32,6 +33,8 @@ interface SettingsDialogProps {
   secureStorage: boolean | null
   onAccountAdded: (account: Account) => void
   onAccountRemove: (accountId: string) => Promise<void>
+  byAccount: Record<string, AccountRepos>
+  onAccountReload: (accountId: string) => void
 }
 
 /**
@@ -47,7 +50,9 @@ export function SettingsDialog({
   accounts,
   secureStorage,
   onAccountAdded,
-  onAccountRemove
+  onAccountRemove,
+  byAccount,
+  onAccountReload
 }: SettingsDialogProps) {
   const tabs = useRef<Partial<Record<SettingsSection, HTMLButtonElement | null>>>({})
 
@@ -118,6 +123,8 @@ export function SettingsDialog({
                   secureStorage={secureStorage}
                   onAdded={onAccountAdded}
                   onRemove={onAccountRemove}
+                  byAccount={byAccount}
+                  onReload={onAccountReload}
                 />
               )}
             </section>

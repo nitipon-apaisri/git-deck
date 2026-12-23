@@ -152,6 +152,26 @@ export function scrollToRow(
   return scrollTop
 }
 
+/** Where the pane last saw HEAD: the folder and its branch (`null` when detached). */
+export interface SeenBranch {
+  path: string
+  branch: string | null
+}
+
+/**
+ * Hash of the HEAD commit to show after a checkout, or `null`. Only a different branch in
+ * the same folder counts: a first look, a repo switch or a commit on the same branch does not.
+ * shortcut: detached to detached is not seen as a switch, a commit made there looks the same.
+ */
+export function branchSwitchTarget(
+  seen: SeenBranch | null,
+  path: string,
+  status: { branch: string | null; head: string | null }
+): string | null {
+  if (!seen || seen.path !== path || seen.branch === status.branch) return null
+  return status.head
+}
+
 // Refs
 
 export type BadgeKind = 'head' | 'main' | 'feature' | 'project' | 'tag'

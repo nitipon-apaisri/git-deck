@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { aiConfigOf, useAiEnabled, useAiSettings } from '../../state/ai'
 import { cn } from '@/lib/cn'
 import type { RepoStatus, StatusEntry } from '@shared/types'
@@ -6,12 +6,15 @@ import {
   commitBlocker,
   countText,
   groupStatus,
+  pickFile,
   rowLetter,
   rowWord,
   splitPath,
   LETTER_STYLE,
   stagedKind,
+  stashFilesMessage,
   unstagedKind,
+  type FilePick,
   type RowKind
 } from '../../lib/changesView'
 import { quickAction } from '../../lib/conflictView'
@@ -21,10 +24,12 @@ import {
   // CheckOption,
   ErrorBanner,
   IconButton,
+  Menu,
   Skeleton,
   Spinner,
   Textarea,
-  type IconName
+  type IconName,
+  type MenuEntry
 } from '../ui'
 
 interface ChangesPanelProps {
@@ -57,11 +62,13 @@ interface FileRowProps {
   kind: RowKind
   selected: boolean
   disabled: boolean
-  onSelect: () => void
+  onSelect: (event: MouseEvent) => void
+  /** Absent: no right-click menu (a file in conflict). */
+  onMenu?: (event: MouseEvent) => void
   actions: RowAction[]
 }
 
-function FileRow({ entry, kind, selected, disabled, onSelect, actions }: FileRowProps) {
+function FileRow({ entry, kind, selected, disabled, onSelect, onMenu, actions }: FileRowProps) {
   const { dir, name } = splitPath(entry.path)
   return (
     <li
@@ -69,6 +76,9 @@ function FileRow({ entry, kind, selected, disabled, onSelect, actions }: FileRow
         'flex min-h-7.5 items-center gap-1 rounded-md pr-1 pl-2',
         selected ? 'bg-accent' : 'hover:bg-accent/60'
       )}
+      // Shift+click grows the selection; stop the browser selecting text as well.
+      onMouseDown={(event) => event.shiftKey && event.preventDefault()}
+      onContextMenu={onMenu}
     >
       <button
         type="button"
@@ -153,6 +163,9 @@ export function ChangesPanel({
   const aiEnabled = useAiEnabled()
   const aiSettings = useAiSettings()
 
+  const [pick, setPick] = useState<FilePick | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+
   const groups = groupStatus(status?.entries ?? [])
 
   async function act(work: () => Promise<unknown>): Promise<void> {
@@ -170,6 +183,52 @@ export function ChangesPanel({
   }
 
   const files = (entries: StatusEntry[]): string[] => entries.map((e) => e.path)
+  const listed = (source: FilePick['source']): string[] =>
+    files(source === 'staged' ? groups.staged : groups.unstaged)
+  // Without the files that left the list since they were picked.
+  const present = new Set(pick ? listed(pick.source) : [])
+  const picked = pick ? pick.paths.filter((p) => present.has(p)) : []
+  const pickedSet = new Set(picked)
+  const isPicked = (source: FilePick['source'], file: string): boolean =>
+    pick?.source === source && pickedSet.has(file)
+
+  function select(event: MouseEvent, source: FilePick['source'], file: string): void {
+    const how = event.shiftKey ? 'range' : event.metaKey || event.ctrlKey ? 'toggle' : 'one'
+    setPick(pickFile(pick && { ...pick, paths: picked }, source, file, how, listed(source)))
+    if (how === 'one') onOpenFile(source, file)
+  }
+
+  /** Right-click acts on the picked rows, or on this one alone when it is not among them. */
+  function openMenu(event: MouseEvent, source: FilePick['source'], file: string): void {
+    event.preventDefault()
+    if (busy) return
+    if (!isPicked(source, file)) setPick(pickFile(null, source, file, 'one', []))
+    setMenu({ x: event.clientX, y: event.clientY })
+  }
+
+  const many = picked.length > 1
+  const menuEntries: MenuEntry[] = [
+    {
+      kind: 'item',
+      id: 'stash',
+      label: many ? `Stash ${countText(picked.length, 'file')}` : 'Stash file',
+      // Git cannot stash while any file is in conflict.
+      disabled: groups.conflicted.length > 0,
+      onSelect: () =>
+        void act(() => window.api.local.stashPush(path, stashFilesMessage(picked), true, picked))
+    }
+  ]
+  // Discard only touches unstaged changes, so a staged row does not offer it.
+  if (pick?.source === 'worktree') {
+    menuEntries.push({
+      kind: 'item',
+      id: 'discard',
+      label: many ? `Discard changes to ${countText(picked.length, 'file')}` : 'Discard changes',
+      danger: true,
+      onSelect: () => void act(() => window.api.local.discard(path, picked))
+    })
+  }
+
   const blocker = commitBlocker({
     message,
     staged: groups.staged.length,
@@ -290,9 +349,10 @@ export function ChangesPanel({
             key={e.path}
             entry={e}
             kind={stagedKind(e)}
-            selected={false}
+            selected={isPicked('staged', e.path)}
             disabled={busy}
-            onSelect={() => onOpenFile('staged', e.path)}
+            onSelect={(event) => select(event, 'staged', e.path)}
+            onMenu={(event) => openMenu(event, 'staged', e.path)}
             actions={[
               {
                 label: 'Unstage',
@@ -322,9 +382,10 @@ export function ChangesPanel({
             key={e.path}
             entry={e}
             kind={unstagedKind(e)}
-            selected={false}
+            selected={isPicked('worktree', e.path)}
             disabled={busy}
-            onSelect={() => onOpenFile('worktree', e.path)}
+            onSelect={(event) => select(event, 'worktree', e.path)}
+            onMenu={(event) => openMenu(event, 'worktree', e.path)}
             actions={[
               {
                 label: 'Discard changes to',
@@ -381,6 +442,15 @@ export function ChangesPanel({
         ) : null}
         {status ? body : null}
       </div>
+      {menu && picked.length > 0 ? (
+        <Menu
+          key={`${menu.x}:${menu.y}`}
+          label="File actions"
+          at={menu}
+          entries={menuEntries}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
     </aside>
   )
 }

@@ -10,6 +10,7 @@ import {
   addRepos,
   createProject,
   removeRepos,
+  reorderProjects,
   updateProject,
   checkNotify,
   type ProjectInput,
@@ -63,6 +64,7 @@ import { appendItem, markAllItemsRead, markItemRead, restoreItems } from '../sha
 import type { InboxItem } from '../shared/inbox'
 import { allowHostTemporarily, setInsecureHosts } from './tls'
 import { isHttp } from './urls'
+import { fetchIconImage } from './iconImage'
 
 /** `Api` minus the renderer-only event subscription. */
 export type MainApi = Omit<Api, 'local'> & {
@@ -128,6 +130,7 @@ export type GitOps = Pick<
   | 'worktreeDirty'
   | 'listStashes'
   | 'stashPush'
+  | 'stashPaths'
   | 'stashApply'
   | 'stashPop'
   | 'stashDrop'
@@ -1500,7 +1503,7 @@ export function createService(deps: ServiceDeps): {
         linkedRepoKey(path)
         return git.listStashes(path)
       }),
-      stashPush: guard(async (path, message, includeUntracked) => {
+      stashPush: guard(async (path, message, includeUntracked, files) => {
         linkedRepoKey(path)
         if (typeof message !== 'string' || message.length > MAX_STASH_MESSAGE_LENGTH) {
           throw new Error('The stash message is not valid')
@@ -1508,7 +1511,11 @@ export function createService(deps: ServiceDeps): {
         if (typeof includeUntracked !== 'boolean') {
           throw new Error('Include untracked must be true or false')
         }
-        return serial(path, () => git.stashPush(path, message, includeUntracked))
+        if (files === undefined) {
+          return serial(path, () => git.stashPush(path, message, includeUntracked))
+        }
+        const list = checkFileList(files)
+        return serial(path, () => git.stashPaths(path, message, list))
       }),
       stashApply: guard(async (path, index, hash) => {
         linkedRepoKey(path)
@@ -1969,6 +1976,12 @@ export function createService(deps: ServiceDeps): {
           return { next: projects.filter((p) => p.id !== id), result: undefined }
         })
       ),
+      reorder: guard(async (ids) =>
+        mutateProjects((projects) => {
+          const next = reorderProjects(projects, ids)
+          return { next, result: next }
+        })
+      ),
       addRepos: guard(async (id, repoKeys) => {
         const keys = checkKeys(repoKeys, true)
         return mutateProjects((projects) => {
@@ -1987,6 +2000,7 @@ export function createService(deps: ServiceDeps): {
           return { next: projects.map((p) => (p.id === id ? project : p)), result: project }
         })
       }),
+      fetchIcon: guard(async (url) => fetchIconImage(text(url, 'image URL') as string)),
       // Events flow main to renderer; preload implements this, the service never does.
       onNotifyOpen: () => () => {}
     }

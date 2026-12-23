@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { cn } from '@/lib/cn'
 import type { BranchList, LocalBranch, Repo } from '@shared/types'
 import {
@@ -10,6 +10,7 @@ import {
   trackingText,
   type RefAction
 } from '../../lib/branchView'
+import { useScrollFade } from '../../state/useScrollFade'
 import { refMenuEntries } from '../../lib/refMenu'
 import {
   activityDone,
@@ -46,29 +47,6 @@ type BranchRef = { kind: 'branch' | 'remote'; name: string; current: boolean }
 const SEGMENT = 'h-full rounded-none bg-transparent pr-1.5 pl-3'
 const DIVIDER = 'border-l border-card'
 const SEGMENT_CARET = 'h-full w-7 rounded-none bg-transparent'
-
-/** Which edges of a sideways-scrolling element have more content hidden past them. */
-function useScrollFade(el: HTMLElement | null): { start: boolean; end: boolean } {
-  const [fade, setFade] = useState({ start: false, end: false })
-  useEffect(() => {
-    if (!el) return
-    const update = (): void => {
-      const start = el.scrollLeft > 1
-      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
-      setFade((f) => (f.start === start && f.end === end ? f : { start, end }))
-    }
-    update()
-    el.addEventListener('scroll', update, { passive: true })
-    const observer = new ResizeObserver(update)
-    observer.observe(el)
-    for (const child of el.children) observer.observe(child)
-    return () => {
-      el.removeEventListener('scroll', update)
-      observer.disconnect()
-    }
-  }, [el])
-  return fade
-}
 
 /** Clone, link, fetch, branch, pull, push and unlink for one repository. */
 export function LocalActions({

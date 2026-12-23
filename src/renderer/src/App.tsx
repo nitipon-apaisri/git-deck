@@ -292,6 +292,8 @@ export function App() {
         onScope={chooseScope}
         onNewProject={() => setForm({ editId: null, repoKeys: [] })}
         onManage={() => setDialog('projects')}
+        onEditProject={(id) => setForm({ editId: id, repoKeys: [] })}
+        onReorderProjects={(ids) => void guarded(projectsApi.reorder(ids))}
         onOpenPreferences={() => openSettings('appearance')}
         onOpenNotification={openNotification}
       />
@@ -399,6 +401,8 @@ export function App() {
               : state.accounts
           }
           reposByAccount={reposByAccount}
+          byAccount={state.byAccount}
+          onReload={(id) => void refresh(id)}
           onSave={async (value) => {
             const saved = await projectsApi.save(form.editId, value)
             if (form.editId === null) chooseScope(saved.id)
@@ -432,6 +436,8 @@ export function App() {
           secureStorage={state.secureStorage}
           onAccountAdded={accountAdded}
           onAccountRemove={removeAccount}
+          byAccount={state.byAccount}
+          onAccountReload={(id) => void refresh(id)}
         />
       ) : null}
     </div>

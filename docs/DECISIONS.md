@@ -8,6 +8,82 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-15: Project icon as an image (feat/project-image-icon)
+
+- **Question:** a project icon can now be an image, from a local file or an image URL. Where is the image kept, how big is it, which formats are allowed, how is a URL checked, and does an animated GIF stay animated?
+- **Options considered:** a file under the user data folder, referenced by path (not chosen: a file to move, lose or clean up); a custom protocol to serve it (not chosen: a new protocol to add and secure); a data URL in `config.json` (chosen). Size: 96 px (chosen), full size (not chosen: a large file in config), or 48 px (not chosen: too soft on high-density screens). SVG: refuse (chosen), or sanitise and allow (not chosen). Format: trust the `Content-Type` header (not chosen), or read the first bytes (chosen). GIF: keep the animation (not chosen), or store a still first frame (chosen).
+- **Decision and why:**
+  - Data URL in config: the image lives in the same field as the glyph id and the emoji, so there is no file to manage and no protocol. The CSP already allows `img-src data:` (from the task, not re-read in this run). `isImageIcon` in `src/shared/projects.ts` checks the PNG prefix, the base64 and a 64 KB cap on the decoded bytes.
+  - 96 px PNG: the largest tile is `size-12` (48 px, read from `ProjectIcon.tsx`), so 96 px is 2x for a 48 px tile on high-density screens. `toIconPng` tries 96, then 64, then 48 px, so the stored string stays under the cap.
+  - SVG refused: an SVG can carry script and reference other resources. A PNG drawn on a canvas carries neither. The main process refuses it by its bytes, and the renderer refuses it by MIME type in `toIconPng`.
+  - Magic bytes: the server sets `Content-Type`, so it can say anything. `sniff` in `src/main/iconImage.ts` reads the first bytes and accepts PNG, JPEG, WebP or GIF only.
+  - GIF becomes a still: the canvas draws one frame, so the stored PNG is the first frame.
+  - Fetch limits: no request headers, a 10 s timeout, and a 2 MB cap checked on the declared length and again while the body streams.
+- **Calls still open (the user should decide):**
+  - The URL is checked for `http` or `https` only. It is not checked against a host list or private addresses, so it can point at a host on the local network. The reply differs by outcome: "Could not reach that URL" against "not a PNG, JPEG, WebP or GIF image". So the feature can show which URLs answer. Left as the task asked. Not decided.
+  - Redirects: not checked. `appFetch` in `src/main/http.ts` was not read, so it is not known whether it follows redirects or what TLS settings it applies.
+  - Size: `config.json` grows by up to about 86 KB per image icon (64 KB of base64 is about 4/3 of the bytes). Not measured.
+  - A stored copy does not follow the host. A later change to the image on the host does not reach the project. This is the point of the design.
+- **Not done:** no commit. Tests, typecheck and lint were not run in this run.
+- **Not verified:**
+  - Upload, URL fetch, the square crop, Remove, and light and dark themes, in a running window. No display was used.
+  - `tests/project-icon.test.ts` was not run in this run.
+  - The CSP `img-src data:` claim, `appFetch` and the redirect behaviour. Not read in this run.
+
+## 2026-12-15: README sync for feat/project-image-icon
+
+- **Question:** the branch lets a project icon be an uploaded or fetched image. Which README parts change? Does the token-use block refresh, and is the Projects section or the Architecture text now stale?
+- **Options considered:** a Features table change on the Organise row (not chosen: the table has no icon text, and a wider cell would need re-padding); a More detail bullet after Project form (chosen); a Known limits bullet (chosen); a change to the Projects section step 2 and the Architecture line (not chosen: outside the sections this sync may edit, see below); a Progress change (not chosen: this is not a PLAN.md phase); an Install change (not chosen: no `package.json` change is in `git status`); a CHANGELOG entry (not chosen: CHANGELOG.md is written at release time).
+- **Decision and why:**
+  - Features, More detail: one new bullet, **Project icon.**, after **Project form.** It says the three kinds of icon, the upload and URL controls, the 96 px square PNG kept with the project, the SVG refusal and Remove. Read from `ProjectFormDialog.tsx` (button labels and placeholder) and `src/renderer/src/lib/iconImage.ts`.
+  - Known limits: one new bullet. The image icon was not checked in a running window. A URL is fetched once and the copy is kept, so a host change does not reach the project. Animated GIFs keep only their first frame. Both facts come from `fetchIconImage` and `toIconPng`.
+  - Token-use block: CLAUDE.md requires `pnpm usage` for a README sync, so it was run. It printed 1 machine, 2026-12-15, 126 sessions, 124 subagent runs, 743M total. Its output replaced the intro sentence and table, unchanged. The table is in the script's style, not Prettier's. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - Install and Progress: unchanged. Progress stays at 47 of 47. This is not a PLAN.md phase, and no checkbox was read or changed.
+- **Stale text, fixed afterwards on the branch:** Projects step 2 now says an image is allowed, and the Architecture line now names both URLs the renderer can pass (the browser link and `projects.fetchIcon`) with the limits main enforces on the image one.
+- **Not verified:**
+  - Upload, URL fetch, the square crop, Remove, and light and dark themes, in a running window. No display was used.
+  - `tests/project-icon.test.ts` was not run in this run.
+  - The CSP `img-src data:` claim, `appFetch` and the redirect behaviour. Not read in this run.
+
+## 2026-12-15: README sync for feat/project-image-icon
+
+- **Question:** the branch lets a project icon be an uploaded or fetched image. Which README parts change? Does the token-use block refresh, and is the Projects section or the Architecture text now stale?
+- **Options considered:** a Features table change on the Organise row (not chosen: the table has no icon text, and a wider cell would need re-padding); a More detail bullet after Project form (chosen); a Known limits bullet (chosen); a change to the Projects section step 2 and the Architecture line (not chosen: outside the sections this sync may edit, see below); a Progress change (not chosen: this is not a PLAN.md phase); an Install change (not chosen: no `package.json` change is in `git status`); a CHANGELOG entry (not chosen: CHANGELOG.md is written at release time).
+- **Decision and why:**
+  - Features, More detail: one new bullet, **Project icon.**, after **Project form.** It says the three kinds of icon, the upload and URL controls, the 96 px square PNG kept with the project, the SVG refusal and Remove. Read from `ProjectFormDialog.tsx` (button labels and placeholder) and `src/renderer/src/lib/iconImage.ts`.
+  - Known limits: one new bullet. The image icon was not checked in a running window. A URL is fetched once and the copy is kept, so a host change does not reach the project. Animated GIFs keep only their first frame. Both facts come from `fetchIconImage` and `toIconPng`.
+  - Token-use block: CLAUDE.md requires `pnpm usage` for a README sync, so it was run. It printed 1 machine, 2026-12-15, 126 sessions, 124 subagent runs, 743M total. Its output replaced the intro sentence and table, unchanged. The table is in the script's style, not Prettier's. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - Install and Progress: unchanged. Progress stays at 47 of 47. This is not a PLAN.md phase, and no checkbox was read or changed.
+- **Stale text, not edited (outside the sections this sync may edit):**
+  - Projects section, step 2 (`README.md`): "an icon (built in, or one emoji)". An image is now also allowed.
+  - Architecture, How it fits together (`README.md`): "The one URL it can pass is a web link to open in your browser, and main refuses anything but `http` and `https`." The renderer now also sends an image URL to `projects.fetchIcon`, and main fetches it. This sentence is no longer the whole story, and it is a security statement. It needs a decision on wording.
+- **Not done:**
+  - Prettier was not run. The launch rules allow only read-only git and `pnpm usage` in Bash. The caller must run `pnpm exec prettier --write README.md docs/DECISIONS.md` and `pnpm format:check`. The pasted token table will probably be reformatted.
+  - No commit, merge or push. The caller commits as `📝 (docs): sync README`.
+- **Not verified:**
+  - The README text was read from `git status`, `git diff` for the changed files, and the new files `src/main/iconImage.ts` and `src/renderer/src/lib/iconImage.ts`. `git diff` was run per file, not as the full branch diff.
+  - The new bullet's button labels and the 96 px size are read from the code, not seen in a window.
+  - Tests, typecheck and lint were not run for this sync.
+
+## 2026-12-15: README sync for feat/graph-follow-branch
+
+- **Question:** the branch makes the graph select HEAD and scroll to it when the checked-out branch changes (see the 2026-12-15 entry "the graph follows the checked-out branch" at the end of this file). Does the README change? Does it go in the Features table, the More detail bullet or Known limits? Does the Progress count change?
+- **Options considered:** a Features table sentence on the Read row (not chosen: the table is padded to its longest cell, and the change is a detail of the graph); a sentence in the Commit graph bullet of More detail (chosen); a Known limits line for the unchecked jump and the detached-to-detached gap (chosen); a Progress change (not chosen: this branch is not a PLAN.md phase).
+- **Decision and why:**
+  - Commit graph bullet (More detail): one set of sentences after the end-room sentence. They say when the jump happens (a checkout from GitDeck, a terminal or another tool), what it does (selects HEAD, scrolls just far enough, so the detail panel opens), and what does not trigger it (first load, a repository switch in a pane, a commit on the same branch). Read from `branchSwitchTarget` in `src/renderer/src/lib/graphView.ts` and from the call in `GitGraph.tsx` (`onBranchSwitch`, line 183). The wiring in `RepoPane.tsx` (line 501) sets a `reveal` for the pane.
+  - Known limits: one new bullet before the end-room line. It says the jump was not checked in a running window, that a detached-to-detached checkout is not seen as a switch (the `shortcut:` note in `graphView.ts`), and that after a reload the old row order is used until the next page, so a WIP row or a reorder could leave the commit one row off the edge. The last part is taken from the decision entry, not from a run.
+  - Features table: unchanged. The Read row still holds, and no table cell was widened, so the padding needs no change.
+  - Install: unchanged. The branch diff has no `package.json` change.
+  - Progress: stays at 47 of 47. PLAN.md has 0 unticked boxes and 225 ticked (counted with grep in this run). This branch is not a PLAN.md phase.
+  - Token-use block: `pnpm usage` ran. It printed 1 machine, 2026-12-15, 125 sessions, 123 subagent runs, 743M total. The intro sentence, the figures and the closing sentence are the same as the block already in README.md, so the block was left as it is. Only the table's spacing differs from the script's output. The README table keeps the column widths Prettier uses. `docs/token-usage.json` was updated by the script (this machine's entry only).
+  - CHANGELOG.md: not edited. Its top entry is 0.6.0, and the branch has no entry there. A release step can add one.
+- **Not done:** `pnpm exec prettier --write README.md` and `pnpm exec prettier --check README.md` were not run. This sync is allowed only read-only git and `pnpm usage` in Bash, so the caller must run both before committing. No commit, merge or push was made.
+- **Not verified:**
+  - The jump, the reveal, the detail panel opening and the no-jump cases in a running window. No display was used.
+  - The full `git diff develop...HEAD` was not run, because this sync allows only `--stat` and the log. The code was read from `graphView.ts` (the new function) and from `GitGraph.tsx` and `RepoPane.tsx` by grep and in part. The text follows the caller's summary and the decision entry.
+  - Prettier and `pnpm format:check` (see Not done). The table is the same as before, so it should pass, but this is not checked.
+  - Tests, typecheck and lint were not run for this sync.
+
 ## 2026-12-12: README sync for fix/profile-toggle
 
 - **Question:** commit b8b3736 makes a second click on the toolbar Profile button go back to the previous view (repository and tab, project overview, or Split View). Does the README change? The task also says graph scroll and the selected commit reset on return. Is that in the README?
@@ -1588,3 +1664,95 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - The test, typecheck, lint and build results. They were not run here.
   - The fix and the empty-diff limit in a running window. The limit is taken from the branch notes; the code was read, not run.
   - `pnpm format:check` on `README.md` and this file.
+
+## 2026-12-15: Project pills in the top toolbar (feat/toolbar-project-pills)
+
+- **Question:** the user asked for groups on the toolbar, scrolling sideways when they reach the maximum width.
+- **Decision and why** (each agreed with the user):
+  - A group is a Project, shown as a pill: "All", then icon and name. No new kind of group.
+  - The scope dropdown stays, because New project and Manage projects live there.
+  - The pills use the free space between the dropdown and the right-hand buttons. On overflow: no scrollbar, faded edges, the mouse wheel scrolls sideways, and the selected pill scrolls into view.
+  - Right-click (or Shift+F10) offers Edit project, Move left and Move right. Delete stays in Manage projects.
+  - Dragging reorders. The order is the array order in the config, so it needs no migration and shows in every project list. New IPC call: `projects:reorder`.
+  - A vertical divider sits between each pill, including after "All". While dragging, the divider at the drop point is the insertion line. There are no dividers beside the dropdown or the buttons.
+- **Verified:** typecheck, tests and build pass, and lint has no errors. The user ran the app and said it looks good.
+- **Not verified:** the individual behaviours were not reported one by one: fades, drag auto-scroll past the visible edge, the right-click menu, window dragging from empty toolbar space, and both themes.
+
+## 2026-12-15: README sync for feat/toolbar-project-pills
+
+- **Question:** which parts of `README.md` the project pills change. The brief also asked to check the Projects section, but the sync rules only allow Features, Install, Known limits and Progress to change.
+- **Decision and why** (taken by the agent, not agreed with the user):
+  - Changed: the Features table's Organise row ("Projects in the toolbar"), a "Project pills" bullet in More detail, a Known limits bullet for the pill behaviours that were not checked one by one, and the Built with Claude Code block. The Organise row is padded so the table keeps its column width.
+  - Not changed: the Projects section. Its text is still true, because the scope switcher still picks a project. It does not yet mention the pills or the saved order. Needs the user's OK to edit, since it is outside the sync scope.
+  - Not changed: Keyboard shortcuts. Shift+F10 opens the pill menu, but that table is outside the sync scope. Needs the user's OK to add it.
+  - Progress: unchanged at 47 of 47. This branch is not a PLAN.md phase. The last phase in PLAN.md is Phase 45, and its boxes are ticked.
+  - Install: unchanged. The diff has no install change.
+  - Built with Claude Code: `pnpm usage` output pasted unchanged, as the sync rules say. Its table is not padded the way Prettier pads tables, so `pnpm format:check` may flag `README.md`. Its run updated `docs/token-usage.json` (this machine's entry only).
+- **Verified:** the branch diff stat and log. The pill behaviours in `ProjectPills.tsx`, `useScrollFade.ts` and `Toolbar.tsx`: the All pill and a divider before each pill, the Edit project, Move left and Move right menu (Shift+F10 and the Menu key open it), the wheel scroll, the selected pill scrolled into view, and the row hidden with no projects. The user ran the app and said it looks good.
+- **Not verified:** the pill behaviours in a running window, one by one. `pnpm format:check` and Prettier on `README.md` (not run; only `pnpm usage` is allowed in this sync). That the order shows in every project list (not traced in this sync).
+
+## 2026-12-15: the graph follows the checked-out branch
+
+- **Question:** what the graph should do when the current branch changes.
+- **Decision** (agreed with the user): when `status.branch` differs from the one the pane last saw for the same folder, the graph selects the commit now at HEAD and scrolls only as far as needed (the existing reveal path). The selection and any range are replaced, so the detail panel opens. A first load, a repo switch in a pane and a commit on the same branch do nothing. A branch to a detached HEAD, and back, count. It works the same for a checkout from GitDeck, a terminal or another tool, because the file watcher refreshes the status.
+- **Known limit:** a checkout from one detached commit to another is not seen as a switch, because a commit made while detached looks the same. Upgrade by comparing the detached HEAD against the commit the pane last showed.
+- **Hidden tab or Split View:** each `RepoPane` handles its own repo. If the graph tab is hidden, the jump happens when it is shown, like any reveal. It is dropped if the commit is not in the fully loaded history.
+- **Verified:** `pnpm test` (736 pass), typecheck, lint (no errors). **Not verified:** in a running window. After a reload the graph keeps its old rows until the first new page arrives, so a jump to a commit already loaded scrolls by the old row order. A new `// WIP` row or a reorder could leave it one row off the edge.
+
+## 2026-12-17: README sync for feat/reload-account
+
+- **Question:** the branch adds reload buttons for one account: the sidebar host rows, Settings > Integrations, and the project form's Repositories tab. It also changes the host filter chip's selected style to the soft style. What is "reload", and what changes in the README?
+- **Decision and why:**
+  - "Reload" re-fetches that account's repository list only, not the Home profile cache. This is the interpretation the sync was given; it was not confirmed with the user. The README says "re-fetches that account's repository list" and says nothing about the profile.
+  - Sidebar: one sentence in More detail under **Sidebar**. The reload icon sits in the host row's action slot, shown on hover or keyboard focus (`ui/TreeRow.tsx`). The local row has none.
+  - Accounts and Project form: one sentence each in More detail. The project form's reload covers every host with the All chip, or only the chosen host, and skips the Local group.
+  - Known limits: one bullet, the three reload places not checked in a running window.
+  - Features table unchanged. Adding words to Connect or Organise would widen the column and re-pad every row by hand, as in earlier syncs.
+  - The soft host chip style is not in the README, so nothing changes for it.
+  - Install unchanged: the diff touches no `package.json` and no install step.
+  - Progress unchanged at 47 of 47. This branch is not a PLAN.md phase, and every PLAN.md box is ticked.
+  - Built with Claude Code: the intro date changed to 2026-12-17, as `pnpm usage` printed it. The figures and cells match the printed output. The table keeps the Prettier alignment used in earlier syncs.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine.
+  - `pnpm exec prettier --write` from the brief was not run. This sync allows only read-only git and `pnpm usage`, so the new lines are not checked against Prettier.
+- **Verified:** `git log develop..HEAD --oneline` (4 commits) and `git diff develop...HEAD` (5 files: `App.tsx`, `Sidebar.tsx`, `ProjectFormDialog.tsx`, `IntegrationsSection.tsx`, `SettingsDialog.tsx`) were read. The reload wording follows the diff's `onReload` and `onRefresh` props and the `Could not reload:` text.
+- **Not verified:**
+  - That `refresh(id)` in `App.tsx` does not also refresh the Home profile. It was not traced.
+  - That the local row has no reload icon. The diff adds the action to `HostRow` only; the local group was not traced.
+  - That the reload spinner or busy state shows as described. `IconButton` was not read.
+  - Prettier on `README.md` and this file (not run).
+  - Typecheck, lint, tests and build (not run here).
+  - Every reload behaviour in a running window.
+
+## 2026-12-23: Stash chosen files without the other staged files (feat/stash-file-menu)
+
+- **Question:** the Changes panel's **Stash file** and **Stash N files** must stash only the picked files. Plain `git stash push -- <paths>` is the obvious call. Does it do what the menu says?
+- **Decision and why:**
+  - `stashPaths` in `src/main/git.ts` does not use plain `git stash push -- <paths>`. It unstages the staged files (`git restore --staged`), stashes the picked paths with `stashPush`, then restores the index of the files it did not stash from `git write-tree` (`git restore --source=<tree> --staged`). The restore runs in a `finally`, so the staged state comes back when the stash fails.
+  - Why: plain `git stash push -- <paths>` also saves every other staged file, which the user did not pick, and it fails on a staged rename.
+  - Stash includes new files (`--include-untracked`). Staged and unstaged changes of the picked files go into the stash together. Other staged files stay staged. These are the behaviours the menu and the README describe.
+- **Verified:** `stashPaths`, `stashPush` and the `stashPush` IPC branch in `src/main/service.ts` (it calls `stashPaths` when `files` is given) were read. The `write-tree` and restore steps match this entry. Both problems with plain `git stash push -- <paths>` were reproduced in a scratch repository (git 2.54.0). `tests/git-merge.test.ts` covers `stashPaths`.
+- **Not verified:**
+  - Stashing chosen files in a running window.
+
+## 2026-12-23: README sync for feat/stash-file-menu
+
+- **Question:** what the README must show for the Changes panel multi-select, its right-click menu, the `// WIP` row menu and the discard fix (commits 1649dc8 and a61bf83). Which parts change?
+- **Decision and why** (taken by the agent, not agreed with the user):
+  - More detail: one new bullet, **Changes panel**, before **Diff view**. It covers the Cmd or Ctrl and Shift clicks, the file menu and its conflict rules, and the four `// WIP` row entries with their off rules.
+  - Features table unchanged. The **Change** row already names stash, staging and discard. Adding words there would widen the column and re-pad every row by hand, as in earlier syncs. The detail is in More detail. Needs the user's OK if a Features line is wanted.
+  - Known limits: one bullet. It says the multi-select, the file menu and the `// WIP` row menu were not checked in a running window. It also says the Changes panel's own **Stage all** works during conflicts, unlike the `// WIP` row's **Stage all**, and that the stash dialog works during a merge. Those two points come from the brief.
+  - The discard fix (`[i].ts` no longer also discards `i.ts`) is not in the README. It changes no visible setting and no known limit, so no line was added. Needs the user's OK if a line is wanted.
+  - Install unchanged: the diff stat has no `package.json` change and no install step.
+  - Progress unchanged at 47 of 47. This branch is not a PLAN.md phase, and every PLAN.md box is ticked.
+  - Built with Claude Code: the intro date changed from 2026-12-17 to 2026-12-23, as `pnpm usage` printed it. The sessions, runs and token cells are the same as printed. The table keeps the Prettier alignment used in earlier syncs, so only spacing differs from the printed output.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine.
+- **Verified:**
+  - `git log develop..HEAD --oneline` (2 commits) and `git diff develop...HEAD --stat` (15 files) were read.
+  - `ChangesPanel.tsx`: the labels **Stash file**, **Stash N files** and **Discard changes**. Stash is off with conflicts. Discard appears only for the Changes list. A conflicted row has no menu. The Stage all button has no conflict check.
+  - `changesView.ts` (`wipActions`): the four `// WIP` entries and their off rules (Stage all off with conflicts, Stash all off with conflicts or an operation).
+  - `service.ts`: `discard` asks through `ui.confirm` first and returns without discarding when the user declines. This is the basis of "asks first".
+- **Not verified:**
+  - The menus, the multi-select and the `// WIP` row in a running window.
+  - That `git.stageAll` in `src/main/git.ts` works during conflicts. The UI side was read; the git function was not.
+  - That the stash dialog works during a merge. This is from the brief.
+  - The discard fix in `git.ts` (the `--literal-pathspecs` flag) and the tests. Not re-run.

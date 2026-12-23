@@ -2,10 +2,12 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Account, NotifyEvent, Project, Repo } from '@shared/types'
 import { ALL_NOTIFY_EVENTS, NOTIFY_EVENTS, allNotifyOn } from '@shared/notify'
-import { DEFAULT_ICON, PROJECT_COLORS } from '@shared/projects'
+import { DEFAULT_ICON, PROJECT_COLORS, isImageIcon } from '@shared/projects'
 import { cn } from '@/lib/cn'
+import { toIconPng } from '../../lib/iconImage'
 import { LOCAL_ACCOUNT_ID } from '../../lib/localRepos'
 import { hostTileOf } from '../../lib/presets'
+import type { AccountRepos } from '../../lib/workspaceReducer'
 import {
   COLOR_LABELS,
   NAME_LIMIT,
@@ -28,6 +30,7 @@ import {
   Field,
   HostTile,
   Icon,
+  IconButton,
   ProjectIcon,
   SwitchOption,
   Tabs,
@@ -45,6 +48,10 @@ interface ProjectFormDialogProps {
   initialRepoKeys: string[]
   accounts: Account[]
   reposByAccount: Record<string, Repo[]>
+  /** Loading state of each account's repository list. */
+  byAccount: Record<string, AccountRepos>
+  /** Re-fetch one account's repositories from the host. */
+  onReload: (accountId: string) => void
   /** Rejects with a plain message, which the form shows. */
   onSave: (value: ProjectFormValue) => Promise<void>
   onClose: () => void
@@ -69,6 +76,8 @@ export function ProjectFormDialog({
   initialRepoKeys,
   accounts,
   reposByAccount,
+  byAccount,
+  onReload,
   onSave,
   onClose
 }: ProjectFormDialogProps) {
@@ -77,9 +86,13 @@ export function ProjectFormDialog({
   const [touched, setTouched] = useState(false)
   const [icon, setIcon] = useState(editing?.icon ?? DEFAULT_ICON)
   const [emojiText, setEmojiText] = useState(
-    editing && !isBuiltInIcon(editing.icon) ? editing.icon : ''
+    editing && !isBuiltInIcon(editing.icon) && !isImageIcon(editing.icon) ? editing.icon : ''
   )
   const [iconQuery, setIconQuery] = useState('')
+  const [imageUrl, setImageUrl] = useState('')
+  const [imageBusy, setImageBusy] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [color, setColor] = useState(editing?.color ?? PROJECT_COLORS[0])
   const [repoQuery, setRepoQuery] = useState('')
   const [hostFilter, setHostFilter] = useState('all')
@@ -106,6 +119,11 @@ export function ProjectFormDialog({
   const canSave = nameOk && !emojiBad && !saving
 
   const icons = useMemo(() => filterIcons(iconQuery), [iconQuery])
+  // The Local group has no host to ask, so it is never reloaded.
+  const reloadIds = accounts
+    .filter((a) => a.id !== LOCAL_ACCOUNT_ID && (hostFilter === 'all' || a.id === hostFilter))
+    .map((a) => a.id)
+  const reloading = reloadIds.some((id) => byAccount[id]?.loading)
   const { groups, missing } = useMemo(
     () =>
       pickerGroups(
@@ -189,12 +207,29 @@ export function ProjectFormDialog({
     setEmojiText(text)
     const next = readEmojiField(text)
     if (next.kind === 'ok') setIcon(next.icon)
-    else if (next.kind === 'empty' && !isBuiltInIcon(icon)) setIcon(DEFAULT_ICON)
+    else if (next.kind === 'empty' && !isBuiltInIcon(icon) && !isImageIcon(icon)) {
+      setIcon(DEFAULT_ICON)
+    }
+  }
+
+  async function setImageFrom(load: () => Promise<string | Blob>): Promise<void> {
+    setImageBusy(true)
+    setImageError(null)
+    try {
+      setIcon(await toIconPng(await load()))
+      setEmojiText('')
+      setImageUrl('')
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : 'Could not use that image')
+    } finally {
+      setImageBusy(false)
+    }
   }
 
   function pickBuiltIn(id: string): void {
     setIcon(id)
     setEmojiText('')
+    setImageError(null)
   }
 
   function toggle(key: string, on: boolean): void {
@@ -332,6 +367,59 @@ export function ProjectFormDialog({
                 Use one emoji, or pick an icon below.
               </span>
             ) : null}
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInput}
+                type="file"
+                hidden
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) void setImageFrom(async () => file)
+                }}
+              />
+              <Button type="button" disabled={imageBusy} onClick={() => fileInput.current?.click()}>
+                Upload image…
+              </Button>
+              <TextInput
+                className="h-8 min-w-0 flex-1"
+                aria-label="Image URL"
+                placeholder="Or paste an image URL"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  if (imageUrl.trim() && !imageBusy) {
+                    void setImageFrom(() => window.api.projects.fetchIcon(imageUrl.trim()))
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                disabled={imageBusy || imageUrl.trim() === ''}
+                onClick={() =>
+                  void setImageFrom(() => window.api.projects.fetchIcon(imageUrl.trim()))
+                }
+              >
+                {imageBusy ? 'Loading…' : 'Fetch'}
+              </Button>
+              {isImageIcon(icon) ? (
+                <Button type="button" onClick={() => setIcon(DEFAULT_ICON)}>
+                  Remove
+                </Button>
+              ) : null}
+            </div>
+            {imageError ? (
+              <span
+                role="alert"
+                className="flex items-start gap-2 text-[12px] leading-4 text-destructive"
+              >
+                <Icon name="alert" size="sm" />
+                {imageError}
+              </span>
+            ) : null}
             <div className="grid grid-cols-8 gap-1.5">
               {icons.map((id) => (
                 <button
@@ -418,6 +506,18 @@ export function ProjectFormDialog({
               <span className="flex-none text-[12px] text-muted-foreground" aria-live="polite">
                 {chosen.size} selected
               </span>
+              <IconButton
+                label={
+                  hostFilter === 'all'
+                    ? 'Reload repositories of every host'
+                    : 'Reload repositories of this host'
+                }
+                icon="refresh"
+                type="button"
+                activity={reloading ? 'busy' : undefined}
+                disabled={reloading || reloadIds.length === 0}
+                onClick={() => reloadIds.forEach(onReload)}
+              />
             </div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by host">
               {[{ id: 'all', label: 'All' }, ...accounts].map((a) => {
@@ -427,7 +527,7 @@ export function ProjectFormDialog({
                     key={a.id}
                     type="button"
                     aria-pressed={hostFilter === a.id}
-                    className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-[12px] text-foreground hover:bg-accent aria-pressed:border-(--accent) aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
+                    className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-transparent px-3 text-[12px] text-foreground hover:bg-accent aria-pressed:border-transparent aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
                     onClick={() => setHostFilter(a.id)}
                   >
                     {account && account.id === LOCAL_ACCOUNT_ID ? (

@@ -59,6 +59,8 @@ test('stash, merge and operation calls need a linked folder and valid arguments'
   await assert.rejects(s.api.local.stashPush(s.dir, 5 as never, false), /not valid/)
   await assert.rejects(s.api.local.stashPush(s.dir, 'x'.repeat(501), false), /not valid/)
   await assert.rejects(s.api.local.stashPush(s.dir, '', 'yes' as never), /true or false/)
+  await assert.rejects(s.api.local.stashPush(s.dir, '', true, []), /at least one file/)
+  await assert.rejects(s.api.local.stashPush(s.dir, '', true, [7 as never]), /not valid/)
   await assert.rejects(s.api.local.stashApply(s.dir, -1, 'abcdef0'), /not valid/)
   await assert.rejects(s.api.local.stashPop(s.dir, 1.5, 'abcdef0'), /not valid/)
   await assert.rejects(s.api.local.stashPop(s.dir, 0, '--all'), /not valid/)
