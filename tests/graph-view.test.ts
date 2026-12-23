@@ -34,6 +34,7 @@ import {
   moveIndex,
   needsNextPage,
   scrollToRow,
+  branchSwitchTarget,
   refPills,
   visibleRange,
   widestLane
@@ -539,4 +540,18 @@ test('laneBranchPill is null for a ref-less tip nothing merged', () => {
   const list = new GraphLayout().add([commitAt('a', ['b']), commitAt('b', [])])
   assert.equal(laneBranchPill(list, 0, 'main'), null)
   assert.equal(laneBranchPill(list, 1, 'main'), null)
+})
+
+test('branchSwitchTarget returns HEAD only when the branch changed in the same folder', () => {
+  const main = { path: '/r', branch: 'main' }
+  assert.equal(branchSwitchTarget(null, '/r', { branch: 'main', head: 'a' }), null) // first look
+  assert.equal(branchSwitchTarget(main, '/r', { branch: 'main', head: 'b' }), null) // a commit
+  assert.equal(branchSwitchTarget(main, '/r', { branch: 'dev', head: 'c' }), 'c')
+  assert.equal(branchSwitchTarget(main, '/r', { branch: null, head: 'd' }), 'd') // detached
+  assert.equal(
+    branchSwitchTarget({ path: '/r', branch: null }, '/r', { branch: 'main', head: 'e' }),
+    'e'
+  )
+  assert.equal(branchSwitchTarget(main, '/other', { branch: 'dev', head: 'f' }), null) // repo switch
+  assert.equal(branchSwitchTarget(main, '/r', { branch: 'dev', head: null }), null) // unborn
 })

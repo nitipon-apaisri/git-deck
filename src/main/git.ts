@@ -1093,8 +1093,11 @@ export async function discardPaths(cwd: string, paths: string[]): Promise<void> 
   if (entries.some((e) => e.conflicted)) throw new Error('Resolve the conflict before discarding')
   const untracked = entries.filter((e) => e.untracked).map((e) => e.path)
   const tracked = entries.filter((e) => !e.untracked && e.worktree).map((e) => e.path)
-  if (tracked.length > 0) await run(cwd, ['restore', '--', ...tracked])
-  if (untracked.length > 0) await run(cwd, ['clean', '-f', '-q', '--', ...untracked])
+  // Literal, or a file named `[id].ts` would also discard `i.ts`.
+  if (tracked.length > 0) await run(cwd, ['--literal-pathspecs', 'restore', '--', ...tracked])
+  if (untracked.length > 0) {
+    await run(cwd, ['--literal-pathspecs', 'clean', '-f', '-q', '--', ...untracked])
+  }
 }
 
 /** The staged change as a file summary plus a diff, for the commit message suggestion. */
@@ -1210,17 +1213,52 @@ async function checkStash(cwd: string, index: number, hash: string): Promise<str
 export async function stashPush(
   cwd: string,
   message: string,
-  includeUntracked: boolean
+  includeUntracked: boolean,
+  only: string[] = []
 ): Promise<void> {
   const text = message.trim()
   if (text.length > MAX_STASH_MESSAGE) throw new Error('The stash message is too long')
-  const args = ['stash', 'push']
+  // Literal only with paths: without them git's own `:/` for untracked files would stop matching.
+  const args = [...(only.length > 0 ? ['--literal-pathspecs'] : []), 'stash', 'push']
   if (includeUntracked) args.push('--include-untracked')
   // The message is the value of -m, so it cannot be read as an option.
   if (text) args.push('-m', text)
+  if (only.length > 0) args.push('--', ...only)
   const out = await run(cwd, args)
   // Git exits 0 and says so on stdout when there was nothing to save.
   if (/no local changes to save/i.test(out)) throw new Error('There are no changes to stash')
+}
+
+/**
+ * Stashes only these files, staged and unstaged changes together, new files included.
+ * Git's own `stash push -- <paths>` also saves every other staged file and fails on a staged
+ * rename, so the index is emptied first and the other files' staged state is put back after.
+ */
+export async function stashPaths(cwd: string, message: string, paths: string[]): Promise<void> {
+  const wanted = pathsOf(await knownPaths(cwd, paths))
+  const { entries, head } = await getStatus(cwd)
+  if (head === null) throw new Error('Make a first commit before stashing')
+  if (entries.some((e) => e.conflicted)) throw new Error('Resolve the conflicts before stashing')
+  const staged = entries.filter((e) => e.index)
+  const tree = staged.length > 0 ? (await run(cwd, ['write-tree'])).trim() : null
+  let restage = staged
+  try {
+    if (tree) {
+      await run(cwd, ['--literal-pathspecs', 'restore', '--staged', '--', ...pathsOf(staged)])
+    }
+    // A staged edit undone in the work tree leaves nothing to stash: its staged state stays.
+    const changed = new Set(pathsOf((await getStatus(cwd)).entries))
+    const targets = wanted.filter((p) => changed.has(p))
+    if (targets.length === 0) throw new Error('There are no changes to stash')
+    await stashPush(cwd, message, true, targets)
+    restage = staged.filter((e) => !pathsOf([e]).some((p) => targets.includes(p)))
+  } finally {
+    if (tree && restage.length > 0) {
+      const source = `--source=${tree}`
+      const files = pathsOf(restage)
+      await run(cwd, ['--literal-pathspecs', 'restore', source, '--staged', '--', ...files])
+    }
+  }
 }
 
 export async function stashApply(cwd: string, index: number, hash: string): Promise<void> {

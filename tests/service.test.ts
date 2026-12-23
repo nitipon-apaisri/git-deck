@@ -752,6 +752,24 @@ test('projects: update, add, remove repos and delete', async () => {
   )
 })
 
+test('projects: reorder saves the new order and rejects a bad list', async () => {
+  const r = await rig()
+  const a = await r.api.projects.create({ name: 'A' })
+  const b = await r.api.projects.create({ name: 'B' })
+  const next = await r.api.projects.reorder([b.id, a.id])
+  assert.deepEqual(
+    next.map((p) => p.name),
+    ['B', 'A']
+  )
+  await assert.rejects(r.api.projects.reorder([a.id]), /Invalid project order/)
+  const reopened = new Store(r.dir, crypto)
+  await reopened.load()
+  assert.deepEqual(
+    reopened.getProjects().map((p) => p.name),
+    ['B', 'A']
+  )
+})
+
 test('projects survive a restart, and removing an account prunes its repos from every project', async () => {
   const r = await rig()
   const p = await r.api.projects.create({ name: 'Keep', repoKeys: ['acc1:1'] })

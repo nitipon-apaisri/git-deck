@@ -206,7 +206,13 @@ export interface Api {
     worktreeLock(path: string, folder: string, lock: boolean): Promise<void>
     worktreePrune(path: string): Promise<void>
     stashes(path: string): Promise<StashEntry[]>
-    stashPush(path: string, message: string, includeUntracked: boolean): Promise<void>
+    /** With `files`, stashes only those, new ones included whatever `includeUntracked` says. */
+    stashPush(
+      path: string,
+      message: string,
+      includeUntracked: boolean,
+      files?: string[]
+    ): Promise<void>
     /** `hash` is the entry's hash, so a list that changed since it was read is refused. */
     stashApply(path: string, index: number, hash: string): Promise<void>
     stashPop(path: string, index: number, hash: string): Promise<void>
@@ -339,8 +345,12 @@ export interface Api {
     create(input: ProjectCreateInput): Promise<Project>
     update(id: string, patch: ProjectPatchInput): Promise<Project>
     remove(id: string): Promise<void>
+    /** Saves the order the projects are listed in. `ids` names every project once. */
+    reorder(ids: string[]): Promise<Project[]>
     addRepos(id: string, repoKeys: string[]): Promise<Project>
     removeRepos(id: string, repoKeys: string[]): Promise<Project>
+    /** Downloads a PNG, JPEG, WebP or GIF (2 MB at most) as a `data:` URL, to shrink into a project icon. */
+    fetchIcon(url: string): Promise<string>
     /** A notification was clicked: show that repository's PR/MR tab. */
     onNotifyOpen(cb: (target: NotifyTarget) => void): () => void
   }
@@ -473,8 +483,10 @@ export const IPC = {
   projectsCreate: 'projects:create',
   projectsUpdate: 'projects:update',
   projectsRemove: 'projects:remove',
+  projectsReorder: 'projects:reorder',
   projectsAddRepos: 'projects:addRepos',
   projectsRemoveRepos: 'projects:removeRepos',
+  projectsFetchIcon: 'projects:fetchIcon',
   /** Main to renderer event, not a request. */
   gitProgress: 'git:progress',
   /** Main to renderer event, not a request. */

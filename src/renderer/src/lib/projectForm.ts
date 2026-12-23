@@ -3,6 +3,7 @@ import {
   MAX_NAME_LENGTH,
   PROJECT_COLORS,
   PROJECT_ICONS,
+  isImageIcon,
   isValidIcon,
   validateName
 } from '../../../shared/projects'
@@ -67,7 +68,9 @@ export type EmojiState = { kind: 'empty' } | { kind: 'ok'; icon: string } | { ki
 export function readEmojiField(text: string): EmojiState {
   const trimmed = text.trim()
   if (trimmed === '') return { kind: 'empty' }
-  return isValidIcon(trimmed) && !(PROJECT_ICONS as readonly string[]).includes(trimmed)
+  return isValidIcon(trimmed) &&
+    !(PROJECT_ICONS as readonly string[]).includes(trimmed) &&
+    !isImageIcon(trimmed)
     ? { kind: 'ok', icon: trimmed }
     : { kind: 'invalid' }
 }

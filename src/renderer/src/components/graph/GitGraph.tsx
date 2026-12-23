@@ -9,7 +9,9 @@ import {
   ROW_HEIGHT,
   WIP_HASH,
   moveIndex,
+  branchSwitchTarget,
   needsNextPage,
+  type SeenBranch,
   scrollToRow,
   visibleRange,
   widestLane
@@ -26,7 +28,7 @@ import type {
   ResetMode
 } from '@shared/types'
 import { errorMessage } from '../../lib/errors'
-import { canStageHunks } from '../../lib/changesView'
+import { canStageHunks, wipActions, type WipAction } from '../../lib/changesView'
 import { refActions, type RefAction } from '../../lib/branchView'
 import { refMenuEntries } from '../../lib/refMenu'
 import {
@@ -66,6 +68,8 @@ interface GitGraphProps {
   visible: boolean
   /** Select this commit and scroll to it, loading more history until it is found. */
   reveal?: { hash: string; n: number } | null
+  /** HEAD is on another branch now: the commit to show. The pane answers with a `reveal`. */
+  onBranchSwitch?: (hash: string) => void
   /** Changes after a fetch, a clone or a link: the history is read again. */
   reloadToken: number
   /** Changes when files or refs change on disk: status and diff reload, the graph only if HEAD moved. */
@@ -92,6 +96,8 @@ export interface GraphMenuOps {
   /** A write is already running, so the entries are off. */
   busy: boolean
   checkout: (target: CheckoutTarget) => void
+  /** The "// WIP" row's entries. */
+  changeFiles: (action: WipAction) => void
   deleteBranch: (name: string) => void
   /** `origin/topic`: asks, then removes the branch on the remote. */
   deleteRemoteBranch: (name: string) => void
@@ -147,6 +153,7 @@ export function GitGraph({
   ci,
   visible,
   reveal = null,
+  onBranchSwitch,
   reloadToken,
   watchToken,
   onChanged,
@@ -167,6 +174,18 @@ export function GitGraph({
   const hidden = useHiddenRefs(path)
   const graph = useGraph(path, reloadToken, wipHead, status?.head ?? null, hidden.active)
   const { rows, loading, done, error, loadMore, reload } = graph
+
+  // After a checkout, from here or from anywhere else: show the commit now at HEAD. The
+  // request goes after `useGraph`'s own effect, so both land in one render.
+  const seenBranch = useRef<SeenBranch | null>(null)
+  useEffect(() => {
+    if (path === null || !status) return
+    const target = branchSwitchTarget(seenBranch.current, path, status)
+    seenBranch.current = { path, branch: status.branch }
+    if (target) onBranchSwitch?.(target)
+    // `status.head` alone (a commit) must not re-run it, and `onBranchSwitch` is only a setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, status?.branch])
 
   const viewport = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
@@ -469,7 +488,25 @@ export function GitGraph({
     }
   }
 
+  function wipEntries(): MenuEntry[] {
+    if (!menuOps) return []
+    return wipActions(status?.entries ?? [], menuOps.operationActive).flatMap((action) => {
+      const item: MenuEntry = {
+        kind: 'item',
+        id: action.id,
+        label: action.label,
+        danger: action.id === 'discard',
+        disabled: menuOps.busy || action.disabled,
+        onSelect: () => menuOps.changeFiles(action)
+      }
+      return action.id === 'stash' || action.id === 'discard'
+        ? [{ kind: 'separator', id: `${action.id}-sep` }, item]
+        : [item]
+    })
+  }
+
   function menuEntries(commit: GraphCommit, ref: BadgeView | null): MenuEntry[] {
+    if (commit.hash === WIP_HASH) return wipEntries()
     if (multi && multiSet.has(commit.hash)) {
       return [
         {
@@ -752,7 +789,7 @@ export function GitGraph({
           <Menu
             // A new menu for each place, so it opens at the pointer and not where the last one was.
             key={`${menu.x}:${menu.y}`}
-            label="Commit actions"
+            label={menu.commit.hash === WIP_HASH ? 'Uncommitted changes' : 'Commit actions'}
             at={{ x: menu.x, y: menu.y }}
             entries={menuEntries(menu.commit, menu.ref)}
             onClose={() => setMenu(null)}

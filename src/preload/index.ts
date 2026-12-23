@@ -100,7 +100,8 @@ const api: Api = {
     worktreeLock: (path, folder, lock) => call(IPC.localWorktreeLock, path, folder, lock),
     worktreePrune: (path) => call(IPC.localWorktreePrune, path),
     stashes: (path) => call(IPC.localStashes, path),
-    stashPush: (path, message, untracked) => call(IPC.localStashPush, path, message, untracked),
+    stashPush: (path, message, untracked, files) =>
+      call(IPC.localStashPush, path, message, untracked, files),
     stashApply: (path, index, hash) => call(IPC.localStashApply, path, index, hash),
     stashPop: (path, index, hash) => call(IPC.localStashPop, path, index, hash),
     stashDrop: (path, index, hash) => call(IPC.localStashDrop, path, index, hash),
@@ -195,8 +196,10 @@ const api: Api = {
     create: (input) => call(IPC.projectsCreate, input),
     update: (id, patch) => call(IPC.projectsUpdate, id, patch),
     remove: (id) => call(IPC.projectsRemove, id),
+    reorder: (ids) => call(IPC.projectsReorder, ids),
     addRepos: (id, repoKeys) => call(IPC.projectsAddRepos, id, repoKeys),
     removeRepos: (id, repoKeys) => call(IPC.projectsRemoveRepos, id, repoKeys),
+    fetchIcon: (url) => call(IPC.projectsFetchIcon, url),
     onNotifyOpen: (cb) => {
       const listener = (_event: unknown, target: NotifyTarget): void => cb(target)
       ipcRenderer.on(IPC.notifyOpen, listener)

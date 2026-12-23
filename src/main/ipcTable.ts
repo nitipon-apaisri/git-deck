@@ -120,8 +120,13 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
       api.local.worktreeLock(path as string, folder as string, lock as boolean),
     localWorktreePrune: ([path]) => api.local.worktreePrune(path as string),
     localStashes: ([path]) => api.local.stashes(path as string),
-    localStashPush: ([path, message, untracked]) =>
-      api.local.stashPush(path as string, message as string, untracked as boolean),
+    localStashPush: ([path, message, untracked, files]) =>
+      api.local.stashPush(
+        path as string,
+        message as string,
+        untracked as boolean,
+        files as string[] | undefined
+      ),
     localStashApply: ([path, index, hash]) =>
       api.local.stashApply(path as string, index as number, hash as string),
     localStashPop: ([path, index, hash]) =>
@@ -203,8 +208,10 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
     projectsCreate: ([input]) => api.projects.create(input as ProjectCreateInput),
     projectsUpdate: ([id, patch]) => api.projects.update(id as string, patch as ProjectPatchInput),
     projectsRemove: ([id]) => api.projects.remove(id as string),
+    projectsReorder: ([ids]) => api.projects.reorder(ids as string[]),
     projectsAddRepos: ([id, keys]) => api.projects.addRepos(id as string, keys as string[]),
-    projectsRemoveRepos: ([id, keys]) => api.projects.removeRepos(id as string, keys as string[])
+    projectsRemoveRepos: ([id, keys]) => api.projects.removeRepos(id as string, keys as string[]),
+    projectsFetchIcon: ([url]) => api.projects.fetchIcon(url as string)
   }
 }
 

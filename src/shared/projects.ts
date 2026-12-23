@@ -81,8 +81,26 @@ function isSingleEmoji(value: string): boolean {
   return segments.length === 1
 }
 
+const IMAGE_PREFIX = 'data:image/png;base64,'
+// base64 of the 8-byte PNG signature, without its padding.
+const PNG_SIGNATURE_B64 = 'iVBORw0KGgo'
+/** Largest stored image icon, decoded. The renderer draws it at 96px, so this is generous. */
+export const MAX_ICON_IMAGE_BYTES = 64 * 1024
+
+/** An uploaded or fetched image, stored as a small PNG data URL. SVG never gets here. */
+export function isImageIcon(icon: string): boolean {
+  if (!icon.startsWith(IMAGE_PREFIX)) return false
+  const body = icon.slice(IMAGE_PREFIX.length)
+  if (body.length % 4 !== 0 || !body.startsWith(PNG_SIGNATURE_B64)) return false
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(body)) return false
+  const padding = body.endsWith('==') ? 2 : body.endsWith('=') ? 1 : 0
+  return (body.length / 4) * 3 - padding <= MAX_ICON_IMAGE_BYTES
+}
+
 export function isValidIcon(icon: string): boolean {
-  return (PROJECT_ICONS as readonly string[]).includes(icon) || isSingleEmoji(icon)
+  return (
+    (PROJECT_ICONS as readonly string[]).includes(icon) || isSingleEmoji(icon) || isImageIcon(icon)
+  )
 }
 
 export function isValidColor(color: string): boolean {
@@ -171,6 +189,30 @@ export function removeRepos(
     repoKeys: project.repoKeys.filter((k) => !drop.has(k)),
     updatedAt: clock.now()
   }
+}
+
+/** The same projects in the order of `ids`, which must name each of them exactly once. */
+export function reorderProjects(projects: readonly Project[], ids: readonly string[]): Project[] {
+  const left = new Map(projects.map((p) => [p.id, p]))
+  const next: Project[] = []
+  for (const id of Array.isArray(ids) ? ids : []) {
+    const project = left.get(id)
+    if (project) next.push(project)
+    left.delete(id)
+  }
+  if (!Array.isArray(ids) || ids.length !== projects.length || left.size > 0) {
+    throw new Error('Invalid project order')
+  }
+  return next
+}
+
+/** `ids` with `id` moved into the gap before position `beforeIndex` (`ids.length` is the end). */
+export function moveProject(ids: readonly string[], id: string, beforeIndex: number): string[] {
+  const from = ids.indexOf(id)
+  if (from < 0) return [...ids]
+  const next = ids.filter((other) => other !== id)
+  next.splice(beforeIndex > from ? beforeIndex - 1 : beforeIndex, 0, id)
+  return next
 }
 
 /** Remove every repo of a deleted account from all projects. Projects themselves stay. */

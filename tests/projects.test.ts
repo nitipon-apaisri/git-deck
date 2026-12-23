@@ -4,11 +4,13 @@ import {
   addRepos,
   aggregateProject,
   createProject,
+  moveProject,
   DEFAULT_COLOR,
   PROJECT_COLORS,
   PROJECT_ICONS,
   pruneAccount,
   removeRepos,
+  reorderProjects,
   updateProject,
   type Clock
 } from '../src/shared/projects'
@@ -173,4 +175,30 @@ test('aggregateProject only counts each repo’s top 25 contributors', () => {
     aggregateProject(['a:1'], { 'a:1': summary({ contributors: many }) }).contributors,
     25
   )
+})
+
+test('reorderProjects: returns the projects in the order of the ids', () => {
+  const a = createProject([], { name: 'A' }, clock)
+  const b = createProject([a], { name: 'B' }, clock)
+  assert.deepEqual(reorderProjects([a, b], [b.id, a.id]), [b, a])
+})
+
+test('reorderProjects: refuses a list that is not exactly the existing ids', () => {
+  const a = createProject([], { name: 'A' }, clock)
+  const b = createProject([a], { name: 'B' }, clock)
+  for (const ids of [[a.id], [a.id, a.id], [a.id, 'ghost'], [a.id, b.id, a.id]]) {
+    assert.throws(() => reorderProjects([a, b], ids), /Invalid project order/)
+  }
+  assert.throws(() => reorderProjects([a, b], 'nope' as never), /Invalid project order/)
+})
+
+test('moveProject: puts the id before the gap it was dropped in', () => {
+  const ids = ['a', 'b', 'c']
+  assert.deepEqual(moveProject(ids, 'c', 0), ['c', 'a', 'b'])
+  assert.deepEqual(moveProject(ids, 'a', 3), ['b', 'c', 'a'])
+  assert.deepEqual(moveProject(ids, 'a', 2), ['b', 'a', 'c'])
+  // The gaps on both sides of itself leave the order alone.
+  assert.deepEqual(moveProject(ids, 'b', 1), ids)
+  assert.deepEqual(moveProject(ids, 'b', 2), ids)
+  assert.deepEqual(moveProject(ids, 'ghost', 0), ids)
 })
