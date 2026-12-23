@@ -10,10 +10,12 @@ import {
   groupStatus,
   keepSelection,
   limitHunks,
+  pickFile,
   rowLetter,
   rowWord,
   splitPath,
   stagedKind,
+  stashFilesMessage,
   unstagedKind,
   visibleLineCount
 } from '../src/renderer/src/lib/changesView'
@@ -137,4 +139,23 @@ test('diffKey carries the whole request, so the oldest commit of a range is not 
   const range: DiffRequest = { ...one, from: 'aaaa' }
   assert.deepEqual(JSON.parse(diffKey('/repo', range)), ['/repo', range])
   assert.notEqual(diffKey('/repo', range), diffKey('/repo', one))
+})
+
+test('pickFile picks one, toggles, and takes a range in one list', () => {
+  const order = ['a', 'b', 'c', 'd']
+  const one = pickFile(null, 'worktree', 'c', 'one', order)
+  assert.deepEqual(one, { source: 'worktree', paths: ['c'], anchor: 'c' })
+  const range = pickFile(one, 'worktree', 'a', 'range', order)
+  assert.deepEqual(range?.paths, ['a', 'b', 'c'])
+  assert.deepEqual(pickFile(range, 'worktree', 'd', 'range', order)?.paths, ['c', 'd'])
+  assert.deepEqual(pickFile(one, 'worktree', 'a', 'toggle', order)?.paths, ['c', 'a'])
+  assert.equal(pickFile(one, 'worktree', 'c', 'toggle', order), null)
+  // The other list starts over, and so does a range whose start has left the list.
+  assert.deepEqual(pickFile(range, 'staged', 'd', 'toggle', order)?.paths, ['d'])
+  assert.deepEqual(pickFile(one, 'worktree', 'a', 'range', ['a', 'b'])?.paths, ['a'])
+})
+
+test('stashFilesMessage names one file or counts them', () => {
+  assert.equal(stashFilesMessage(['src/app/main.ts']), 'WIP: main.ts')
+  assert.equal(stashFilesMessage(['a', 'b', 'c']), 'WIP: 3 files')
 })

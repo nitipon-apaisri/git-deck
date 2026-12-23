@@ -206,7 +206,13 @@ export interface Api {
     worktreeLock(path: string, folder: string, lock: boolean): Promise<void>
     worktreePrune(path: string): Promise<void>
     stashes(path: string): Promise<StashEntry[]>
-    stashPush(path: string, message: string, includeUntracked: boolean): Promise<void>
+    /** With `files`, stashes only those, new ones included whatever `includeUntracked` says. */
+    stashPush(
+      path: string,
+      message: string,
+      includeUntracked: boolean,
+      files?: string[]
+    ): Promise<void>
     /** `hash` is the entry's hash, so a list that changed since it was read is refused. */
     stashApply(path: string, index: number, hash: string): Promise<void>
     stashPop(path: string, index: number, hash: string): Promise<void>

@@ -100,7 +100,8 @@ const api: Api = {
     worktreeLock: (path, folder, lock) => call(IPC.localWorktreeLock, path, folder, lock),
     worktreePrune: (path) => call(IPC.localWorktreePrune, path),
     stashes: (path) => call(IPC.localStashes, path),
-    stashPush: (path, message, untracked) => call(IPC.localStashPush, path, message, untracked),
+    stashPush: (path, message, untracked, files) =>
+      call(IPC.localStashPush, path, message, untracked, files),
     stashApply: (path, index, hash) => call(IPC.localStashApply, path, index, hash),
     stashPop: (path, index, hash) => call(IPC.localStashPop, path, index, hash),
     stashDrop: (path, index, hash) => call(IPC.localStashDrop, path, index, hash),

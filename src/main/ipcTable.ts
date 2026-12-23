@@ -120,8 +120,13 @@ export function buildHandlers(api: MainApi): Record<RequestChannel, Handler> {
       api.local.worktreeLock(path as string, folder as string, lock as boolean),
     localWorktreePrune: ([path]) => api.local.worktreePrune(path as string),
     localStashes: ([path]) => api.local.stashes(path as string),
-    localStashPush: ([path, message, untracked]) =>
-      api.local.stashPush(path as string, message as string, untracked as boolean),
+    localStashPush: ([path, message, untracked, files]) =>
+      api.local.stashPush(
+        path as string,
+        message as string,
+        untracked as boolean,
+        files as string[] | undefined
+      ),
     localStashApply: ([path, index, hash]) =>
       api.local.stashApply(path as string, index as number, hash as string),
     localStashPop: ([path, index, hash]) =>

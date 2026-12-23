@@ -106,6 +106,41 @@ export function keepSelection(selection: Selection | null, groups: StatusGroups)
 
 export const selectionRequest = (s: Selection): DiffRequest => ({ source: s.source, path: s.path })
 
+/** The rows picked for the right-click menu. They are all in one list. */
+export interface FilePick {
+  source: 'worktree' | 'staged'
+  paths: string[]
+  /** Where a Shift+click range starts. */
+  anchor: string
+}
+
+/** A click on a row: alone, with Cmd or Ctrl (`toggle`), or with Shift (`range`). */
+export function pickFile(
+  pick: FilePick | null,
+  source: FilePick['source'],
+  path: string,
+  how: 'one' | 'toggle' | 'range',
+  order: readonly string[]
+): FilePick | null {
+  const from = pick?.source === source ? pick : null
+  if (from && how === 'toggle') {
+    const paths = from.paths.includes(path)
+      ? from.paths.filter((p) => p !== path)
+      : [...from.paths, path]
+    return paths.length > 0 ? { source, paths, anchor: path } : null
+  }
+  const a = from ? order.indexOf(from.anchor) : -1
+  const b = order.indexOf(path)
+  if (from && how === 'range' && a >= 0 && b >= 0) {
+    return { ...from, paths: order.slice(Math.min(a, b), Math.max(a, b) + 1) }
+  }
+  return { source, paths: [path], anchor: path }
+}
+
+/** The name a stash of these files gets: `WIP: main.ts`, or `WIP: 3 files`. */
+export const stashFilesMessage = (paths: readonly string[]): string =>
+  `WIP: ${paths.length === 1 ? splitPath(paths[0]).name : countText(paths.length, 'file')}`
+
 export function countText(n: number, noun: string): string {
   return `${n.toLocaleString('en-GB')} ${noun}${n === 1 ? '' : 's'}`
 }

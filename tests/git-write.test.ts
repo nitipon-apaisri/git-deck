@@ -288,3 +288,14 @@ test('hunkFingerprint follows the lines, and splitPatch cuts a patch into its hu
   assert.notEqual(hunkFingerprint(changed.hunks[0].lines), a)
   assert.deepEqual(splitPatch('no hunks here\n'), { header: 'no hunks here\n', hunks: [] })
 })
+
+test('discard treats a file name with brackets as text, not as a pattern', async () => {
+  const dir = emptyRepo()
+  commit(dir, '[i].txt', 'one')
+  commit(dir, 'i.txt', 'two')
+  write(dir, '[i].txt', 'edited\n')
+  write(dir, 'i.txt', 'keep me\n')
+  await discardPaths(dir, ['[i].txt'])
+  assert.equal(readFileSync(join(dir, 'i.txt'), 'utf8'), 'keep me\n')
+  assert.notEqual(readFileSync(join(dir, '[i].txt'), 'utf8'), 'edited\n')
+})
