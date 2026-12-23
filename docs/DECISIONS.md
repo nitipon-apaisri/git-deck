@@ -1722,3 +1722,37 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - Prettier on `README.md` and this file (not run).
   - Typecheck, lint, tests and build (not run here).
   - Every reload behaviour in a running window.
+
+## 2026-12-23: Stash chosen files without the other staged files (feat/stash-file-menu)
+
+- **Question:** the Changes panel's **Stash file** and **Stash N files** must stash only the picked files. Plain `git stash push -- <paths>` is the obvious call. Does it do what the menu says?
+- **Decision and why:**
+  - `stashPaths` in `src/main/git.ts` does not use plain `git stash push -- <paths>`. It unstages the staged files (`git restore --staged`), stashes the picked paths with `stashPush`, then restores the index of the files it did not stash from `git write-tree` (`git restore --source=<tree> --staged`). The restore runs in a `finally`, so the staged state comes back when the stash fails.
+  - Why: plain `git stash push -- <paths>` also saves every other staged file, which the user did not pick, and it fails on a staged rename.
+  - Stash includes new files (`--include-untracked`). Staged and unstaged changes of the picked files go into the stash together. Other staged files stay staged. These are the behaviours the menu and the README describe.
+- **Verified:** `stashPaths`, `stashPush` and the `stashPush` IPC branch in `src/main/service.ts` (it calls `stashPaths` when `files` is given) were read. The `write-tree` and restore steps match this entry. Both problems with plain `git stash push -- <paths>` were reproduced in a scratch repository (git 2.54.0). `tests/git-merge.test.ts` covers `stashPaths`.
+- **Not verified:**
+  - Stashing chosen files in a running window.
+
+## 2026-12-23: README sync for feat/stash-file-menu
+
+- **Question:** what the README must show for the Changes panel multi-select, its right-click menu, the `// WIP` row menu and the discard fix (commits 1649dc8 and a61bf83). Which parts change?
+- **Decision and why** (taken by the agent, not agreed with the user):
+  - More detail: one new bullet, **Changes panel**, before **Diff view**. It covers the Cmd or Ctrl and Shift clicks, the file menu and its conflict rules, and the four `// WIP` row entries with their off rules.
+  - Features table unchanged. The **Change** row already names stash, staging and discard. Adding words there would widen the column and re-pad every row by hand, as in earlier syncs. The detail is in More detail. Needs the user's OK if a Features line is wanted.
+  - Known limits: one bullet. It says the multi-select, the file menu and the `// WIP` row menu were not checked in a running window. It also says the Changes panel's own **Stage all** works during conflicts, unlike the `// WIP` row's **Stage all**, and that the stash dialog works during a merge. Those two points come from the brief.
+  - The discard fix (`[i].ts` no longer also discards `i.ts`) is not in the README. It changes no visible setting and no known limit, so no line was added. Needs the user's OK if a line is wanted.
+  - Install unchanged: the diff stat has no `package.json` change and no install step.
+  - Progress unchanged at 47 of 47. This branch is not a PLAN.md phase, and every PLAN.md box is ticked.
+  - Built with Claude Code: the intro date changed from 2026-12-17 to 2026-12-23, as `pnpm usage` printed it. The sessions, runs and token cells are the same as printed. The table keeps the Prettier alignment used in earlier syncs, so only spacing differs from the printed output.
+  - `docs/token-usage.json` was written by `pnpm usage` for this machine.
+- **Verified:**
+  - `git log develop..HEAD --oneline` (2 commits) and `git diff develop...HEAD --stat` (15 files) were read.
+  - `ChangesPanel.tsx`: the labels **Stash file**, **Stash N files** and **Discard changes**. Stash is off with conflicts. Discard appears only for the Changes list. A conflicted row has no menu. The Stage all button has no conflict check.
+  - `changesView.ts` (`wipActions`): the four `// WIP` entries and their off rules (Stage all off with conflicts, Stash all off with conflicts or an operation).
+  - `service.ts`: `discard` asks through `ui.confirm` first and returns without discarding when the user declines. This is the basis of "asks first".
+- **Not verified:**
+  - The menus, the multi-select and the `// WIP` row in a running window.
+  - That `git.stageAll` in `src/main/git.ts` works during conflicts. The UI side was read; the git function was not.
+  - That the stash dialog works during a merge. This is from the brief.
+  - The discard fix in `git.ts` (the `--literal-pathspecs` flag) and the tests. Not re-run.
