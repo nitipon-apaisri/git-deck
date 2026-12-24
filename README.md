@@ -243,7 +243,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - The conflict view picks per conflict, not per line. Output is not a free editor: Edit opens a text box above it. There is no AI resolve and no external merge tool.
 - In the conflict view, line numbers do not stay put when the panes scroll sideways. The Diff view has no syntax colours.
 - Not notarised (no Apple Developer ID), so macOS asks to confirm the first launch. See Install.
-- The x64 build is cross-built on an arm64 runner (`macos-15` in `.github/workflows/release.yml`) and has not been run on an Intel Mac.
+- The x64 build is cross-built on an arm64 Mac and has not been run on an Intel Mac.
 - The update check is manual only (Settings, About, Check for updates).
 
 Not planned for this version: a full-file three-way editor, OAuth sign-in (tokens only), a SQLite cache, silent auto-update, signing and notarisation, more than two panes, drag-and-drop between projects, and cloning every repository of a project at once.
@@ -254,7 +254,7 @@ Not planned for this version: a full-file three-way editor, OAuth sign-in (token
 - [`docs/RELEASING.md`](docs/RELEASING.md): branches, the `/stage`, `/release` and `/hotfix` commands, and release gotchas.
 - [`docs/design-system/`](docs/design-system/) and [`docs/ui-boards/`](docs/ui-boards/): the visual source of truth.
 
-`main` is released code only, `develop` is where features and fixes land, and `stage` holds the release candidate. Branch from `develop` and merge with `--no-ff`. A `vX.Y.Z-rc.N` tag on `stage` publishes a GitHub pre-release to test; `vX.Y.Z` on `main` is the release, built by `.github/workflows/release.yml`.
+`main` is released code only, `develop` is where features and fixes land, and `stage` holds the release candidate. Branch from `develop` and merge with `--no-ff`. A `vX.Y.Z-rc.N` tag on `stage` is a candidate, published as a GitHub pre-release to test; `vX.Y.Z` on `main` is the release. Both are built and published from a Mac; `.github/workflows/release.yml` is a manual backup.
 
 ## Built with Claude Code
 

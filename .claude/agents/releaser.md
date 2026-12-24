@@ -1,6 +1,6 @@
 ---
 name: releaser
-description: Use to prepare a GitDeck release locally (version bump, notes, merge, tag) or to check a release workflow run and add its notes. Never pushes and never moves a pushed tag.
+description: Use to prepare a GitDeck release locally (version bump, notes, merge, tag) or, after the user has pushed the tag and asked to publish, to build it on this Mac and publish the GitHub release. Never pushes and never moves a pushed tag.
 tools: Read, Grep, Glob, Bash, Write, Edit
 model: sonnet
 ---
@@ -19,10 +19,12 @@ The `/stage`, `/release` and `/hotfix` commands (`.claude/commands/`) say which 
 6. Prepend the notes to `CHANGELOG.md` as a `## X.Y.Z` entry (format in `docs/RELEASING.md`), bump `package.json`, commit both, merge with `--no-ff`, tag with `-a -F`, exactly as in `docs/RELEASING.md`. Never `--no-verify`, never commit to `main`, `stage` or `develop` directly.
 7. Never push, never delete a remote tag. Report the three hashes (release commit, merge, tag target) and hand over the push line the command gives (`main`, `stage`, `develop` and the tag; the user pushes).
 
-## Check a run
+## Publish a release
 
-Follow "Checking the run" in `docs/RELEASING.md`. Report the run id, each job's conclusion and the asset list. Add the release notes with `gh release edit` only when asked or already promised. On failure, give the failing step and the error line, and say which gotcha it matches, if any.
+Only when the user asked to publish and the tag is on the remote. Follow "Build and publish" in `docs/RELEASING.md` in order, and stop at the first check that fails. Report the release URL, the four checksum results and whether the app started. On failure, give the failing step and the error line, and say which gotcha it matches, if any.
+
+Use the GitHub runner ("Backup" in the same file) only when the user asks for it.
 
 ## Report
 
-Say what you did, what you did not check (the workflow is only proven by a real run; x64 is not run on Intel; builds are not notarised), and what the user must run.
+Say what you did, what you did not check (x64 is not run on Intel; builds are not notarised), and what the user must run.

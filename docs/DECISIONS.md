@@ -1756,3 +1756,12 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - That `git.stageAll` in `src/main/git.ts` works during conflicts. The UI side was read; the git function was not.
   - That the stash dialog works during a merge. This is from the brief.
   - The discard fix in `git.ts` (the `--literal-pathspecs` flag) and the tests. Not re-run.
+
+## 2026-12-24: Releases are built on a Mac, not on a GitHub runner (chore/local-release)
+
+- **Question:** attempts 2 to 5 of the 0.7.0 Release run never got a Mac, over two days (attempt 2: "The job was not acquired by Runner of type hosted"). How are releases built from now on?
+- **Options considered:** keep the tag trigger and rerun until a Mac is free (not chosen: no control over the wait); delete the workflow (not chosen: no fallback); build and publish on a Mac and keep the workflow as a manual backup (chosen).
+- **Decision and why:** `release.yml` runs only on `workflow_dispatch`, because a tag-triggered run could later replace the files published by hand. `docs/RELEASING.md` holds the commands, with a check that the code matches the pushed tag, which the clean runner used to guarantee. No script: it is a few commands, and publishing needs the user's OK in between.
+- **Trade-off:** the build uses the Mac's own Node version (26 for 0.7.0; the workflow uses 22).
+- **Verified:** 0.7.0 was built and published this way: four matching checksums, and the arm64 app started.
+- **Not verified:** a manual run of the workflow, and publishing a `-rc.` version from a Mac.
