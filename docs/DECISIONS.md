@@ -8,6 +8,20 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-31: README sync for fix/token-workflow-scope
+
+- **Question:** the branch adds the `workflow` scope to the GitHub token hint and the pre-filled Create token link. The GitHub row of the token table already names it. Does the README need more? Is the fine-grained wording right, and what happens to tokens saved before this change?
+- **Options considered:** a Features or Install change (not chosen: the diff does not touch them); a Known limits bullet for the unchecked hint and for old tokens (chosen); a migration of saved tokens (not chosen: GitDeck does not read a token's scopes, and a migration would be new code); a note that the fine-grained wording is verified (not chosen: no source in the repo or this run confirms it).
+- **Decision and why:**
+  - Known limits: one bullet. The hint and the link were not checked in a running window. A token made from the earlier link lacks `workflow`, and GitHub refuses its push of a `.github/workflows` file. Adding the scope to the same token on GitHub is enough (done for one classic token on 2026-12-31); Edit account is the path for a new token.
+  - Connecting an account: left as the previous commit wrote it. It matches `TOKEN_SCOPES` in `src/renderer/src/lib/presets.ts`.
+  - Token-use block: `pnpm usage` ran. Its output matches the block already in the README, and `git status` showed no change to `docs/token-usage.json`, so the file was not rewritten in content.
+  - Progress: 47 of 47 stays. The branch is a fix, not a PLAN.md phase, and every PLAN.md box is ticked.
+- **Not verified:**
+  - The fine-grained wording (read and write **Workflows** on a fine-grained token) is GitHub's permission name as the README row states it. No GitHub documentation was read in this run.
+  - The hint text and the link in a running window.
+  - Whether GitHub refuses the push for a token without `workflow` in every case. The refusal is the one the user pasted from a push.
+
 ## 2026-12-31: README sync for feat/cherry-pick-individual
 
 - **Question:** the branch lets Cmd or Ctrl+click add or remove single commits from the graph selection, and shows each picked commit's own changes in a file diff. Which README parts change? Is the shortcuts row right for Ctrl on macOS?
