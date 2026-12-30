@@ -1027,8 +1027,24 @@ export async function getDiff(cwd: string, request: DiffRequest): Promise<FileDi
     if (request.from !== undefined && !HASH_RE.test(request.from)) {
       throw new Error('Invalid commit hash')
     }
+    if (request.commits?.some((h) => !HASH_RE.test(h))) throw new Error('Invalid commit hash')
   }
-  if (source === 'commit' && request.from !== undefined) {
+  if (source === 'commit' && request.commits !== undefined) {
+    // Separate commits: one patch each, so the commits between them stay out.
+    patch = await run(cwd, [
+      ...base,
+      'log',
+      '--no-walk=unsorted',
+      '-m',
+      '--first-parent',
+      '-p',
+      '--format=',
+      ...flags,
+      ...request.commits,
+      '--',
+      path
+    ])
+  } else if (source === 'commit' && request.from !== undefined) {
     // Several commits: from the oldest one's first parent (the empty tree for a root commit).
     const parent = await tryRun(cwd, ['rev-parse', '--verify', '-q', `${request.from}^`])
     patch = await run(cwd, [

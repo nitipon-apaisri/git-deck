@@ -347,6 +347,19 @@ test('several commits are picked in the order given, oldest first', async () => 
   await assert.rejects(cherryPick(dir, [one, '--abort']), /Invalid commit hash/)
 })
 
+test('picking separate commits leaves out the one between them', async () => {
+  const dir = emptyRepo()
+  commit(dir, 'a.txt', 'first')
+  git(dir, 'checkout', '-q', '-b', 'feature')
+  const one = commit(dir, 'b.txt', 'one')
+  commit(dir, 'c.txt', 'two')
+  const three = commit(dir, 'd.txt', 'three')
+  git(dir, 'checkout', '-q', 'main')
+  assert.deepEqual(await cherryPick(dir, [one, three]), { conflicted: false })
+  assert.equal(git(dir, 'log', '-2', '--format=%s'), 'three\none')
+  assert.equal(existsSync(join(dir, 'c.txt')), false)
+})
+
 test('a conflict in a list of picks stops, and continue applies the rest', async () => {
   const { dir, featureHash } = conflictRepo()
   git(dir, 'checkout', '-q', 'feature')
