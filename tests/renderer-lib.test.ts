@@ -235,7 +235,7 @@ test('tokenUrl pre-fills the scopes for each host', () => {
   assert.equal(gl.searchParams.get('name'), 'GitDeck')
   const gh = new URL(tokenUrl('github', 'https://github.com'))
   assert.equal(gh.origin + gh.pathname, 'https://github.com/settings/tokens/new')
-  assert.equal(gh.searchParams.get('scopes'), 'repo,read:org')
+  assert.equal(gh.searchParams.get('scopes'), 'repo,read:org,workflow')
 })
 
 // sidebar tree

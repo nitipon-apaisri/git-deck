@@ -79,10 +79,10 @@ GitDeck does not update itself. Settings, About, Check for updates asks GitHub f
 
 Open **Settings**, **Integrations**, press **Add account**, pick a host, paste a token, press **Test connection**, then **Add account**. GitDeck only ever sends the token to that host.
 
-| Host   | Token                                                                                                                                                               |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub | A classic token with the `repo` scope, or a fine-grained token with read access to **Metadata** and **Contents** (read and write **Contents** to push).             |
-| GitLab | A personal access token with the `api` and `read_repository` scopes (`api` is what creates merge requests; `read_api` still reads; add `write_repository` to push). |
+| Host   | Token                                                                                                                                                                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub | A classic token with the `repo`, `read:org` and `workflow` scopes, or a fine-grained token with read access to **Metadata** and **Contents** (read and write **Contents** to push). Pushing a change to `.github/workflows` needs `workflow`, or read and write **Workflows** on a fine-grained token. |
+| GitLab | A personal access token with the `api` and `read_repository` scopes (`api` is what creates merge requests; `read_api` still reads; add `write_repository` to push).                                                                                                                                    |
 
 Cloning a private repository over HTTPS uses the same token. For SSH, GitDeck uses whatever your own `ssh` setup already does.
 
