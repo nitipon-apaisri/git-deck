@@ -8,6 +8,22 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-31: README sync for feat/cherry-pick-individual
+
+- **Question:** the branch lets Cmd or Ctrl+click add or remove single commits from the graph selection, and shows each picked commit's own changes in a file diff. Which README parts change? Is the shortcuts row right for Ctrl on macOS?
+- **Options considered:** a Features table change (not chosen: the table already names cherry-pick, and the bullet covers it); a Commit range bullet change (chosen, one sentence on the right-click menu, read from `menuEntries` and `openMenu` in `GitGraph.tsx`); a Known limits bullet (chosen, for what was not checked in a window); a change to the `Mod+click` shortcut row to add Ctrl (not chosen: the row is one line of a fixed-width table, and the Commit range bullet already says Cmd or Ctrl); Install (not chosen: no `package.json` change in the diff); Progress (not chosen: this is not a PLAN.md phase, and 47 of 47 stays).
+- **Decision and why:**
+  - Commit range: one sentence added on the right-click menu. Right-click on a picked commit gives **Cherry pick N commits** (disabled by the same rule as the panel button). Right-click outside the picks replaces them.
+  - Known limits: one new bullet. Cmd+click was checked in a macOS window on a throwaway repo. Ctrl+click, Split View and narrow panes were not.
+  - Shortcuts row `Mod+click`: left as it is. In the code, `howOf` in `GraphRowView.tsx` accepts `metaKey` or `ctrlKey` on every platform, but macOS normally turns Ctrl+click into a right-click. The row says Mod, which is Cmd on macOS, and the bullet names both keys.
+  - Token-use block: `pnpm usage` was run. Its output replaced the intro sentence and table unchanged, as on 2026-12-15. The script printed the date 2026-12-30, while the date given for this run is 2026-12-31. The script's date was kept, not corrected.
+  - `docs/token-usage.json`: the script ran. The values read back match the previous entry (126 sessions, 124 subagent runs, the same token counts). Whether the file was rewritten is not known.
+  - Prettier: run on both files before the commit, which only re-aligned the token-use table.
+- **Not verified:**
+  - Ctrl+click, Split View and narrow panes with commit picks, in a running window.
+  - The file-diff claim (each picked commit's own changes, oldest first) was read from the renderer only. The main-process service code was not read in this run.
+  - The keyboard claim (no key adds or removes one commit) was read from the `keydown` handler in `GitGraph.tsx` only.
+
 ## 2026-12-15: Project icon as an image (feat/project-image-icon)
 
 - **Question:** a project icon can now be an image, from a local file or an image URL. Where is the image kept, how big is it, which formats are allowed, how is a URL checked, and does an animated GIF stay animated?
