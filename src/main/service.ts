@@ -476,11 +476,22 @@ function checkDiffRequest(request: unknown): DiffRequest {
   if (r.from !== undefined && (r.source !== 'commit' || typeof r.from !== 'string')) {
     throw new Error('Invalid commit hash')
   }
+  if (
+    r.commits !== undefined &&
+    (r.source !== 'commit' ||
+      !Array.isArray(r.commits) ||
+      r.commits.length === 0 ||
+      r.commits.length > 500 ||
+      r.commits.some((h) => typeof h !== 'string'))
+  ) {
+    throw new Error('Invalid commit hash')
+  }
   return {
     source: r.source,
     path,
     hash: r.source === 'commit' ? r.hash : undefined,
-    ...(r.from !== undefined ? { from: r.from } : {})
+    ...(r.from !== undefined ? { from: r.from } : {}),
+    ...(r.commits !== undefined ? { commits: r.commits } : {})
   }
 }
 

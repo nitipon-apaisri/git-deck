@@ -824,6 +824,17 @@ test('working tree calls need a linked folder and valid arguments', async () => 
     /source is not valid/
   )
   await assert.rejects(r.api.local.diff(dir, null as never), /not valid/)
+  const picks = { source: 'commit' as const, hash: 'abcdef0', path: 'a.txt' }
+  for (const commits of ['abcdef0', [], [7]]) {
+    await assert.rejects(
+      r.api.local.diff(dir, { ...picks, commits: commits as never }),
+      /Invalid commit hash/
+    )
+  }
+  await assert.rejects(
+    r.api.local.diff(dir, { source: 'worktree', path: 'a.txt', commits: ['abcdef0'] }),
+    /Invalid commit hash/
+  )
 })
 
 test('stage, diff and commit work end to end through the service', async () => {

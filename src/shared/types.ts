@@ -243,6 +243,8 @@ export interface DiffRequest {
   hash?: string
   /** With `commit`: the oldest of several commits, so the diff runs from its parent to `hash`. */
   from?: string
+  /** With `commit`, instead of `from`: separate commits, oldest first, each one's own changes. */
+  commits?: string[]
 }
 
 /**

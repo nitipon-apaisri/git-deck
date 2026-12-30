@@ -32,6 +32,8 @@ export function parseUnifiedDiff(path: string, patch: string): FileDiff {
       newNo = Number(header[2])
       continue
     }
+    // The next commit's patch: its `---` and `+++` headers are not changed lines.
+    if (line.startsWith('diff --git ')) hunk = null
     if (!hunk) {
       if (line.startsWith('new file mode ')) result.change = 'created'
       else if (line.startsWith('deleted file mode ')) result.change = 'deleted'

@@ -223,6 +223,36 @@ test('a diff over several commits runs from the parent of the oldest', async () 
   )
 })
 
+test('a diff over separate commits leaves out the commits between them', async () => {
+  const dir = emptyRepo()
+  const lines = Array.from({ length: 30 }, (_, i) => `line ${i}`)
+  const save = (at: number, text: string): string => {
+    lines[at] = text
+    return commit(dir, 'a.txt', lines.join('\n'))
+  }
+  commit(dir, 'a.txt', lines.join('\n'))
+  const one = save(0, 'first')
+  save(15, 'second')
+  const three = save(29, 'third')
+  const diff = await getDiff(dir, {
+    source: 'commit',
+    hash: three,
+    commits: [one, three],
+    path: 'a.txt'
+  })
+  const added = diff.hunks.flatMap((h) => h.lines.filter((l) => l.type === 'add'))
+  assert.deepEqual(
+    added.map((l) => l.text),
+    ['first', 'third']
+  )
+  assert.equal(diff.additions, 2)
+  assert.equal(diff.deletions, 2)
+  await assert.rejects(
+    getDiff(dir, { source: 'commit', hash: three, commits: [one, '--all'], path: 'a.txt' }),
+    /Invalid commit hash/
+  )
+})
+
 test('createCommit commits staged work, keeps # lines and supports amend', async () => {
   const dir = emptyRepo()
   commit(dir, 'a.txt', 'first')

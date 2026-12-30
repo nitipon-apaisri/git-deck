@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useState, type MouseEvent } from 'react'
 import type { GraphRow } from '@shared/graph-layout'
 import type { AccountType, GraphCommit } from '@shared/types'
 import {
@@ -19,6 +19,7 @@ import {
   refPills
 } from '../../lib/graphView'
 import { avatarFor } from '../../lib/commitAvatar'
+import type { SelectHow } from '../../lib/graphSelection'
 import { shortHash } from '../../lib/repoView'
 import { Avatar, Icon } from '../ui'
 import { RefPills } from './RefPills'
@@ -61,6 +62,9 @@ const ROW =
   "absolute inset-x-0 group isolate flex cursor-pointer items-center gap-2 pr-3 pl-2 whitespace-nowrap before:absolute before:inset-y-0.5 before:right-0 before:left-[calc(var(--col-refs)+1.5rem)] before:-z-10 before:rounded-r-md before:transition-[background-color] before:duration-(--motion-fast) before:ease-(--ease-out) before:content-[''] hover:before:bg-accent data-[selected=true]:before:bg-(--selection)"
 const LINE = '[fill:none] [stroke-width:2]'
 
+const howOf = (event: MouseEvent): SelectHow =>
+  event.shiftKey ? 'range' : event.metaKey || event.ctrlKey ? 'toggle' : 'one'
+
 interface GraphRowViewProps {
   row: GraphRow
   index: number
@@ -78,8 +82,7 @@ interface GraphRowViewProps {
   /** Changed files, for the "// WIP" row. */
   wipCount?: number
   id: string
-  /** `extend`: Shift was held, so the selection grows to this row. */
-  onSelect: (hash: string, extend: boolean) => void
+  onSelect: (hash: string, how: SelectHow) => void
   /** Right-click on the row (`ref` null) or on one of its badges. Absent when nothing is offered. */
   onMenu?: (commit: GraphCommit, at: { x: number; y: number }, ref: BadgeView | null) => void
   /** Double-click on a badge. Absent: badges do nothing. */
@@ -204,7 +207,7 @@ function GraphRowViewBase({
         aria-setsize={total}
         data-selected={selected ? 'true' : undefined}
         style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
-        onClick={(event) => onSelect(commit.hash, event.shiftKey)}
+        onClick={(event) => onSelect(commit.hash, howOf(event))}
         // Shift+click grows the selection; stop the browser selecting text as well.
         onMouseDown={(event) => event.shiftKey && event.preventDefault()}
         onContextMenu={
@@ -248,7 +251,7 @@ function GraphRowViewBase({
       aria-setsize={total}
       data-selected={selected ? 'true' : undefined}
       style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
-      onClick={(event) => onSelect(commit.hash, event.shiftKey)}
+      onClick={(event) => onSelect(commit.hash, howOf(event))}
       // Shift+click grows the selection; stop the browser selecting text as well.
       onMouseDown={(event) => event.shiftKey && event.preventDefault()}
       onMouseEnter={() => setHovered(true)}
