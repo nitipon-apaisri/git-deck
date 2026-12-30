@@ -79,10 +79,10 @@ GitDeck does not update itself. Settings, About, Check for updates asks GitHub f
 
 Open **Settings**, **Integrations**, press **Add account**, pick a host, paste a token, press **Test connection**, then **Add account**. GitDeck only ever sends the token to that host.
 
-| Host   | Token                                                                                                                                                               |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub | A classic token with the `repo` scope, or a fine-grained token with read access to **Metadata** and **Contents** (read and write **Contents** to push).             |
-| GitLab | A personal access token with the `api` and `read_repository` scopes (`api` is what creates merge requests; `read_api` still reads; add `write_repository` to push). |
+| Host   | Token                                                                                                                                                                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub | A classic token with the `repo`, `read:org` and `workflow` scopes, or a fine-grained token with read access to **Metadata** and **Contents** (read and write **Contents** to push). Pushing a change to `.github/workflows` needs `workflow`, or read and write **Workflows** on a fine-grained token. |
+| GitLab | A personal access token with the `api` and `read_repository` scopes (`api` is what creates merge requests; `read_api` still reads; add `write_repository` to push).                                                                                                                                    |
 
 Cloning a private repository over HTTPS uses the same token. For SSH, GitDeck uses whatever your own `ssh` setup already does.
 
@@ -199,6 +199,7 @@ docs           Design system, UI boards, DECISIONS.md.
 - A removed account's repositories stay in its projects and show under **Unavailable** until the account is added again or the repository is removed from the project.
 - If the username of an account changes on the host, adding it again creates a new id, so its projects and folder links are not restored. Edit account refuses a token for another username, so it cannot fix this.
 - Edit account and its Test connection button (Settings, Integrations) were not checked in a running window. The host filter chips, the Self-hosted badge and the Add account dialog were not checked in a running window either.
+- The GitHub token hint in Settings, Integrations and the pre-filled Create token link now include `workflow`. Neither was checked in a running window. A GitHub token made from the earlier link lacks `workflow`, so GitHub refuses a push that changes a `.github/workflows` file. Add the scope to that token on GitHub (the token stays the same), or save a new one through Edit account. GitDeck does not warn about it before the push.
 - The reload buttons (the sidebar host rows, Settings, Integrations and the project form's Repositories tab) were not checked in a running window.
 - The Home profile changes and the toolbar Profile button were not checked in a running window: the Contributions stats and heatmap cell size, Organizations with Show all, the repo icons, the activity icons and title lines, and the saved profile with its spinner and Retry banner.
 - The Committed card was seen in a running window with a GitLab account. Its title range, streak dates (DD/MM), busiest month count and Self-hosted badge, Save as image (now the download icon beside close), a saved PNG, GitHub accounts and the light and warm themes were not checked there.
