@@ -1,4 +1,4 @@
-GitDeck is a desktop Git client for people who work across GitHub, GitLab.com and self-hosted GitLab. The interface follows the JetBrains Islands look: a dark or light **window**, with every working area lifted onto a rounded **island**. Dense, quiet, one accent: burnt orange by default, with blue, violet, green and rose in Settings.
+GitDeck is a desktop Git client for people who work across GitHub, GitLab.com and self-hosted GitLab. The interface follows the JetBrains Islands look: a dark or light **window**, with every working area lifted onto a rounded **island**. Dense, quiet, one accent: blue by default in dark and light, burnt orange in warm, with violet, green and rose in Settings.
 
 ## Principles
 
@@ -36,8 +36,8 @@ Rules that came out of the migration:
 - Ground: `window` behind everything, `island` for panels, `island-raised` for inputs and stat cards placed on an island, `hover` for hover fills. Rows are never striped.
 - Text: `text` for primary copy, `text-muted` for counts, column headers and hints. Links and ghost buttons use `accent-text`. Do not set text in `accent`; it is for marks only (active tab underline, active rail icon, active pane outline, progress).
 - The one `primary` button on a screen is `primary` with `on-primary` text. Every other button is a default button filled with `island-raised`, or a ghost button with no fill.
-- Selection is the `selection` fill under a `text` label. Hover is `hover`. Focus is a solid 2px `focus-ring` outline with a 2px offset on every focusable element except text fields, which show no outline (the caret is the only cue).
-- Edges: `line` for hairline dividers. A control's own edge (checkbox, divider grip) uses `border-strong`, which holds 3:1. Buttons, badges and text fields have no edge; they are filled with `island-raised` or a token colour.
+- Selection is the `selection` fill under a `text` label. Hover is `hover`. Focus is a solid 2px `focus-ring` outline (the `text-muted` grey, never the accent) with a 2px offset on every focusable element except text fields, which show no outline (the caret is the only cue).
+- Edges: `line` for hairline dividers. A control's own edge (checkbox, divider grip) uses `border-strong`, which holds 3:1. Buttons, badges, text fields and picker cards have no edge; they are filled with `island-raised` or a token colour. A chosen picker card takes the `selection` fill and a check in `accent-text`, never an `accent` border; a chosen colour swatch shows a check, not a ring.
 - Status always carries a word or icon: **Cloned** with a `success` dot, **Partial** and **Unavailable** with `warning-text` and the alert icon, deletions with `danger` and a minus sign. Never use red against green alone.
 - Hosts: GitHub `host-github` tile with "GH", GitLab `host-gitlab` with "GL", self-hosted GitLab and GitHub Enterprise `host-selfhosted` with "SH" or "GE". The label is `text`.
 

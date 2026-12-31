@@ -27,7 +27,7 @@
   --primary: #2e69dc;
   --on-primary: #ffffff;
   --selection: #5b93f838;
-  --focus-ring: #8fb3ff;
+  --focus-ring: var(--text-muted);
   --success: #6fcb8b;
   --success-text: #8fdba6;
   --success-bg: #6fcb8b24;
@@ -101,7 +101,7 @@
   --accent: #2e69dc;
   --accent-text: #2658c2;
   --selection: #2e69dc1f;
-  --focus-ring: #1f4fb0;
+  --focus-ring: var(--text-muted);
   --success: #2fa05a;
   --success-text: #1e7a3c;
   --success-bg: #2fa05a1f;
@@ -171,7 +171,7 @@
   --accent-text: #9a4414;
   --primary: #b5501a;
   --selection: #b5501a1f;
-  --focus-ring: #7f360f;
+  --focus-ring: var(--text-muted);
   --success: #288a4e;
   --success-text: #17683a;
   --success-bg: #288a4e1f;

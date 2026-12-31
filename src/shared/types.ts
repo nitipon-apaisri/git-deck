@@ -152,6 +152,8 @@ export interface RepoActivity {
 export interface RepoTags {
   /** Newest first, at most a handful. */
   names: string[]
+  /** Every tag, when the clone was read. The host only sends the latest names. */
+  total?: number
   source: DataSource
 }
 
@@ -243,6 +245,8 @@ export interface DiffRequest {
   hash?: string
   /** With `commit`: the oldest of several commits, so the diff runs from its parent to `hash`. */
   from?: string
+  /** With `commit`, instead of `from`: separate commits, oldest first, each one's own changes. */
+  commits?: string[]
 }
 
 /**

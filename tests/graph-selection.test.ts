@@ -7,7 +7,8 @@ import {
   fileTree,
   folderPaths,
   parseListHeight,
-  rangeHashes
+  rangeHashes,
+  toggleHash
 } from '../src/renderer/src/lib/graphSelection'
 import { WIP_HASH } from '../src/renderer/src/lib/graphView'
 
@@ -23,6 +24,13 @@ test('rangeHashes leaves out the WIP row and ends that are not loaded', () => {
   assert.deepEqual(rangeHashes(rows, WIP_HASH, 'd'), ['e', 'd'])
   assert.deepEqual(rangeHashes(rows, 'x', 'd'), [])
   assert.deepEqual(rangeHashes(rows, null, 'd'), [])
+})
+
+test('toggleHash adds and removes one commit, and keeps the anchor in the selection', () => {
+  assert.deepEqual(toggleHash([], 'a'), { hashes: ['a'], anchor: 'a' })
+  assert.deepEqual(toggleHash(['a'], 'c'), { hashes: ['a', 'c'], anchor: 'c' })
+  assert.deepEqual(toggleHash(['a', 'c'], 'c'), { hashes: ['a'], anchor: 'a' })
+  assert.deepEqual(toggleHash(['a'], 'a'), { hashes: [], anchor: null })
 })
 
 const files = [

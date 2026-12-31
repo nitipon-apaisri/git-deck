@@ -25,6 +25,7 @@ import {
   edgePath,
   fileTotals,
   fileTotalsText,
+  defaultGraphWidth,
   graphWidth,
   isHeadCommit,
   laneBranchPill,
@@ -90,6 +91,13 @@ test('merging edges run vertical, turn with a rounded corner and meet the node h
 test('laneTone repeats 1..6', () => {
   assert.deepEqual([0, 1, 5, 6, 7, 12].map(laneTone), [1, 2, 6, 1, 2, 1])
   assert.equal(laneTone(-1), 6)
+})
+
+test('defaultGraphWidth gives way to the message but never cuts a lane', () => {
+  assert.equal(defaultGraphWidth(3, 900), 240)
+  assert.equal(defaultGraphWidth(3, 150), 150)
+  assert.equal(defaultGraphWidth(3, -40), 72)
+  assert.equal(defaultGraphWidth(20, 900), graphWidth(20))
 })
 
 test('widestLane is at least one', () => {

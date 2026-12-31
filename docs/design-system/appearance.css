@@ -1,8 +1,8 @@
 /* Appearance choices on <html>: data-accent and data-font.
-   Blue is the dark default and orange the light default, both in tokens.css. Each accent overrides only the five
+   Blue is the dark default and orange the light default, both in tokens.css. Each accent overrides only the four
    accent tokens, per theme. The swatches in Settings and the theme previews reuse them. Contrast was checked against --island,
    --island-raised and --hover (light: the warm #f7ebd7 / #f2e3ca / #eddcc0) and --on-primary:
-   primary >= 4.5:1 with white, accent text >= 4.5:1, accent and focus ring >= 3:1. */
+   primary >= 4.5:1 with white, accent text >= 4.5:1, accent >= 3:1. */
 
 :root[data-accent='blue'][data-theme='dark'],
 :root[data-accent='blue'] [data-theme='dark'],
@@ -11,7 +11,6 @@
   --accent: #5b93f8;
   --accent-text: #7fa6fa;
   --selection: #5b93f838;
-  --focus-ring: #8fb3ff;
 }
 :root[data-accent='blue'][data-theme='light'],
 :root[data-accent='blue'] [data-theme='light'],
@@ -20,7 +19,6 @@
   --accent: #2e69dc;
   --accent-text: #2658c2;
   --selection: #2e69dc1f;
-  --focus-ring: #1f4fb0;
 }
 :root[data-accent='blue'][data-theme='warm'],
 :root[data-accent='blue'] [data-theme='warm'],
@@ -29,7 +27,6 @@
   --accent: #2e69dc;
   --accent-text: #2658c2;
   --selection: #2e69dc1f;
-  --focus-ring: #1f4fb0;
 }
 
 :root[data-accent='violet'][data-theme='dark'],
@@ -39,7 +36,6 @@
   --accent: #a78bfa;
   --accent-text: #b9a2fb;
   --selection: #a78bfa38;
-  --focus-ring: #c4b5fd;
 }
 :root[data-accent='violet'][data-theme='light'],
 :root[data-accent='violet'] [data-theme='light'],
@@ -48,7 +44,6 @@
   --accent: #6d3fc8;
   --accent-text: #5b30b0;
   --selection: #6d3fc81f;
-  --focus-ring: #4c2a9e;
 }
 :root[data-accent='violet'][data-theme='warm'],
 :root[data-accent='violet'] [data-theme='warm'],
@@ -57,7 +52,6 @@
   --accent: #6d3fc8;
   --accent-text: #5b30b0;
   --selection: #6d3fc81f;
-  --focus-ring: #4c2a9e;
 }
 
 :root[data-accent='green'][data-theme='dark'],
@@ -67,7 +61,6 @@
   --accent: #4cc07a;
   --accent-text: #6fd496;
   --selection: #4cc07a38;
-  --focus-ring: #8be0ac;
 }
 :root[data-accent='green'][data-theme='light'],
 :root[data-accent='green'] [data-theme='light'],
@@ -76,7 +69,6 @@
   --accent: #1a7f45;
   --accent-text: #166a3a;
   --selection: #1a7f451f;
-  --focus-ring: #115c31;
 }
 :root[data-accent='green'][data-theme='warm'],
 :root[data-accent='green'] [data-theme='warm'],
@@ -85,7 +77,6 @@
   --accent: #1a7f45;
   --accent-text: #166a3a;
   --selection: #1a7f451f;
-  --focus-ring: #115c31;
 }
 
 :root[data-accent='rose'][data-theme='dark'],
@@ -95,7 +86,6 @@
   --accent: #f06292;
   --accent-text: #f589ab;
   --selection: #f0629238;
-  --focus-ring: #f8a5c0;
 }
 :root[data-accent='rose'][data-theme='light'],
 :root[data-accent='rose'] [data-theme='light'],
@@ -104,7 +94,6 @@
   --accent: #c2255c;
   --accent-text: #a81e4e;
   --selection: #c2255c1f;
-  --focus-ring: #8f1943;
 }
 :root[data-accent='rose'][data-theme='warm'],
 :root[data-accent='rose'] [data-theme='warm'],
@@ -113,7 +102,6 @@
   --accent: #c2255c;
   --accent-text: #a81e4e;
   --selection: #c2255c1f;
-  --focus-ring: #8f1943;
 }
 
 :root[data-accent='orange'][data-theme='dark'],
@@ -123,7 +111,6 @@
   --accent: #f0903c;
   --accent-text: #f5a560;
   --selection: #f0903c38;
-  --focus-ring: #f8bb82;
 }
 :root[data-accent='orange'][data-theme='light'],
 :root[data-accent='orange'] [data-theme='light'],
@@ -132,7 +119,6 @@
   --accent: #b4540a;
   --accent-text: #9a4608;
   --selection: #b4540a1f;
-  --focus-ring: #7f3a06;
 }
 :root[data-accent='orange'][data-theme='warm'],
 :root[data-accent='orange'] [data-theme='warm'],
@@ -141,7 +127,6 @@
   --accent: #b5501a;
   --accent-text: #9a4414;
   --selection: #b5501a1f;
-  --focus-ring: #7f360f;
 }
 
 :root[data-font='roboto'] {

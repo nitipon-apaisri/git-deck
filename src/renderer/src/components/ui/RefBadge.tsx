@@ -27,7 +27,7 @@ export function RefBadge({ kind, name, maxLength = 28, current = false }: RefBad
     <span
       className={cn(
         'inline-flex h-5 items-center gap-1 rounded-(--radius-xs) px-2 text-[11.5px] leading-4 whitespace-nowrap',
-        current ? 'font-bold' : 'font-medium',
+        current ? 'font-semibold' : 'font-medium',
         KINDS[kind]
       )}
       title={current ? `${name} (checked out)` : name}
