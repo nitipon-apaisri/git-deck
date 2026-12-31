@@ -33,6 +33,13 @@ export const laneX = (lane: number): number => LANE_PAD + lane * LANE_WIDTH
 export const graphWidth = (lanes: number): number =>
   LANE_PAD * 2 + (Math.max(1, lanes) - 1) * LANE_WIDTH
 
+/** Graph column width before the user drags it: wide enough to show the lane tints. */
+const DEFAULT_GRAPH = 240
+
+/** The undragged graph column: gives way when `room` is short, but never cuts its lanes. */
+export const defaultGraphWidth = (lanes: number, room: number): number =>
+  Math.max(graphWidth(lanes), Math.min(DEFAULT_GRAPH, room))
+
 const MID = ROW_HEIGHT / 2
 
 /** Corner radius where an edge turns from vertical to horizontal. */

@@ -1,4 +1,4 @@
-GitDeck is a desktop Git client for people who work across GitHub, GitLab.com and self-hosted GitLab. The interface follows the JetBrains Islands look: a dark or light **window**, with every working area lifted onto a rounded **island**. Dense, quiet, one accent: burnt orange by default, with blue, violet, green and rose in Settings.
+GitDeck is a desktop Git client for people who work across GitHub, GitLab.com and self-hosted GitLab. The interface follows the JetBrains Islands look: a dark or light **window**, with every working area lifted onto a rounded **island**. Dense, quiet, one accent: blue by default in dark and light, burnt orange in warm, with violet, green and rose in Settings.
 
 ## Principles
 

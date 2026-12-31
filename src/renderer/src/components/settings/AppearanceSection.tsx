@@ -146,7 +146,7 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
               title={a.label}
               aria-checked={a.id === accent}
               tabIndex={accentKeys.tab(a.id)}
-              className="group grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-primary-foreground transition-shadow duration-(--motion-fast) ease-(--ease-out) aria-checked:shadow-[0_0_0_2px_var(--island),0_0_0_4px_var(--primary)]"
+              className="grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-primary-foreground transition-shadow duration-(--motion-fast) ease-(--ease-out) aria-checked:shadow-[0_0_0_2px_var(--island),0_0_0_4px_var(--primary)]"
               onClick={() => setAccent(a.id)}
               onKeyDown={(e) => accentKeys.onKeyDown(e, index)}
             >
@@ -227,7 +227,7 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
 function AccentDot({ id, checked }: { id: Accent; checked: boolean }) {
   return (
     <span
-      className="grid size-7 place-items-center rounded-full bg-(--primary) transition-transform duration-(--motion-fast) ease-(--ease-out) group-hover:scale-[1.08]"
+      className="grid size-7 place-items-center rounded-full bg-(--primary)"
       data-accent-dot={id}
       aria-hidden="true"
     >

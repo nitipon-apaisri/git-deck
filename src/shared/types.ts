@@ -152,6 +152,8 @@ export interface RepoActivity {
 export interface RepoTags {
   /** Newest first, at most a handful. */
   names: string[]
+  /** Every tag, when the clone was read. The host only sends the latest names. */
+  total?: number
   source: DataSource
 }
 

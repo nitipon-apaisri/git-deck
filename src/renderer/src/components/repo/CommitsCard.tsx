@@ -36,7 +36,7 @@ export function ActivityStatList({
       {[
         { label: totalLabel, value: countText(stats.commits) },
         { label: 'Active days', value: countText(stats.activeDays) },
-        { label: 'Busiest day', value: stats.busiestDay ?? '—' },
+        { label: 'Busiest day', value: stats.busiestDay?.slice(0, 3) ?? '—' },
         { label: 'Current streak', value: plural(stats.streak, 'day') }
       ].map((s) => (
         <div key={s.label} className="flex flex-col-reverse">

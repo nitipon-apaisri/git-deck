@@ -160,7 +160,7 @@ function AboutCard({
   const last = summary?.lastActivityAt ?? repo.updatedAt ?? null
   const lastAt = last ? Date.parse(last) : NaN
   const names = tags.data?.names ?? []
-  const tagCount = Math.max(summary?.tagCount ?? 0, names.length)
+  const tagCount = Math.max(summary?.tagCount ?? 0, tags.data?.total ?? names.length)
 
   return (
     <Card title="About">

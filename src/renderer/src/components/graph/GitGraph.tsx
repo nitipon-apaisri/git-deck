@@ -33,7 +33,7 @@ import { refActions, type RefAction } from '../../lib/branchView'
 import { refMenuEntries } from '../../lib/refMenu'
 import {
   badgeCheckoutTarget,
-  graphWidth as lanesWidth,
+  defaultGraphWidth,
   laneBranchPill,
   type BadgeView,
   type BranchCheck
@@ -125,8 +125,10 @@ export interface GraphMenuOps {
   operationActive: boolean
 }
 
-/** Graph column width before the user drags it: wide enough to show the lane tints. */
-const DEFAULT_GRAPH = 240
+/** Row width that is neither a sized column nor the date: gaps, padding, the SHA and 240px of message. */
+const ROW_REST = 340
+/** The date column and its gap. */
+const DATE_COL = 84
 
 // Scroll room after the last row, so it can be lifted above the floating dock.
 // shortcut: fixed at one row; measure the dock if a narrow pane's wrapped actions still cover it.
@@ -190,6 +192,7 @@ export function GitGraph({
   const viewport = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportHeight, setViewportHeight] = useState(0)
+  const [viewportWidth, setViewportWidth] = useState(0)
   // The last position seen while visible: a hidden tab reports nothing useful.
   const savedTop = useRef(0)
 
@@ -337,7 +340,10 @@ export function GitGraph({
     if (!el) return
     const observer = new ResizeObserver(() => {
       // A zero height means the tab is hidden. Keep the last real size.
-      if (el.clientHeight > 0) setViewportHeight(el.clientHeight)
+      if (el.clientHeight > 0) {
+        setViewportHeight(el.clientHeight)
+        setViewportWidth(el.clientWidth)
+      }
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -399,7 +405,8 @@ export function GitGraph({
   // Column widths for this pane; the graph column follows its lane count until dragged.
   const [refsCol, setRefsCol] = useState(180)
   const [graphCol, setGraphCol] = useState<number | null>(null)
-  const graphColWidth = graphCol ?? Math.max(lanesWidth(lanes), DEFAULT_GRAPH)
+  const room = viewportWidth - refsCol - ROW_REST - (narrow ? 0 : DATE_COL)
+  const graphColWidth = graphCol ?? defaultGraphWidth(lanes, room)
 
   const selfEmail = status?.email
   const avatars = useMemo(

@@ -27,7 +27,7 @@ export function GraphHeader({
   onGraphWidth
 }: GraphHeaderProps) {
   return (
-    <div className="flex h-7 flex-none items-center gap-2 rounded-md bg-muted pr-3 pl-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase select-none">
+    <div className="flex h-7 flex-none items-center gap-2 rounded-md bg-muted pr-3 pl-2 text-[12px] font-medium text-muted-foreground select-none">
       <span className={cell} style={{ width: refsWidth }}>
         <span className="block truncate">Branch / tag</span>
         <ResizeHandle
