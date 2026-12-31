@@ -31,7 +31,7 @@ const LABEL = 'm-0 text-[13px] leading-4.5 font-semibold'
 const HINT = 'mt-0 mb-2 text-[12px] leading-4 text-muted-foreground'
 const GROUP = 'grid gap-2'
 const CARD =
-  'flex cursor-pointer flex-col gap-2 rounded-lg border border-border bg-transparent p-2 text-left text-foreground transition-[background-color,border-color] duration-(--motion-fast) ease-(--ease-out) hover:bg-accent aria-checked:border-(--accent) aria-checked:bg-(--selection) aria-checked:hover:bg-(--selection)'
+  'relative flex cursor-pointer flex-col gap-2 rounded-lg border-0 bg-secondary p-2 text-left text-foreground transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-accent aria-checked:bg-(--selection) aria-checked:hover:bg-(--selection)'
 
 const THEME_LABELS: Record<ThemeSetting, { title: string; sub: string }> = {
   system: { title: 'System', sub: 'Follows your OS' },
@@ -123,6 +123,7 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
               <span>
                 <span className="font-medium">{THEME_LABELS[value].title}</span>
               </span>
+              {value === theme ? <CardCheck /> : null}
             </button>
           ))}
         </div>
@@ -132,9 +133,7 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
         <h3 id="set-accent" className={LABEL}>
           Accent colour ({shown})
         </h3>
-        <p className={HINT}>
-          Used for the primary button, selection and focus ring. Each theme keeps its own.
-        </p>
+        <p className={HINT}>Used for the primary button and selection. Each theme keeps its own.</p>
         <div role="radiogroup" aria-labelledby="set-accent" className="flex items-center gap-3">
           {ACCENTS.map((a, index) => (
             <button
@@ -146,7 +145,7 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
               title={a.label}
               aria-checked={a.id === accent}
               tabIndex={accentKeys.tab(a.id)}
-              className="grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-primary-foreground transition-shadow duration-(--motion-fast) ease-(--ease-out) aria-checked:shadow-[0_0_0_2px_var(--island),0_0_0_4px_var(--primary)]"
+              className="grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-primary-foreground"
               onClick={() => setAccent(a.id)}
               onKeyDown={(e) => accentKeys.onKeyDown(e, index)}
             >
@@ -183,6 +182,7 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
               <span className="text-[12px] text-muted-foreground" style={{ fontFamily: f.family }}>
                 The quick brown fox jumps over the lazy dog
               </span>
+              {f.id === font ? <CardCheck /> : null}
             </button>
           ))}
         </div>
@@ -210,6 +210,7 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
             >
               <img className="size-12" src={ICON_SRC[icon.id]} alt="" aria-hidden="true" />
               <span className="font-medium">{icon.label}</span>
+              {icon.id === appIcon ? <CardCheck /> : null}
             </button>
           ))}
         </div>
@@ -220,6 +221,15 @@ export function AppearanceSection({ theme, onThemeChange }: AppearanceSectionPro
         ) : null}
       </section>
     </div>
+  )
+}
+
+/** Marks the chosen card with more than its fill, which is faint in the light themes. */
+function CardCheck() {
+  return (
+    <span className="absolute right-2 bottom-2 text-(--accent-text)" aria-hidden="true">
+      <Icon name="check" size="sm" />
+    </span>
   )
 }
 

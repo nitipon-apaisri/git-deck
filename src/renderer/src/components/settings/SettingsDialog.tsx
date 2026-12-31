@@ -70,7 +70,14 @@ export function SettingsDialog({
       className="h-[calc(100vh-80px)] max-h-none w-[calc(100vw-80px)] max-w-none flex-row"
     >
       <aside className="flex w-52 flex-none flex-col gap-3 bg-background px-3 py-4">
-        <ModalTitle className="m-0 px-2 text-[15px] leading-5.5 font-semibold">Settings</ModalTitle>
+        {/* Takes focus on open, so no tab starts with a focus ring. Tab moves on to the sections. */}
+        <ModalTitle
+          data-autofocus
+          tabIndex={-1}
+          className="m-0 px-2 text-[15px] leading-5.5 font-semibold outline-none"
+        >
+          Settings
+        </ModalTitle>
         <div role="tablist" aria-orientation="vertical" aria-label="Settings sections">
           {SETTINGS_SECTIONS.map(({ id, label }) => (
             <button

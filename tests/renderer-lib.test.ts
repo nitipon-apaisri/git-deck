@@ -472,7 +472,7 @@ test('accents are kept per theme and the old single key seeds both', () => {
   assert.equal(readAccent(store, 'light'), 'violet')
 })
 
-test('every accent has dark and light overrides for all five tokens', () => {
+test('every accent has dark and light overrides for all four tokens', () => {
   const css = readFileSync(new URL('../src/renderer/src/appearance.css', import.meta.url), 'utf8')
   assert.equal(new Set(ACCENTS.map((a) => a.id)).size, ACCENTS.length)
   for (const { id } of ACCENTS) {
@@ -480,13 +480,7 @@ test('every accent has dark and light overrides for all five tokens', () => {
       const at = css.indexOf(`:root[data-accent='${id}'][data-theme='${theme}']`)
       assert.ok(at >= 0, `${id} ${theme} block`)
       const block = css.slice(at, css.indexOf('}', at))
-      for (const token of [
-        '--primary',
-        '--accent',
-        '--accent-text',
-        '--selection',
-        '--focus-ring'
-      ]) {
+      for (const token of ['--primary', '--accent', '--accent-text', '--selection']) {
         assert.ok(block.includes(`${token}:`), `${id} ${theme} sets ${token}`)
       }
     }

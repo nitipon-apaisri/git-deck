@@ -520,7 +520,7 @@ export function TagsDialog({ path, startHash, onChanged, onClose }: TagsDialogPr
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filter tags…"
                 aria-label="Filter tags"
-                className="mb-1 h-8 w-full rounded-md border border-transparent bg-muted px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)"
+                className="mb-1 h-8 w-full rounded-md border border-transparent bg-muted px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
               />
             ) : null}
             {list}

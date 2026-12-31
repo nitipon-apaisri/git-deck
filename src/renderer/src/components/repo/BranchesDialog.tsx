@@ -27,7 +27,7 @@ interface Row {
 }
 
 const SEARCH_CLASS =
-  'mb-1 h-8 w-full rounded-md border border-transparent bg-muted px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-(--accent-text)'
+  'mb-1 h-8 w-full rounded-md border border-transparent bg-muted px-2.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground'
 
 function rowsOf(list: BranchList): { local: Row[]; remote: Row[] } {
   const local = list.local.map((b): Row => {
