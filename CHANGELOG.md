@@ -2,6 +2,35 @@
 
 What changed in each GitDeck release, newest first. The app shows this file in Settings > About. `docs/RELEASING.md` says how an entry is added: one `## X.Y.Z` heading per release, with the sections Fixes, Contents and Known limits.
 
+## 0.8.0
+
+### Fixes
+
+- The GitHub token hint and the pre-filled Create token link ask for the `workflow` scope. Without it GitHub refuses a push that changes a file in `.github/workflows`.
+- The About panel on a repository overview counts every tag of a local clone, not only the latest three.
+- The graph column narrows to its lanes when the row is short of room, so the date and SHA stay on screen beside the details panel.
+- The busiest weekday is shortened, so it no longer runs into the streak.
+
+### Contents
+
+- Cmd or Ctrl+click in the graph adds or removes one commit, so the selection can have gaps. Cherry-pick the picked commits from the panel or the right-click menu.
+- A file opened from such a selection shows only the picked commits' own changes.
+- While the details panel is open, the graph hides the date column when space is tight.
+- Picker cards are filled, and the chosen one shows a check. The focus outline is grey in every theme and accent, and Settings opens without one.
+- The graph header is in sentence case, the heaviest text weight is 600, and the accent swatches no longer grow on hover.
+
+### Known limits
+
+- Not notarised (no Apple Developer ID): macOS still asks to confirm the first launch.
+- The x64 build is cross-built on an arm64 Mac and has not been run on an Intel Mac.
+- The update check is manual only (Settings, About).
+- An animated GIF used as a project icon keeps only its first frame, and SVG is refused.
+- A GitHub token made from the earlier link lacks `workflow`: add the scope to it on GitHub, or save a new one through Edit account. GitDeck does not warn about it before the push. The new hint and link have not been checked in a running window.
+- The diff of commits picked with Cmd or Ctrl+click does not label which commit each hunk comes from. A single commit cannot be added or removed with the keyboard.
+- Cmd+click picks were checked in a running window on macOS, on a throwaway repo. Ctrl+click, Split View and narrow panes with picks were not.
+- The grey focus outline was checked in Settings only, not on every screen.
+- The graph's jump to HEAD, the image project icons, the reload buttons and the Changes panel and `// WIP` right-click menus have not been checked in a running window. The project pills were only partly checked.
+
 ## 0.7.0
 
 ### Fixes
