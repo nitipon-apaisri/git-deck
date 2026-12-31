@@ -8,6 +8,36 @@ Newest first. Template:
 - **Options considered:**
 - **Decision and why:**
 
+## 2026-12-31: README sync for fix/token-workflow-scope
+
+- **Question:** the branch adds the `workflow` scope to the GitHub token hint and the pre-filled Create token link. The GitHub row of the token table already names it. Does the README need more? Is the fine-grained wording right, and what happens to tokens saved before this change?
+- **Options considered:** a Features or Install change (not chosen: the diff does not touch them); a Known limits bullet for the unchecked hint and for old tokens (chosen); a migration of saved tokens (not chosen: GitDeck does not read a token's scopes, and a migration would be new code); a note that the fine-grained wording is verified (not chosen: no source in the repo or this run confirms it).
+- **Decision and why:**
+  - Known limits: one bullet. The hint and the link were not checked in a running window. A token made from the earlier link lacks `workflow`, and GitHub refuses its push of a `.github/workflows` file. Adding the scope to the same token on GitHub is enough (done for one classic token on 2026-12-31); Edit account is the path for a new token.
+  - Connecting an account: left as the previous commit wrote it. It matches `TOKEN_SCOPES` in `src/renderer/src/lib/presets.ts`.
+  - Token-use block: `pnpm usage` ran. Its output matches the block already in the README, and `git status` showed no change to `docs/token-usage.json`, so the file was not rewritten in content.
+  - Progress: 47 of 47 stays. The branch is a fix, not a PLAN.md phase, and every PLAN.md box is ticked.
+- **Not verified:**
+  - The fine-grained wording (read and write **Workflows** on a fine-grained token) is GitHub's permission name as the README row states it. No GitHub documentation was read in this run.
+  - The hint text and the link in a running window.
+  - Whether GitHub refuses the push for a token without `workflow` in every case. The refusal is the one the user pasted from a push.
+
+## 2026-12-31: README sync for feat/cherry-pick-individual
+
+- **Question:** the branch lets Cmd or Ctrl+click add or remove single commits from the graph selection, and shows each picked commit's own changes in a file diff. Which README parts change? Is the shortcuts row right for Ctrl on macOS?
+- **Options considered:** a Features table change (not chosen: the table already names cherry-pick, and the bullet covers it); a Commit range bullet change (chosen, one sentence on the right-click menu, read from `menuEntries` and `openMenu` in `GitGraph.tsx`); a Known limits bullet (chosen, for what was not checked in a window); a change to the `Mod+click` shortcut row to add Ctrl (not chosen: the row is one line of a fixed-width table, and the Commit range bullet already says Cmd or Ctrl); Install (not chosen: no `package.json` change in the diff); Progress (not chosen: this is not a PLAN.md phase, and 47 of 47 stays).
+- **Decision and why:**
+  - Commit range: one sentence added on the right-click menu. Right-click on a picked commit gives **Cherry pick N commits** (disabled by the same rule as the panel button). Right-click outside the picks replaces them.
+  - Known limits: one new bullet. Cmd+click was checked in a macOS window on a throwaway repo. Ctrl+click, Split View and narrow panes were not.
+  - Shortcuts row `Mod+click`: left as it is. In the code, `howOf` in `GraphRowView.tsx` accepts `metaKey` or `ctrlKey` on every platform, but macOS normally turns Ctrl+click into a right-click. The row says Mod, which is Cmd on macOS, and the bullet names both keys.
+  - Token-use block: `pnpm usage` was run. Its output replaced the intro sentence and table unchanged, as on 2026-12-15. The script printed the date 2026-12-30, while the date given for this run is 2026-12-31. The script's date was kept, not corrected.
+  - `docs/token-usage.json`: the script ran. The values read back match the previous entry (126 sessions, 124 subagent runs, the same token counts). Whether the file was rewritten is not known.
+  - Prettier: run on both files before the commit, which only re-aligned the token-use table.
+- **Not verified:**
+  - Ctrl+click, Split View and narrow panes with commit picks, in a running window.
+  - The file-diff claim (each picked commit's own changes, oldest first) was read from the renderer only. The main-process service code was not read in this run.
+  - The keyboard claim (no key adds or removes one commit) was read from the `keydown` handler in `GitGraph.tsx` only.
+
 ## 2026-12-15: Project icon as an image (feat/project-image-icon)
 
 - **Question:** a project icon can now be an image, from a local file or an image URL. Where is the image kept, how big is it, which formats are allowed, how is a URL checked, and does an animated GIF stay animated?
@@ -1756,3 +1786,36 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
   - That `git.stageAll` in `src/main/git.ts` works during conflicts. The UI side was read; the git function was not.
   - That the stash dialog works during a merge. This is from the brief.
   - The discard fix in `git.ts` (the `--literal-pathspecs` flag) and the tests. Not re-run.
+
+## 2026-12-24: Releases are built on a Mac, not on a GitHub runner (chore/local-release)
+
+- **Question:** attempts 2 to 5 of the 0.7.0 Release run never got a Mac, over two days (attempt 2: "The job was not acquired by Runner of type hosted"). How are releases built from now on?
+- **Options considered:** keep the tag trigger and rerun until a Mac is free (not chosen: no control over the wait); delete the workflow (not chosen: no fallback); build and publish on a Mac and keep the workflow as a manual backup (chosen).
+- **Decision and why:** `release.yml` runs only on `workflow_dispatch`, because a tag-triggered run could later replace the files published by hand. `docs/RELEASING.md` holds the commands, with a check that the code matches the pushed tag, which the clean runner used to guarantee. No script: it is a few commands, and publishing needs the user's OK in between.
+- **Trade-off:** the build uses the Mac's own Node version (26 for 0.7.0; the workflow uses 22).
+- **Verified:** 0.7.0 was built and published this way: four matching checksums, and the arm64 app started.
+- **Not verified:** a manual run of the workflow, and publishing a `-rc.` version from a Mac.
+
+## 2026-12-31: Neutral focus ring, no accent borders on pickers (fix/ui-polish)
+
+- **Question:** the user asked for no coloured borders, on chosen picker cards and on Tab focus. What marks them instead?
+- **Decision and why:** a chosen card has the `selection` fill and a check. `focus-ring` is now `var(--text-muted)` in every theme and accent, so Tab shows a grey 2px ring. The ring stays because it is the only thing that shows keyboard users where they are.
+- **Supersedes:** the per-accent `focus-ring` values in `appearance.css`. Presets now override four tokens.
+
+## 2026-12-31: README sync for fix/ui-polish
+
+- **Question:** which README lines are wrong or missing after the three commits (1493585, 150c3ad, 0e4e72f)? Does Known limits need a line for the picker and focus ring changes?
+- **Decision and why** (taken by the agent, not agreed with the user):
+  - Commit graph (More detail): already describes the date column hiding (150c3ad, "with the details panel open, the date column then hides too"). Read against `GitGraph.tsx` (`hideDate`) and `graphView.ts` (`defaultGraphWidth`): it matches. Unchanged.
+  - Features table, the other More detail bullets, Install and Progress: unchanged. No line names the focus ring, the accent border or the picker cards, so none is wrong. The Progress line stays at 47 of 47 because every PLAN.md box is ticked.
+  - Known limits: unchanged. The picker cards, the focus ring and the Settings focus were checked in a running window, so no line is needed.
+  - Built with Claude Code: the intro date changed from 2026-12-30 to 2026-12-31, as `pnpm usage` printed it. Token counts and sessions are the same. The table keeps the Prettier alignment used in earlier syncs, so only spacing differs from the printed output.
+  - `docs/token-usage.json`: `pnpm usage` ran. Its values did not change, and `git status` shows the file unchanged.
+- **Verified:**
+  - `git log develop..HEAD --oneline` (3 commits), `git diff develop...HEAD --stat` (27 files) and the README part of `git diff develop...HEAD` were read.
+  - `pnpm usage` ran and printed the block used in the README.
+  - `PLAN.md`: every phase box is `[x]`.
+  - In a running window with throwaway profiles: Settings > Appearance and Tab focus there in dark, light and warm; Add account in warm; New project in dark and light; the filter fields in the Branches and Tags dialogs.
+  - Prettier passes on `README.md` and this file.
+- **Not verified:**
+  - The new focus ring on every other screen.

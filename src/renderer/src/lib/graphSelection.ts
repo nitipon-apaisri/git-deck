@@ -19,6 +19,19 @@ export function rangeHashes(
     .filter((h) => h !== WIP_HASH)
 }
 
+/** A click on a row: alone, with Cmd or Ctrl (`toggle`), or with Shift (`range`). */
+export type SelectHow = 'one' | 'toggle' | 'range'
+
+/** Adds or removes one commit. `anchor` is always one of `hashes`, `null` when none is left. */
+export function toggleHash(
+  current: readonly string[],
+  hash: string
+): { hashes: string[]; anchor: string | null } {
+  if (!current.includes(hash)) return { hashes: [...current, hash], anchor: hash }
+  const hashes = current.filter((h) => h !== hash)
+  return { hashes, anchor: hashes.at(-1) ?? null }
+}
+
 type Kind = TouchedFile['kind']
 const KINDS: readonly Kind[] = ['modified', 'added', 'deleted', 'renamed']
 

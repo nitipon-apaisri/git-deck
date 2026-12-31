@@ -1,7 +1,8 @@
 name: Release
+# Backup only: releases are built and published from a Mac (docs/RELEASING.md).
+# Run it on a tag: gh workflow run release.yml --ref vX.Y.Z
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

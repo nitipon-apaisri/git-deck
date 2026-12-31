@@ -96,7 +96,8 @@ export function tryNormalize(type: AccountType, input: string): string | null {
 
 /** Scopes each host needs: shown under the token field and pre-filled in the link. */
 export const TOKEN_SCOPES: Record<AccountType, readonly string[]> = {
-  github: ['repo', 'read:org'],
+  // `workflow`: without it GitHub refuses a push that changes a file in .github/workflows.
+  github: ['repo', 'read:org', 'workflow'],
   gitlab: ['api', 'read_repository']
 }
 

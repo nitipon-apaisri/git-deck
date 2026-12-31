@@ -101,7 +101,7 @@ export function RefPills({ pills, host, ci, onMenu, onActivate, ghost, tone }: R
               : first.current
                 ? (SOLID[first.kind] ?? REF_KINDS[first.kind])
                 : REF_KINDS[first.kind],
-            first.current ? 'font-bold' : 'font-medium'
+            first.current ? 'font-semibold' : 'font-medium'
           )}
           title={first.title}
           onContextMenu={onMenu ? (event) => onMenu(event, first.badge) : undefined}
