@@ -1795,3 +1795,27 @@ A click or Enter on a branch row checks it out; its other actions (merge, delete
 - **Trade-off:** the build uses the Mac's own Node version (26 for 0.7.0; the workflow uses 22).
 - **Verified:** 0.7.0 was built and published this way: four matching checksums, and the arm64 app started.
 - **Not verified:** a manual run of the workflow, and publishing a `-rc.` version from a Mac.
+
+## 2026-12-31: Neutral focus ring, no accent borders on pickers (fix/ui-polish)
+
+- **Question:** the user asked for no coloured borders, on chosen picker cards and on Tab focus. What marks them instead?
+- **Decision and why:** a chosen card has the `selection` fill and a check. `focus-ring` is now `var(--text-muted)` in every theme and accent, so Tab shows a grey 2px ring. The ring stays because it is the only thing that shows keyboard users where they are.
+- **Supersedes:** the per-accent `focus-ring` values in `appearance.css`. Presets now override four tokens.
+
+## 2026-12-31: README sync for fix/ui-polish
+
+- **Question:** which README lines are wrong or missing after the three commits (1493585, 150c3ad, 0e4e72f)? Does Known limits need a line for the picker and focus ring changes?
+- **Decision and why** (taken by the agent, not agreed with the user):
+  - Commit graph (More detail): already describes the date column hiding (150c3ad, "with the details panel open, the date column then hides too"). Read against `GitGraph.tsx` (`hideDate`) and `graphView.ts` (`defaultGraphWidth`): it matches. Unchanged.
+  - Features table, the other More detail bullets, Install and Progress: unchanged. No line names the focus ring, the accent border or the picker cards, so none is wrong. The Progress line stays at 47 of 47 because every PLAN.md box is ticked.
+  - Known limits: unchanged. The picker cards, the focus ring and the Settings focus were checked in a running window, so no line is needed.
+  - Built with Claude Code: the intro date changed from 2026-12-30 to 2026-12-31, as `pnpm usage` printed it. Token counts and sessions are the same. The table keeps the Prettier alignment used in earlier syncs, so only spacing differs from the printed output.
+  - `docs/token-usage.json`: `pnpm usage` ran. Its values did not change, and `git status` shows the file unchanged.
+- **Verified:**
+  - `git log develop..HEAD --oneline` (3 commits), `git diff develop...HEAD --stat` (27 files) and the README part of `git diff develop...HEAD` were read.
+  - `pnpm usage` ran and printed the block used in the README.
+  - `PLAN.md`: every phase box is `[x]`.
+  - In a running window with throwaway profiles: Settings > Appearance and Tab focus there in dark, light and warm; Add account in warm; New project in dark and light; the filter fields in the Branches and Tags dialogs.
+  - Prettier passes on `README.md` and this file.
+- **Not verified:**
+  - The new focus ring on every other screen.

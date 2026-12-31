@@ -202,7 +202,7 @@ function Pane({
         />
         <span
           className={cn(
-            'grid size-5 flex-none place-items-center rounded-(--radius-xs) font-bold',
+            'grid size-5 flex-none place-items-center rounded-(--radius-xs) font-semibold',
             look.tile
           )}
           aria-hidden

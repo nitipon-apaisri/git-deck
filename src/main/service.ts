@@ -1131,10 +1131,14 @@ export function createService(deps: ServiceDeps): {
           repoKey,
           refresh,
           { names: [], source: 'local' },
-          async (path) => ({
-            names: (await git.listTags(path)).slice(0, MAX_TAGS).map((t) => t.name),
-            source: 'local'
-          }),
+          async (path) => {
+            const all = await git.listTags(path)
+            return {
+              names: all.slice(0, MAX_TAGS).map((t) => t.name),
+              total: all.length,
+              source: 'local'
+            }
+          },
           async (p, r) => ({ names: await p.latestTags(r), source: 'host' })
         )
       )

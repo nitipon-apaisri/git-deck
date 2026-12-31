@@ -425,7 +425,7 @@ export function ProjectFormDialog({
                 <button
                   key={id}
                   type="button"
-                  className="grid h-11 cursor-pointer place-items-center rounded-lg border border-border bg-transparent text-foreground hover:bg-accent aria-pressed:border-(--accent) aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
+                  className="grid h-11 cursor-pointer place-items-center rounded-lg border-0 bg-secondary text-foreground hover:bg-accent aria-pressed:bg-(--selection) aria-pressed:text-(--accent-text)"
                   aria-label={iconLabel(id)}
                   aria-pressed={icon === id}
                   title={iconLabel(id)}
@@ -450,7 +450,7 @@ export function ProjectFormDialog({
                   key={id}
                   type="button"
                   className={cn(
-                    'grid size-7 cursor-pointer place-items-center rounded-full border-2 border-transparent bg-(--swatch) p-0 text-(--island) shadow-[inset_0_0_0_2px_var(--island)] aria-pressed:border-foreground',
+                    'grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-(--swatch) p-0 text-(--island)',
                     SWATCHES[id]
                   )}
                   aria-label={COLOR_LABELS[id]}
