@@ -8,7 +8,7 @@ What changed in each GitDeck release, newest first. The app shows this file in S
 
 - The GitHub token hint and the pre-filled Create token link ask for the `workflow` scope. Without it GitHub refuses a push that changes a file in `.github/workflows`.
 - The About panel on a repository overview counts every tag of a local clone, not only the latest three.
-- The graph column narrows to its lanes when the row is short of room, so the date and SHA stay on screen beside the details panel.
+- The graph column narrows to its lanes when the row is short of room, so the commit message and SHA stay on screen beside the details panel.
 - The busiest weekday is shortened, so it no longer runs into the streak.
 
 ### Contents
@@ -25,7 +25,7 @@ What changed in each GitDeck release, newest first. The app shows this file in S
 - The x64 build is cross-built on an arm64 Mac and has not been run on an Intel Mac.
 - The update check is manual only (Settings, About).
 - An animated GIF used as a project icon keeps only its first frame, and SVG is refused.
-- A GitHub token made from the earlier link lacks `workflow`: add the scope to it on GitHub, or save a new one through Edit account. GitDeck does not warn about it before the push. The new hint and link have not been checked in a running window.
+- A GitHub token made from the earlier link lacks `workflow`: add the scope to it on GitHub, or save a new one through Edit account. GitDeck does not warn about it before the push. The new Create token link has not been checked in a running window.
 - The diff of commits picked with Cmd or Ctrl+click does not label which commit each hunk comes from. A single commit cannot be added or removed with the keyboard.
 - Cmd+click picks were checked in a running window on macOS, on a throwaway repo. Ctrl+click, Split View and narrow panes with picks were not.
 - The grey focus outline was checked in Settings only, not on every screen.
