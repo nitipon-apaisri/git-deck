@@ -34,6 +34,7 @@ import { refMenuEntries } from '../../lib/refMenu'
 import {
   badgeCheckoutTarget,
   defaultGraphWidth,
+  graphWidth as lanesWidth,
   laneBranchPill,
   type BadgeView,
   type BranchCheck
@@ -405,7 +406,11 @@ export function GitGraph({
   // Column widths for this pane; the graph column follows its lane count until dragged.
   const [refsCol, setRefsCol] = useState(180)
   const [graphCol, setGraphCol] = useState<number | null>(null)
-  const room = viewportWidth - refsCol - ROW_REST - (narrow ? 0 : DATE_COL)
+  const spare = viewportWidth - refsCol - ROW_REST
+  // Beside an open panel, which shows the date, the message gets the date's place when space is tight.
+  const hideDate =
+    narrow || (selected !== null && spare - DATE_COL < (graphCol ?? lanesWidth(lanes)))
+  const room = spare - (hideDate ? 0 : DATE_COL)
   const graphColWidth = graphCol ?? defaultGraphWidth(lanes, room)
 
   const selfEmail = status?.email
@@ -681,7 +686,7 @@ export function GitGraph({
           <GraphHeader
             refsWidth={refsCol}
             graphWidth={graphColWidth}
-            compact={narrow}
+            compact={hideDate}
             onRefsWidth={setRefsCol}
             onGraphWidth={setGraphCol}
           />
@@ -715,7 +720,7 @@ export function GitGraph({
                   defaultBranch={defaultBranch}
                   host={host}
                   ci={ci}
-                  compact={narrow}
+                  compact={hideDate}
                   selected={
                     multi ? multiSet.has(row.commit.hash) : row.commit.hash === selectedHash
                   }
